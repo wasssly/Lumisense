@@ -1,4 +1,3 @@
-using NAudio.Wave;
 using static Lumisense.BackgroundTask;
 
 namespace Lumisense;
@@ -22,29 +21,12 @@ public partial class MainWindow
     {
         try
         {
-            bool needed = await Task.Run(() => !LoudnessCache.TryGetLufs(path, out _) && !ReplayGainReader.HasGainTag(path), cts.Token);
-            if (!needed) return;
+            if (!await Task.Run(() => LoudnessScanner.IsNeeded(path), cts.Token)) return;
 
-            double lufs = await Task.Run(() =>
-            {
-                // Фоновая работа не должна отнимать процессор у воспроизведения.
-                var thread = Thread.CurrentThread;
-                var previousPriority = thread.Priority;
-                thread.Priority = ThreadPriority.BelowNormal;
-                try
-                {
-                    using var reader = TrackReaderFactory.Open(path);
-                    return LoudnessAnalyzer.MeasureIntegratedLufs(reader, cts.Token);
-                }
-                finally
-                {
-                    thread.Priority = previousPriority;
-                }
-            }, cts.Token);
+            double? lufs = await Task.Run(() => LoudnessScanner.Measure(path, cts.Token), cts.Token);
+            if (lufs is null) return;
 
-            if (double.IsInfinity(lufs) || double.IsNaN(lufs)) return;
-
-            LoudnessCache.Store(path, lufs);
+            LoudnessCache.Store(path, lufs.Value);
             if (!_isExiting && PathEquals(path, _currentTrackPath))
                 RefreshReplayGain();
         }
