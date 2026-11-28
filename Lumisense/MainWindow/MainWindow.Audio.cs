@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Text.Json;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls.Primitives;
@@ -233,21 +232,10 @@ public partial class MainWindow
 
     public IReadOnlyList<EqualizerPreset> EqualizerPresets => _settings.EqualizerPresets;
 
-    // Сохраняет ТЕКУЩИЕ значения полос как пресет; занятое имя тихо перезаписывается — чаще всего пользователь
-    // пересохраняет под тем же названием после донастройки, а не хочет дубликатов.
     public void SaveEqualizerPreset(string name)
     {
-        name = name.Trim();
-        if (name.Length == 0) return;
-
-        var gains = (double[])_settings.EqualizerBandGainsDb.Clone();
-        var existing = _settings.EqualizerPresets.FirstOrDefault(p => p.Name == name);
-        if (existing != null)
-            existing.GainsDb = gains;
-        else
-            _settings.EqualizerPresets.Add(new EqualizerPreset { Name = name, GainsDb = gains });
-
-        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+        if (EqualizerPresetStore.Save(_settings, name))
+            FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 
     // Применяет пресет к текущим настройкам эквалайзера — через SetEqualizerBandGain
@@ -266,53 +254,14 @@ public partial class MainWindow
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 
-    // Экспорт пресета в .json — тот же формат, что в settings.json (EqualizerPreset), поэтому файл можно переслать и импортировать
-    // обратно без специального протокола.
-    public void ExportEqualizerPreset(EqualizerPreset preset, string filePath)
-    {
-        string json = JsonSerializer.Serialize(preset, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(filePath, json);
-    }
+    public void ExportEqualizerPreset(EqualizerPreset preset, string filePath) =>
+        EqualizerPresetStore.Export(preset, filePath);
 
-    // Импортирует пресет из файла ExportEqualizerPreset (в том числе чужого); занятое имя получает суффикс " (2)", " (3)",
-    // а не перезаписывает чужую настройку; null, если файл повреждён или не похож на пресет.
     public EqualizerPreset? ImportEqualizerPresetFromFile(string filePath)
     {
-        const long maxPresetBytes = 512 * 1024;
-        EqualizerPreset? preset;
-        try
-        {
-            if (!File.Exists(filePath) || new FileInfo(filePath).Length > maxPresetBytes)
-                return null;
-
-            string json = File.ReadAllText(filePath);
-            preset = JsonSerializer.Deserialize<EqualizerPreset>(json, new JsonSerializerOptions { MaxDepth = 8 });
-        }
-        catch
-        {
-            // Любой сбой чтения или JSON означает «это не пресет»; окно показывает одно общее сообщение.
-            return null;
-        }
-
-        if (preset == null || string.IsNullOrWhiteSpace(preset.Name) || preset.Name.Length > 200 ||
-            preset.GainsDb is null || preset.GainsDb.Length == 0 || preset.GainsDb.Length > 32 ||
-            preset.GainsDb.Any(g => !double.IsFinite(g)))
-            return null;
-
-        // Фильтр режет усиление до ±12 дБ: без этого слайдер показывал бы значение, которого в звуке нет.
-        preset.GainsDb = preset.GainsDb
-            .Select(g => Math.Clamp(g, EqualizerSampleProvider.MinGainDb, EqualizerSampleProvider.MaxGainDb))
-            .ToArray();
-
-        string baseName = preset.Name.Trim();
-        string name = baseName;
-        int suffix = 2;
-        while (_settings.EqualizerPresets.Any(p => p.Name == name))
-            name = $"{baseName} ({suffix++})";
-        preset.Name = name;
-
-        _settings.EqualizerPresets.Add(preset);
-        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+        EqualizerPreset? preset = EqualizerPresetStore.Import(_settings, filePath);
+        if (preset != null)
+            FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
         return preset;
     }
 
