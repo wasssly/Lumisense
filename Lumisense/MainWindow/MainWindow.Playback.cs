@@ -187,28 +187,18 @@ public partial class MainWindow
         return prepared;
     }
 
-    // Звенья цепочки после эквалайзера; у гэплесс-следующего трека они строятся заранее и подставляются в поля при переходе.
-    private sealed record ChainParts(
-        ChannelModeSampleProvider ChannelMode,
-        ParametricEqSampleProvider ParametricEq,
-        StereoImageSampleProvider StereoImage,
-        LoudnessSampleProvider Loudness,
-        MasterVolumeSampleProvider Master,
-        LimiterSampleProvider Limiter,
-        AudioLevelSampleProvider Meter);
-
-    private ChainParts BuildChain(EqualizerSampleProvider equalizer)
-    {
-        var parametricEq = new ParametricEqSampleProvider(equalizer) { Profile = GetAutoEqProfile(), Enabled = _settings.EqualizerEnabled };
-        var channelMode = new ChannelModeSampleProvider(parametricEq) { MonoEnabled = _settings.PlaybackChannelMode == "Mono", Balance = _settings.PlaybackBalance };
-        var stereoImage = new StereoImageSampleProvider(channelMode) { WidthPercent = _settings.StereoWidthPercent, CrossfeedPercent = _settings.CrossfeedPercent };
-        float gain = ComputeAudioFileVolume(VolumeSlider.Value, 1.0);
-        var loudness = new LoudnessSampleProvider(stereoImage) { StrengthPercent = _settings.LoudnessCompensationPercent, VolumeGain = gain };
-        var master = new MasterVolumeSampleProvider(loudness, gain);
-        var limiter = new LimiterSampleProvider(master) { Enabled = _settings.LimiterEnabled };
-        var meter = new AudioLevelSampleProvider(limiter) { Enabled = AudioLevelMeterWanted };
-        return new ChainParts(channelMode, parametricEq, stereoImage, loudness, master, limiter, meter);
-    }
+    private ChainParts BuildChain(EqualizerSampleProvider equalizer) =>
+        PlaybackChain.Build(equalizer, new ChainOptions(
+            GetAutoEqProfile(),
+            _settings.EqualizerEnabled,
+            _settings.PlaybackChannelMode == "Mono",
+            _settings.PlaybackBalance,
+            _settings.StereoWidthPercent,
+            _settings.CrossfeedPercent,
+            _settings.LoudnessCompensationPercent,
+            ComputeAudioFileVolume(VolumeSlider.Value, 1.0),
+            _settings.LimiterEnabled,
+            AudioLevelMeterWanted));
 
     private void AssignChain(ChainParts chain)
     {
