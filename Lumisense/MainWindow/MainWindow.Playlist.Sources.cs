@@ -332,7 +332,7 @@ public partial class MainWindow
                     continue;
 
                 // Автообновление не вмешивается диалогами: о новых пропажах говорит баннер недоступных файлов с раскрытым списком.
-                await AddFolderPathAsync(folderPath, _ => ShowUnavailableFilesPopup());
+                await AddFolderPathAsync(folderPath, _ => ShowUnavailableFilesList());
             }
         }
         catch (OperationCanceledException)
@@ -502,10 +502,14 @@ public partial class MainWindow
         BackgroundTask.FireAndForget(AddFolderPathAsync(sourcePath), nameof(RestoreExcludedTracksMenuItem_Click));
     }
 
-    private void ShowUnavailableFilesPopup()
+    // Список раскрывается сам только когда плеер на экране: при острове или в трее изменения папок обновляют баннер молча,
+    // а список ждёт, пока окно откроют.
+    private void ShowUnavailableFilesList()
     {
+        if (!IsVisible || WindowState == WindowState.Minimized) return;
+
         if (_unavailableFileRows.Count > 0 && UnavailableFilesBanner.Visibility == Visibility.Visible)
-            UnavailableFilesPopup.IsOpen = true;
+            SetUnavailableFilesListOpen(true);
     }
 
     private void ShowFilesBecameUnavailableMessage(PlaylistFolder folder, IReadOnlyList<string> paths)

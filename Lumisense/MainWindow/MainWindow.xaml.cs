@@ -1425,10 +1425,17 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             return;
         }
 
-        foreach (PlaylistFolder folder in _folders)
-            folder.Tracks.RemoveAll(path => !File.Exists(path));
+        RemoveUnavailableEntries(unavailablePaths);
+    }
 
-        foreach (string missingFavorite in FavoritesManager.GetAll().Where(path => !File.Exists(path)).ToList())
+    // Убирает записи с этими путями из плейлиста, избранного и очереди (файлов на диске это не касается).
+    private void RemoveUnavailableEntries(IReadOnlyCollection<string> paths)
+    {
+        var toRemove = new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase);
+        foreach (PlaylistFolder folder in _folders)
+            folder.Tracks.RemoveAll(toRemove.Contains);
+
+        foreach (string missingFavorite in FavoritesManager.GetAll().Where(toRemove.Contains).ToList())
             FavoritesManager.SetFavorite(missingFavorite, false);
 
         _playbackQueue.PruneMissing();
@@ -1477,22 +1484,36 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             LocalizationService.Translate("Недоступные: {0}"),
             unavailableCount);
         if (unavailableCount == 0)
-            UnavailableFilesPopup.IsOpen = false;
+            SetUnavailableFilesListOpen(false);
     }
 
     private void UnavailableFilesDetailsButton_Click(object sender, RoutedEventArgs e)
     {
         if (_unavailableFileRows.Count == 0) return;
-        UnavailableFilesPopup.IsOpen = !UnavailableFilesPopup.IsOpen;
+        SetUnavailableFilesListOpen(UnavailableFilesList.Visibility != Visibility.Visible);
     }
 
-    private void CloseUnavailableFilesPopupButton_Click(object sender, RoutedEventArgs e) => UnavailableFilesPopup.IsOpen = false;
+    // Список недоступных файлов раскрывается внутри баннера, а не отдельным окном: оно не может оказаться вне плеера.
+    private void SetUnavailableFilesListOpen(bool open)
+    {
+        UnavailableFilesList.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        string hint = LocalizationService.Translate(open ? "Нажмите, чтобы скрыть список" : "Нажмите, чтобы показать файлы");
+        UnavailableFilesHintText.Text = hint;
+        UnavailableFilesDetailsButton.ToolTip = hint;
+    }
+
+    private void RemoveUnavailableTrackButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: PlaylistTrackRow row }) return;
+
+        RemoveUnavailableEntries([row.FilePath]);
+    }
 
     private void GoToUnavailableTrackButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: PlaylistTrackRow row }) return;
 
-        UnavailableFilesPopup.IsOpen = false;
+        SetUnavailableFilesListOpen(false);
         if (row.Folder.IsFavoritesGroup)
             SetFavoritesViewActive(true);
         else if (_isFavoritesView)

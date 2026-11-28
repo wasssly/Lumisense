@@ -1408,77 +1408,63 @@
                     </ui:TextBox.Icon>
                 </ui:TextBox>
 
+                <!-- Баннер недоступных файлов с раскрывающимся списком прямо в окне плеера (не отдельным окном-подсказкой, которое могло
+                     всплыть поверх чужих окон, когда плеер свёрнут в остров). -->
                 <Border x:Name="UnavailableFilesBanner" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
                         Background="#FF3B3126" BorderBrush="#B6E5A04B" BorderThickness="1" CornerRadius="8"
                         Padding="5" Margin="8,2,8,4" Visibility="Collapsed">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ui:Button x:Name="UnavailableFilesDetailsButton" Grid.Column="0" Appearance="Transparent"
-                                   Padding="7,4" HorizontalContentAlignment="Left" ToolTip="Нажмите, чтобы показать файлы" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}"
-                                   Click="UnavailableFilesDetailsButton_Click">
-                            <StackPanel>
-                                <TextBlock x:Name="UnavailableFilesCountText" Text="Недоступные: 0"
-                                           Foreground="#E5A04B" FontSize="12" FontWeight="SemiBold" />
-                                <TextBlock Text="Нажмите, чтобы показать файлы" FontSize="11" Opacity="0.72"
-                                           TextWrapping="Wrap" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </ui:Button>
-                        <ui:Button Grid.Column="1" Appearance="Secondary" Height="30" Margin="8,0,0,0"
-                                   Padding="10,0" Content="Проверить файлы" ToolTip="Проверить недоступные файлы"
-                                   Click="CheckUnavailableFilesMenuItem_Click" />
-                    </Grid>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:Button x:Name="UnavailableFilesDetailsButton" Grid.Column="0" Appearance="Transparent"
+                                       Padding="7,4" HorizontalContentAlignment="Left" ToolTip="Нажмите, чтобы показать файлы"
+                                       AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}"
+                                       Click="UnavailableFilesDetailsButton_Click">
+                                <StackPanel>
+                                    <TextBlock x:Name="UnavailableFilesCountText" Text="Недоступные: 0"
+                                               Foreground="#E5A04B" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="UnavailableFilesHintText" Text="Нажмите, чтобы показать файлы" FontSize="11" Opacity="0.72"
+                                               TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </ui:Button>
+                            <ui:Button Grid.Column="1" Appearance="Secondary" Height="30" Margin="8,0,0,0"
+                                       Padding="10,0" Content="Убрать все недоступные" ToolTip="Убрать недоступные файлы из плейлиста и избранного"
+                                       Click="CheckUnavailableFilesMenuItem_Click" />
+                        </Grid>
+                        <ListBox x:Name="UnavailableFilesList" Visibility="Collapsed" Margin="0,6,0,0" MaxHeight="220"
+                                 Background="Transparent" BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#FF303030" CornerRadius="6" Padding="8,6" Margin="0,0,0,5">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,8,0" MinWidth="0">
+                                                <TextBlock Text="{Binding FilePath, Converter={StaticResource FileNameConverter}}"
+                                                           FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding FilePath}" FontSize="10" Opacity="0.58"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <ui:Button Grid.Column="1" Appearance="Secondary" MinWidth="72" Height="28" Padding="8,0"
+                                                       Content="Перейти" ToolTip="Перейти к треку" Tag="{Binding}"
+                                                       Click="GoToUnavailableTrackButton_Click" />
+                                            <ui:Button Grid.Column="2" Appearance="Transparent" MinWidth="72" Height="28" Padding="8,0" Margin="6,0,0,0"
+                                                       Content="Убрать" ToolTip="Убрать из плейлиста" Tag="{Binding}"
+                                                       Click="RemoveUnavailableTrackButton_Click" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
                 </Border>
-
-                <Popup x:Name="UnavailableFilesPopup" PlacementTarget="{Binding ElementName=UnavailableFilesDetailsButton}"
-                       Placement="Bottom" StaysOpen="False" AllowsTransparency="True" VerticalOffset="4"
-                       PopupAnimation="Fade">
-                    <!-- Ширина растёт по самому длинному имени, но не бывает слишком узкой или шире окна плеера. -->
-                    <Border MinWidth="280" MaxWidth="470" Background="#FF242424" BorderBrush="#FF5A5A5A" BorderThickness="1"
-                            CornerRadius="10" Padding="12">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Недоступные файлы" FontSize="13" FontWeight="SemiBold" />
-                                <ui:Button Grid.Column="1" Appearance="Transparent" Width="26" Height="26" Padding="0"
-                                           ToolTip="Закрыть список" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" Click="CloseUnavailableFilesPopupButton_Click">
-                                    <ui:Button.Icon>
-                                        <local:SvgPathIcon Icon="IconDismiss" Size="12" />
-                                    </ui:Button.Icon>
-                                </ui:Button>
-                            </Grid>
-                            <ListBox x:Name="UnavailableFilesList" MaxHeight="220" Background="Transparent" BorderThickness="0"
-                                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="#FF303030" CornerRadius="6" Padding="8,6" Margin="0,0,0,5">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0" Margin="0,0,8,0" MinWidth="0">
-                                                    <TextBlock Text="{Binding FilePath, Converter={StaticResource FileNameConverter}}"
-                                                               FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding FilePath}" FontSize="10" Opacity="0.58"
-                                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                                                </StackPanel>
-                                                <ui:Button Grid.Column="1" Appearance="Secondary" MinWidth="72" Height="28" Padding="8,0"
-                                                           Content="Перейти" ToolTip="Перейти к треку" Tag="{Binding}"
-                                                           Click="GoToUnavailableTrackButton_Click" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </StackPanel>
-                    </Border>
-                </Popup>
 
                 <!-- Плоский ItemsSource (PlaylistFolder + PlaylistTrackRow, шаблон — PlaylistDisplayItemTemplateSelector); scrollbar Hidden (свой PlaylistScrollTrack).
                      VirtualizationMode="Standard", не Recycling: при смене типа элемента контейнер сохранял чужой шаблон, и у папки пропадало название. -->
