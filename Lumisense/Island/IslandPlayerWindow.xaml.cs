@@ -1102,9 +1102,11 @@ internal partial class IslandPlayerWindow : Window
         {
             // Элементы списка проявляются по очереди и чуть всплывают снизу, сам вид быстро становится видимым.
             view.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(100)));
-            Reveal(view == OpenView
-                ? [OpenTitleStack, OpenSeekRow, LeftSideButton, RightSideButton, OpenTransport, OpenBars]
-                : MenuRows.Cast<UIElement>().ToArray());
+            // В меню строки только проявляются: при подъёме на доли пикселя дрожали значки и ползунки скорости и тона.
+            if (view == OpenView)
+                Reveal([OpenTitleStack, OpenSeekRow, LeftSideButton, RightSideButton, OpenTransport, OpenBars], lift: true);
+            else
+                Reveal(MenuRows.Cast<UIElement>().ToArray(), lift: false);
             return;
         }
 
@@ -1115,7 +1117,7 @@ internal partial class IslandPlayerWindow : Window
     private const double RevealRise = 7;
 
     // Элементы появляются по очереди: ждут своей очереди прозрачными, затем растворяются и поднимаются на место.
-    private static void Reveal(IReadOnlyList<UIElement> elements)
+    private static void Reveal(IReadOnlyList<UIElement> elements, bool lift)
     {
         var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
         var wait = FadeInDelay;
@@ -1128,8 +1130,8 @@ internal partial class IslandPlayerWindow : Window
             element.BeginAnimation(OpacityProperty, show);
 
             // Мелкие значки и эквалайзер только проявляются: плавный сдвиг на доли пикселя виден как дрожание.
-            var move = element is System.Windows.Controls.Button or IslandEqualizer ? null : element.RenderTransform as TranslateTransform;
-            if (move is null && element is not System.Windows.Controls.Button and not IslandEqualizer && element.RenderTransform == Transform.Identity)
+            var move = !lift || element is System.Windows.Controls.Button or IslandEqualizer ? null : element.RenderTransform as TranslateTransform;
+            if (move is null && lift && element is not System.Windows.Controls.Button and not IslandEqualizer && element.RenderTransform == Transform.Identity)
                 element.RenderTransform = move = new TranslateTransform();
             if (move is { IsFrozen: false })
             {
