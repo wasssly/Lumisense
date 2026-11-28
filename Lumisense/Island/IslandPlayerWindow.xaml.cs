@@ -1977,7 +1977,7 @@ internal partial class IslandPlayerWindow : Window
                 var anchor = HeartAnimation.Capture(button, this);
                 _host.ExternalToggleFavoriteCurrentTrack();
                 if (_host.CurrentTrackPath is { } path && FavoritesManager.IsFavorite(path))
-                    HeartAnimation.Play(anchor, Settings);
+                    HeartAnimation.Play(anchor, Settings.FavoriteHeartAnimation, AccessibilityPreferences.ShouldReduceMotion(Settings, AnimationAreas.Heart));
                 break;
             }
             case "Repeat":

@@ -408,13 +408,13 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
         // Должно быть до InitializeComponent(): SvgPathIcon читает IconPacks.Current при первом построении дерева; дальнейшую
         // смену пака применяет IconPackContext, здесь только начальное значение.
-        IconPacks.Initialize(_settings);
+        IconPacks.Initialize(_settings.IconPack);
 
         // Пружинные компоненты (переключатели, списки, меню) читают «Снизить движение» из этих же настроек.
-        SpringMotion.Settings = _settings;
+        SpringMotion.ReduceMotionCheck = area => area is null ? _settings.ReduceMotion : AccessibilityPreferences.ShouldReduceMotion(_settings, area);
 
         // То же самое для Icon окна (см. AppIconContext, на который биндится Icon в XAML).
-        AppIcons.Initialize(_settings);
+        _settings.AppIcon = AppIcons.Initialize(_settings.AppIcon);
         LyricsService.ApplyExtraSourceSettings(_settings);
 
         // Установщик и обновление пересоздают ярлыки со значком по умолчанию (Spotlight) — возвращаем выбранный пользователем.

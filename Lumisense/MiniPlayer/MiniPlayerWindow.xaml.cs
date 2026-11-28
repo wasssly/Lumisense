@@ -789,7 +789,7 @@ public partial class MiniPlayerWindow : Window
                 HeartAnimation.HeartAnchor? anchor = HeartAnimation.Capture(SecondaryButton, this);
                 _mainWindow.ExternalToggleFavoriteCurrentTrack();
                 if (_mainWindow.CurrentTrackPath is { } path && FavoritesManager.IsFavorite(path))
-                    HeartAnimation.Play(anchor, _mainWindow.Settings);
+                    HeartAnimation.Play(anchor, _mainWindow.Settings.FavoriteHeartAnimation, AccessibilityPreferences.ShouldReduceMotion(_mainWindow.Settings, AnimationAreas.Heart));
                 break;
             }
             default:

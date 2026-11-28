@@ -72,14 +72,14 @@ public static class AppIcons
 
     // Вызывается один раз при старте (до построения первого окна) — задаёт начальное значение
     // без необходимости в PropertyChanged, слушателей ещё нет.
-    public static void Initialize(AppSettings settings)
+    // Возвращает применённый значок: прежние значки (Classic, Aurora, Lavender) убраны, и сохранённое старое имя заменяется
+    // значком по умолчанию. Вызывающий код записывает результат в настройки, иначе в окне настроек не была бы выбрана ни одна карточка.
+    public static string Initialize(string? icon)
     {
-        // Прежние значки (Classic, Aurora, Lavender) убраны: сохранённое старое имя заменяется значком по умолчанию и в настройках,
-        // иначе в окне настроек ни одна карточка не была бы выбрана.
-        if (!IsKnown(settings.AppIcon)) settings.AppIcon = Default;
-        Current = settings.AppIcon;
+        Current = icon is not null && IsKnown(icon) ? icon : Default;
         AppIconContext.Instance.Current = Load(Current);
         AppIconContext.Instance.CurrentArt = LoadArt(Current);
+        return Current;
     }
 
     // Меняет активную иконку немедленно на всех открытых окнах и в трее — сохранение в

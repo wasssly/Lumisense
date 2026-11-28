@@ -12,12 +12,10 @@ namespace Lumisense;
 // Шаблоны контролов лежат в XAML, а движение считают SpringValue и общий SpringRunner с пружинами из MotionTokens.
 internal static class SpringMotion
 {
-    // Настройки задаёт MainWindow при запуске; окно настроек и главное окно работают с одним и тем же объектом.
-    public static AppSettings? Settings { get; set; }
+    // Проверку «снизить движение» (для области или для всех, если area == null) задаёт MainWindow при запуске.
+    public static Func<string?, bool>? ReduceMotionCheck { get; set; }
 
-    public static bool Reduced(string? area) =>
-        Settings is { } settings
-        && (area is null ? settings.ReduceMotion : AccessibilityPreferences.ShouldReduceMotion(settings, area));
+    public static bool Reduced(string? area) => ReduceMotionCheck?.Invoke(area) == true;
 
     // ----- Toggle switch -----
 

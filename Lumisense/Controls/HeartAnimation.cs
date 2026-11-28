@@ -32,11 +32,10 @@ internal static class HeartAnimation
         }
     }
 
-    public static void Play(HeartAnchor? anchor, AppSettings settings)
+    public static void Play(HeartAnchor? anchor, string mode, bool reduceMotion)
     {
         if (anchor is null) return;
-        string mode = settings.FavoriteHeartAnimation;
-        if (mode == None || !IsKnown(mode) || AccessibilityPreferences.ShouldReduceMotion(settings, AnimationAreas.Heart)) return;
+        if (mode == None || !IsKnown(mode) || reduceMotion) return;
 
         AdornerLayer? layer = AdornerLayer.GetAdornerLayer(anchor.Root);
         if (layer is null) return;

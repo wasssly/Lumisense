@@ -194,8 +194,8 @@ public static class IconPacks
 
     // Вызывается один раз при старте (до построения первого окна) — задаёт начальный пак без
     // необходимости в PropertyChanged, слушателей ещё нет.
-    public static void Initialize(AppSettings settings) =>
-        IconPackContext.Instance.CurrentPack = IsKnown(settings.IconPack) ? settings.IconPack : Duotone;
+    public static void Initialize(string? pack) =>
+        IconPackContext.Instance.CurrentPack = pack is not null && IsKnown(pack) ? pack : Duotone;
 
     // Меняет активный пак немедленно на всех открытых окнах; сохранение в settings.json —
     // отдельный шаг на стороне вызывающего кода (см. SettingsWindow).

@@ -435,7 +435,7 @@ public partial class MainWindow
         if (sender is not FrameworkElement { DataContext: PlaylistTrackRow row } button) return;
         HeartAnimation.HeartAnchor? anchor = HeartAnimation.Capture(button, this);
         ToggleFavoriteAndRefresh(row.FilePath);
-        if (FavoritesManager.IsFavorite(row.FilePath)) HeartAnimation.Play(anchor, _settings);
+        if (FavoritesManager.IsFavorite(row.FilePath)) HeartAnimation.Play(anchor, _settings.FavoriteHeartAnimation, AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Heart));
     }
 
     private void FavoriteMenuItem_Click(object sender, RoutedEventArgs e)

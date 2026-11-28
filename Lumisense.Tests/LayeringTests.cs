@@ -13,9 +13,13 @@ public sealed partial class LayeringTests
 {
     private static readonly string[] ForbiddenInLowLayers = ["AppSettings", "SettingsManager", "SettingsWindow", "MainWindow", "ISettingsHost"];
 
+    // В Controls имя SettingsWindow остаётся только значением AnimationAreas.SettingsWindow, поэтому сам класс окна там не проверяется.
+    private static readonly string[] ForbiddenInControls = ["AppSettings", "SettingsManager", "MainWindow", "ISettingsHost"];
+
     [Theory]
     [InlineData("Audio")]
     [InlineData("Localization")]
+    [InlineData("Controls")]
     public void LowLayer_DoesNotReferenceSettingsOrWindows(string folder)
     {
         string root = SourceFolder(folder);
@@ -25,7 +29,7 @@ public sealed partial class LayeringTests
         foreach (string path in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
         {
             string code = StringLiteral().Replace(LineComment().Replace(File.ReadAllText(path), ""), "\"\"");
-            foreach (string name in ForbiddenInLowLayers)
+            foreach (string name in folder == "Controls" ? ForbiddenInControls : ForbiddenInLowLayers)
             {
                 if (Regex.IsMatch(code, $@"\b{name}\b"))
                     violations.Add($"{folder}/{Path.GetFileName(path)}: {name}");
