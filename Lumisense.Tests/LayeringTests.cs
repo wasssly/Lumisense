@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Lumisense.Tests;
 
-// Нижние слои не должны знать о настройках и окнах: иначе зависимости снова замкнутся в цикл через AppSettings.
+// Нижние слои и сервисы не должны знать о настройках и окнах: иначе зависимости снова замкнутся в цикл через AppSettings.
 public sealed partial class LayeringTests
 {
     private static readonly string[] ForbiddenInLowLayers = ["AppSettings", "SettingsManager", "SettingsWindow", "MainWindow", "ISettingsHost"];
@@ -16,11 +16,24 @@ public sealed partial class LayeringTests
     // В Controls имя SettingsWindow остаётся только значением AnimationAreas.SettingsWindow, поэтому сам класс окна там не проверяется.
     private static readonly string[] ForbiddenInControls = ["AppSettings", "SettingsManager", "MainWindow", "ISettingsHost"];
 
+    private static readonly string[] ForbiddenInServices = ["SettingsWindow", "MainWindow", "ISettingsHost"];
+
+    // Сервисы читают AppSettings, но не должны знать об окнах, которые ими пользуются.
+    [Theory]
+    [InlineData("Lyrics")]
+    [InlineData("Integrations")]
+    [InlineData("Updates")]
+    [InlineData("Infrastructure")]
+    public void ServiceFolder_DoesNotReferenceWindows(string folder) => AssertNoReferences(folder, ForbiddenInServices);
+
     [Theory]
     [InlineData("Audio")]
     [InlineData("Localization")]
     [InlineData("Controls")]
-    public void LowLayer_DoesNotReferenceSettingsOrWindows(string folder)
+    public void LowLayer_DoesNotReferenceSettingsOrWindows(string folder) =>
+        AssertNoReferences(folder, folder == "Controls" ? ForbiddenInControls : ForbiddenInLowLayers);
+
+    private static void AssertNoReferences(string folder, string[] forbidden)
     {
         string root = SourceFolder(folder);
         if (!Directory.Exists(root)) return; // тесты запущены без исходников приложения
@@ -29,14 +42,14 @@ public sealed partial class LayeringTests
         foreach (string path in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
         {
             string code = StringLiteral().Replace(LineComment().Replace(File.ReadAllText(path), ""), "\"\"");
-            foreach (string name in folder == "Controls" ? ForbiddenInControls : ForbiddenInLowLayers)
+            foreach (string name in forbidden)
             {
                 if (Regex.IsMatch(code, $@"\b{name}\b"))
                     violations.Add($"{folder}/{Path.GetFileName(path)}: {name}");
             }
         }
 
-        Assert.True(violations.Count == 0, "Нижний слой зависит от верхнего:\n" + string.Join("\n", violations));
+        Assert.True(violations.Count == 0, "Слой зависит от верхнего:\n" + string.Join("\n", violations));
     }
 
     private static string SourceFolder(string folder, [CallerFilePath] string testFile = "") =>
