@@ -203,7 +203,9 @@
                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
 
-            <Grid x:Name="MenuView" Width="270" Height="252" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+            <!-- Как у OpenView: меню открывает рост формы, а не масштаб, и без привязки к пикселям значки в строках стояли бы на дробных
+                 позициях (вид по центру растущей формы) и мерцали бы при каждом кадре раскрытия. -->
+            <Grid x:Name="MenuView" UseLayoutRounding="True" SnapsToDevicePixels="True" Width="270" Height="252" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
                 <!-- Подсветка пункта перетекает от одной строки к другой вслед за курсором (MoveMenuHighlight). -->
                 <Border x:Name="MenuHighlight" Margin="10,0,10,0" Height="38" VerticalAlignment="Top" CornerRadius="12" Background="#1FFFFFFF"
                         Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
