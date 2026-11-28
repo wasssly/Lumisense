@@ -59,6 +59,47 @@ internal static class LyricsTextHygiene
         return string.Join(Environment.NewLine, lines).Trim();
     }
 
+    // Приписки вместо текста в комментарии тега: ссылки, «скачано с», кодировщик, битрейт, магазины. Решает доля таких строк.
+    private static readonly Regex CommentNoise = new(
+        @"https?://|www\.|\b[a-z0-9-]+\.(?:com|net|org|ru|ua|by|kz|io|fm|me|ly|su|info)\b|\b(?:vk|t)\.(?:com|me)/"
+        + @"|downloaded\s+from|ripped\s+by|rip\s+by|encoded\s+by|converted\s+by|uploaded\s+by|tagged\s+by|compiled\s+by"
+        + @"|скачано|скачан[оа]?\s+с|рип\s+от|подписывайся|подпишись|купить\s+на"
+        + @"|all\s+rights\s+reserved|copyright|©|\(c\)\s*\d{4}|\b(?:128|192|256|320)\s*kbps\b|\bflac\b|\blossless\b|\b(?:cd|web|vinyl)\s*rip\b"
+        + @"|\bitunes\b|\bamazon\b|\bspotify\b|\bbeatport\b|\bbandcamp\b|\bsoundcloud\b|\bdiscogs\b|\bmusicbrainz\b",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    // Похож ли комментарий тега на текст песни: несколько строк (или длинный абзац) из слов, не набор цифр,
+    // и не больше трети строк со ссылками и приписками; иначе он показывался бы вместо поиска настоящего текста.
+    public static bool IsPlausibleLyricsComment(string? comment)
+    {
+        string cleaned = CleanPlain(comment);
+        if (cleaned.Length == 0) return false;
+
+        string[] lines = cleaned.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        int words = 0, letters = 0, visible = 0, noisyLines = 0;
+        foreach (string line in lines)
+        {
+            if (CommentNoise.IsMatch(line)) noisyLines++;
+            foreach (string word in line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (word.Any(char.IsLetter)) words++;
+            }
+
+            foreach (char symbol in line)
+            {
+                if (char.IsWhiteSpace(symbol)) continue;
+                visible++;
+                if (char.IsLetter(symbol)) letters++;
+            }
+        }
+
+        bool longEnough = (lines.Length >= 4 && words >= 15) || words >= 40;
+        if (!longEnough || visible == 0) return false;
+        if (letters * 100 < visible * 60) return false;
+
+        return noisyLines * 100 < lines.Length * 35;
+    }
+
     // Есть ли в тексте хоть одна настоящая строка песни. Результат из одних служебных строк (на NetEase так бывает у треков
     // без текста) настоящим текстом не считается и не должен попадать ни в список результатов, ни на экран.
     public static bool HasRealLyrics(string? synced, string? plain)

@@ -93,4 +93,36 @@ public sealed class LyricsTextHygieneTests
         Assert.Equal(LyricsKind.Plain, document.Kind);
         Assert.Equal("First line" + Environment.NewLine + Environment.NewLine + "Second line", document.PlainText);
     }
+
+    [Theory]
+    [InlineData("I walk a lonely road\nThe only one that I have ever known\nDon't know where it goes\nBut it's only me and I walk alone")]
+    [InlineData("Ночь, улица, фонарь, аптека\nБессмысленный и тусклый свет\nЖиви ещё хоть четверть века\nВсё будет так. Исхода нет")]
+    [InlineData("Verse 1:\nOne two three four five six\nSeven eight nine ten eleven\n\nChorus:\nAnd we sing it all night long\nSing it all night long, sing it")]
+    [InlineData("I walk a lonely road\nThe only one that I have ever known\nSee more at https://example.com/lyrics\nBut it's only me and I walk alone\nDon't know where it goes")]
+    public void IsPlausibleLyricsComment_AcceptsRealLyrics(string comment)
+    {
+        Assert.True(LyricsTextHygiene.IsPlausibleLyricsComment(comment));
+    }
+
+    [Fact]
+    public void IsPlausibleLyricsComment_AcceptsALongSingleParagraph()
+    {
+        string paragraph = string.Join(' ', Enumerable.Repeat("walking down the road tonight", 10));
+        Assert.True(LyricsTextHygiene.IsPlausibleLyricsComment(paragraph));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Great song!")]
+    [InlineData("Downloaded from vk.com/music_free")]
+    [InlineData("Remastered 2011, track 5 of the album, original release")]
+    [InlineData("01 02 03 04\n05 06 07 08\n09 10 11 12\n13 14 15 16\n17 18 19 20")]
+    [InlineData("Ripped by DJ Foo\nEncoded by LAME 320 kbps\nVisit www.example.com for more\nBuy this album on iTunes\nAll rights reserved")]
+    [InlineData("Lyrics by: Someone\nMusic by: Somebody")]
+    public void IsPlausibleLyricsComment_RejectsComments_ThatAreNotLyrics(string? comment)
+    {
+        Assert.False(LyricsTextHygiene.IsPlausibleLyricsComment(comment));
+    }
 }

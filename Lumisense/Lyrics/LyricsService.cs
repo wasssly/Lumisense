@@ -127,10 +127,11 @@ public static class LyricsService
             Path.ChangeExtension(confirmedAudioPath, ".txt"), cancellationToken).ConfigureAwait(false);
         if (sidecarText.Kind == LyricsKind.Plain) return sidecarText;
 
+        // Комментарий тега берётся как текст, только если он на текст похож: там нередко ссылка, оценка или «скачано с…».
         string? tagText = await Task.Run(() => ReadTagComment(confirmedAudioPath), cancellationToken).ConfigureAwait(false);
-        return string.IsNullOrWhiteSpace(tagText)
-            ? LyricsDocument.Empty
-            : new LyricsDocument(LyricsKind.Plain, Array.Empty<LyricLine>(), tagText.Trim(), "Текст из тега");
+        return LyricsTextHygiene.IsPlausibleLyricsComment(tagText)
+            ? new LyricsDocument(LyricsKind.Plain, Array.Empty<LyricLine>(), tagText!.Trim(), "Текст из тега")
+            : LyricsDocument.Empty;
     }
 
     public static async Task SavePastedLyricsAsync(string audioPath, string text, CancellationToken cancellationToken = default)
