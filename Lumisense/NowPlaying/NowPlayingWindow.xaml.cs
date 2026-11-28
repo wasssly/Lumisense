@@ -760,7 +760,9 @@ public partial class NowPlayingWindow : Window
         PalettePoint[] clusters = artwork is null
             ? FallbackClusters(CloudPointCount)
             : ExtractArtworkClusters(artwork, CloudPointCount);
-        SetCloudPalette(clusters, instant: !IsLoaded || AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.NowPlaying));
+        bool instantPalette = !IsLoaded || AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.NowPlaying);
+        SetCloudPalette(clusters, instantPalette);
+        SetMeshPalette(clusters, instantPalette);
 
         ApplyDynamicPalette(cloudColors, animate: true);
     }
@@ -1581,6 +1583,7 @@ public partial class NowPlayingWindow : Window
         _ambientSpeed += (_ambientTargetSpeed - _ambientSpeed) * (1.0 - Math.Pow(1.0 - 0.032, frameFactor));
         _ambientMotionTime += 0.015 * frameFactor * _ambientSpeed;
         RenderCloudFlowFrame(elapsedSeconds);
+        RenderMeshFrame(elapsedSeconds);
 
         _ambientScenePlaced = true;
         if (!_owner.IsPlayingNow && _ambientSpeed <= AmbientIdleSpeedThreshold)
@@ -1594,16 +1597,16 @@ public partial class NowPlayingWindow : Window
         bool reduceMotion = AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.NowPlaying);
         _ambientTargetSpeed = reduceMotion ? 0 : isPlaying ? 0.72 : 0;
         if (reduceMotion) _ambientSpeed = 0;
-        // Таймер нужен только облакам; шары и волны считаются покадрово. На паузе облака плавно тормозят до нуля
+        // Таймер нужен облакам и mesh-градиенту; шары считаются покадрово. На паузе облака плавно тормозят до нуля
         // и таймер выключается; при «Меньше анимации» он не работает вовсе.
         if (_ambientMotionTimer is not null)
         {
             // В свёрнутом или скрытом окне анимацию никто не видит: покадровый расчёт не нужен.
-            _ambientMotionTimer.IsEnabled = BackgroundMode == "Clouds" && !reduceMotion && IsShownOnScreen
+            _ambientMotionTimer.IsEnabled = (BackgroundMode == "Clouds" || IsMeshBackground) && !reduceMotion && IsShownOnScreen
                 && (isPlaying || _ambientSpeed > AmbientIdleSpeedThreshold || !_ambientScenePlaced);
         }
         // Измеритель уровня нужен только реагирующим фонам и только пока окно видно.
-        bool animatedBackground = BackgroundMode == "Clouds" || IsOrbsBackground || IsWavesBackground;
+        bool animatedBackground = BackgroundMode == "Clouds" || IsMeshBackground || IsOrbsBackground;
         _owner.SetAudioLevelMeterEnabled(animatedBackground && !reduceMotion && IsShownOnScreen);
         UpdateDynamicDriver(isPlaying);
     }

@@ -16,16 +16,23 @@
                         <RadioButton Style="{StaticResource SettingsRowRadioButtonStyle}" x:Name="NowPlayingBackgroundCloudsRadio" Content="Облака из цветов обложки"
                         GroupName="NowPlayingBackground" Checked="NowPlayingBackgroundRadio_Changed" />
                     </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=NowPlayingBackgroundMeshRadio}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <RadioButton Style="{StaticResource SettingsRowRadioButtonStyle}" x:Name="NowPlayingBackgroundMeshRadio" Content="Mesh-градиент (как в Apple Music)"
+                            GroupName="NowPlayingBackground" Checked="NowPlayingBackgroundRadio_Changed" />
+                            <local:SettingBadge Grid.Column="1" Kind="New" Key="NowPlayingMesh" Margin="8,0,0,0" />
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=NowPlayingBackgroundOrbsRadio}">
                         <StackPanel>
                             <RadioButton Style="{StaticResource SettingsRowRadioButtonStyle}" x:Name="NowPlayingBackgroundOrbsRadio" Content="Цветные шары"
                             GroupName="NowPlayingBackground" Checked="NowPlayingBackgroundRadio_Changed" />
-                            <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,2,40,0" Text="«Цветные шары» плавно движутся по орбитам, «Волны» размыты и реагируют на громкость. Оба фона останавливаются на паузе и при «Меньше анимации»." TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,2,40,0" Text="«Цветные шары» плавно движутся по орбитам. Движущиеся фоны останавливаются на паузе и при «Меньше анимации»." TextWrapping="Wrap" />
                         </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=NowPlayingBackgroundWavesRadio}">
-                        <RadioButton Style="{StaticResource SettingsRowRadioButtonStyle}" x:Name="NowPlayingBackgroundWavesRadio" Content="Волны"
-                        GroupName="NowPlayingBackground" Checked="NowPlayingBackgroundRadio_Changed" />
                     </Border>
                     <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=NowPlayingBackgroundCoverRadio}">
                         <StackPanel>

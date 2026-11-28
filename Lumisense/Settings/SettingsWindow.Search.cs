@@ -121,7 +121,7 @@ public partial class SettingsWindow
         AddLazy("Размер уведомления", "Уведомления", "Notifications", "ToastSizeSmallRadio", "размер уведомление тост маленький средний большой size toast notification");
         AddLazy("Выравнивание текста песни", "Тексты песен", "Lyrics", "LyricsAlignLeftRadio", "слева по центру справа выравнивание текст песни lyrics alignment now playing");
         AddLazy("Дополнительный источник текстов", "Тексты песен", "Lyrics", "UseExtraLyricsSourceCheckBox", "текст песни lyrics источник netease qq kugou paxsenix lyricify русские исполнители extra source");
-        AddLazy("Фон Now Playing", "Обложка и Now Playing", "Cover", "NowPlayingBackgroundCloudsRadio", "фон now playing размытая обложка один цвет без фона облака цветные шары волны background orbs clouds waves простой тёмный");
+        AddLazy("Фон Now Playing", "Обложка и Now Playing", "Cover", "NowPlayingBackgroundCloudsRadio", "фон now playing размытая обложка один цвет без фона облака цветные шары mesh меш градиент сетка apple music background orbs clouds gradient простой тёмный");
         AddLazy("Пресет оформления текста песни", "Тексты песен", "Lyrics", "LyricsPresetCombo", "пресет оформление текст песни караоке apple music классика минимализм сохранить свой preset lyrics style");
         AddLazy("Переход между строками текста", "Тексты песен", "Lyrics", "LyricsTransitionCombo", "переход анимация строк текст песни apple music плавный быстрый волна прокрутка lyrics transition animation");
         AddLazy("Скрывать обложку при тексте песни", "Тексты песен", "Lyrics", "HideCoverInLyricsCheckBox", "обложка скрыть текст песни больше места lyrics cover hide");

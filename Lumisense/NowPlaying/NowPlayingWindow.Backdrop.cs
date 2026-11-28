@@ -4,25 +4,26 @@ using System.Windows.Media.Imaging;
 
 namespace Lumisense;
 
-// Выбор фона Now Playing (AppSettings.NowPlayingBackground): "Clouds" (по умолчанию), "Orbs", "Waves" — движущиеся фоны;
+// Выбор фона Now Playing (AppSettings.NowPlayingBackground): "Clouds" (по умолчанию), "Mesh", "Orbs" — движущиеся фоны;
 // "Cover" — размытая обложка, "Solid" — цвет NowPlayingBackgroundColor, "None" — простой тёмный фон.
 public partial class NowPlayingWindow
 {
+    private const string MeshBackgroundMode = "Mesh";
     private const string OrbsBackgroundMode = "Orbs";
-    private const string WavesBackgroundMode = "Waves";
     private const string CoverBackgroundMode = "Cover";
     private const string SolidBackgroundMode = "Solid";
     private const string NoneBackgroundMode = "None";
     private const string PlainBackdropColor = "#0F1115";
 
     // Любое неизвестное значение трактуется как «Облака».
-    private string BackgroundMode => _owner.Settings.NowPlayingBackground is OrbsBackgroundMode or WavesBackgroundMode
+    private string BackgroundMode => _owner.Settings.NowPlayingBackground is MeshBackgroundMode or OrbsBackgroundMode
         or CoverBackgroundMode or SolidBackgroundMode or NoneBackgroundMode
         ? _owner.Settings.NowPlayingBackground : "Clouds";
 
+    private bool IsMeshBackground => BackgroundMode == MeshBackgroundMode;
+
     private bool IsOrbsBackground => BackgroundMode == OrbsBackgroundMode;
 
-    private bool IsWavesBackground => BackgroundMode == WavesBackgroundMode;
 
     // Текущая обложка для фона «Размытая обложка»; хранится, чтобы фон можно было перестроить при смене режима.
     private BitmapSource? _backdropArtwork;
@@ -32,15 +33,15 @@ public partial class NowPlayingWindow
     {
         string mode = BackgroundMode;
         CloudsBackdrop.Visibility = mode == "Clouds" ? Visibility.Visible : Visibility.Collapsed;
+        MeshBackdrop.Visibility = mode == MeshBackgroundMode ? Visibility.Visible : Visibility.Collapsed;
         OrbsBackdrop.Visibility = mode == OrbsBackgroundMode ? Visibility.Visible : Visibility.Collapsed;
-        WavesBackdrop.Visibility = mode == WavesBackgroundMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateStaticBackdrops();
 
         if (mode == OrbsBackgroundMode) EnsureOrbs();
         ApplyDynamicPalette(_dynamicPalette, animate: false);
 
         UpdateBackdropGeometry();
-        // Таймер облаков нужен только режиму «Облака»; шары и волны двигаются своим покадровым расчётом.
+        // Таймер нужен режимам «Облака» и «Mesh-градиент»; шары двигаются своим покадровым расчётом.
         UpdateAmbientAnimation(_owner.IsPlayingNow);
     }
 

@@ -164,7 +164,7 @@ public class AppSettings
     // Анимация сердечка при добавлении в избранное: "None" | "Sparks" | "Fill" | "Ring".
     public string FavoriteHeartAnimation { get; set; } = "Fill";
 
-    // Фон Now Playing: "Clouds" (облака из палитры обложки) | "Orbs" (мягкие цветные шары на орбитах) | "Waves" (размытые волны).
+    // Фон Now Playing: "Clouds" (облака) | "Mesh" (mesh-градиент как в Apple Music) | "Orbs" (цветные шары на орбитах).
     public string NowPlayingBackground { get; set; } = "Clouds";
 
     // Цвет фона Now Playing в режиме "Solid" (#RRGGBB).

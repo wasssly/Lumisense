@@ -383,7 +383,7 @@ public static class LumiProfileIO
         target.UseLrcMuxLyrics = source.UseLrcMuxLyrics;
         if (source.LyricsManualSearchSource is "All" or "LRCLIB" or "NetEase" or "QQ Music" or "Kugou" or "Paxsenix" or "Better Lyrics" or "Binimum" or "LyricsPlus" or "Deezer" or "LRCMUX")
             target.LyricsManualSearchSource = source.LyricsManualSearchSource;
-        if (source.NowPlayingBackground is "Clouds" or "Orbs" or "Waves" or "Cover" or "Solid" or "None")
+        if (source.NowPlayingBackground is "Clouds" or "Mesh" or "Orbs" or "Cover" or "Solid" or "None")
             target.NowPlayingBackground = source.NowPlayingBackground;
         // Профиль мог прийти из файла без этого поля: null здесь возможен, хотя в AppSettings свойство не помечено как nullable.
         string? backgroundColor = source.NowPlayingBackgroundColor;

@@ -2,28 +2,17 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 
 namespace Lumisense;
 
-// Покадровые фоны Now Playing: «Orbs» (мягкие цветные шары на орбитах) и «Waves» (размытые волны). Кадры считаются в
-// CompositionTarget.Rendering только во время воспроизведения и без «Меньше анимации»; на паузе остаётся статичный кадр.
+// Покадровый фон Now Playing «Orbs» (мягкие цветные шары на орбитах). Кадры считаются в CompositionTarget.Rendering только
+// во время воспроизведения и без «Меньше анимации»; на паузе остаётся статичный кадр.
 //
 // Шары — овалы с радиальным градиентом (мягкий край вместо BlurEffect, который в WPF считается на CPU и на весь экран был
-// бы слишком тяжёлым); каждый движется по прямоугольной орбите со сглаженными поворотами и «дышит». Волны рисуются в
-// небольшой битмап прямо в массив пикселей (без RenderTargetBitmap и чтения кадра с GPU), размываются в коде (box-blur)
-// и растягиваются на окно с линейным сглаживанием. Волны перерисовываются 30 раз в секунду, а не с частотой монитора:
-// на глаз разницы нет, а нагрузка на поток интерфейса вдвое меньше.
+// бы слишком тяжёлым); каждый движется по прямоугольной орбите со сглаженными поворотами и «дышит».
 public partial class NowPlayingWindow
 {
-    private const int WaveCount = 3;
-    // Ширина битмапа волн и радиус размытия вместе задают мягкость фона: радиус 2 при ширине 320 — это ≈0.6% ширины окна
-    // на каждую сторону (раньше 2 при 480, ≈0.4%). Меньший битмап заодно вдвое с лишним дешевле в расчёте.
-    private const int WavesBitmapWidth = 320;
-    private const int WavesBlurRadius = 2;
-    private const double WavesCrestThickness = 1.1;
-    private const double WavesFrameInterval = 1.0 / 30;
     private static readonly Duration PaletteFadeDuration = new(TimeSpan.FromMilliseconds(700));
 
     // Параметры шаров: размер-добавка (px), период обхода орбиты (с), амплитуда орбиты (% ширины/высоты), центр (% окна),
@@ -71,33 +60,17 @@ public partial class NowPlayingWindow
 
     private Color[] _dynamicPalette = CreateFallbackPalette();
     private readonly List<Orb> _orbs = new();
-    private readonly SolidColorBrush[] _waveBrushes = new SolidColorBrush[WaveCount];
-    private readonly SolidColorBrush[] _waveCrestBrushes = new SolidColorBrush[WaveCount];
-    private WriteableBitmap? _wavesOutput;
-    private byte[] _wavesPixels = Array.Empty<byte>();
-    private byte[] _wavesScratch = Array.Empty<byte>();
-    private int _wavesBitmapHeight;
     private bool _dynamicRendering;
     private TimeSpan _dynamicLastTime = TimeSpan.MinValue;
     private double _dynamicTime;
-    private double _dynamicLevel;
-    private double _wavesSinceRender;
 
-    // Новая палитра обложки: цвета шаров и волн плавно перетекают, а не меняются рывком.
+    // Новая палитра обложки: цвета шаров плавно перетекают, а не меняются рывком.
     private void ApplyDynamicPalette(Color[] palette, bool animate)
     {
         if (palette.Length < 5) return;
         _dynamicPalette = palette;
-        animate = animate && (IsOrbsBackground || IsWavesBackground)
+        animate = animate && IsOrbsBackground
             && !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.NowPlaying);
-
-        EnsureWaveBrushes();
-        Color[] waveColors = { palette[1], palette[3], palette[4] };
-        for (int index = 0; index < WaveCount; index++)
-        {
-            AnimateColor(_waveBrushes[index], SolidColorBrush.ColorProperty, _waveBrushes[index].Color, waveColors[index], animate);
-            AnimateColor(_waveCrestBrushes[index], SolidColorBrush.ColorProperty, _waveCrestBrushes[index].Color, Lighten(waveColors[index], 0.55), animate);
-        }
 
         for (int index = 0; index < _orbs.Count; index++)
         {
@@ -132,17 +105,6 @@ public partial class NowPlayingWindow
 
     private static Color WithAlpha(Color color, byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
 
-    private void EnsureWaveBrushes()
-    {
-        if (_waveBrushes[0] is not null) return;
-        for (int index = 0; index < WaveCount; index++)
-        {
-            _waveBrushes[index] = new SolidColorBrush(Colors.Transparent);
-            // Цвет гребня тянется за цветом волны (осветлённым), чтобы он перетекал вместе с палитрой.
-            _waveCrestBrushes[index] = new SolidColorBrush(Colors.White);
-        }
-    }
-
     private void EnsureOrbs()
     {
         if (_orbs.Count > 0) return;
@@ -175,7 +137,7 @@ public partial class NowPlayingWindow
         }
     }
 
-    // Размеры шаров и битмапа волн подгоняются под окно; вызывается при создании окна и при смене размера.
+    // Размеры шаров и фоновых битмапов подгоняются под окно; вызывается при создании окна и при смене размера.
     private void UpdateBackdropGeometry()
     {
         double width = ActualWidth, height = ActualHeight;
@@ -193,29 +155,19 @@ public partial class NowPlayingWindow
             Canvas.SetTop(orb.Shape, orb.Spec.CenterY / 100 * height - size / 2);
         }
 
-        int bitmapHeight = Math.Max(48, (int)Math.Round(WavesBitmapWidth * height / width));
-        if (_wavesOutput is null || bitmapHeight != _wavesBitmapHeight)
-        {
-            _wavesBitmapHeight = bitmapHeight;
-            _wavesOutput = new WriteableBitmap(WavesBitmapWidth, bitmapHeight, 96, 96, PixelFormats.Pbgra32, null);
-            _wavesPixels = new byte[WavesBitmapWidth * bitmapHeight * 4];
-            _wavesScratch = new byte[_wavesPixels.Length];
-            WavesBackdrop.Source = _wavesOutput;
-        }
-
         if (!_dynamicRendering) RenderDynamicFrame();
         UpdateCloudBitmap();
+        UpdateMeshBitmap();
     }
 
     // Запускает или останавливает покадровый расчёт. Вызывается из UpdateAmbientAnimation при смене состояния воспроизведения.
     private void UpdateDynamicDriver(bool isPlaying)
     {
-        bool animated = IsOrbsBackground || IsWavesBackground;
+        bool animated = IsOrbsBackground;
         bool run = animated && isPlaying && IsLoaded && IsShownOnScreen && !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.NowPlaying);
         if (run && !_dynamicRendering)
         {
             _dynamicLastTime = TimeSpan.MinValue;
-            _wavesSinceRender = WavesFrameInterval;
             CompositionTarget.Rendering += DynamicBackdrop_Rendering;
             _dynamicRendering = true;
         }
@@ -252,17 +204,6 @@ public partial class NowPlayingWindow
         delta = Math.Clamp(delta, 0, 0.1);
 
         _dynamicTime += delta;
-        double level = Math.Sqrt(Math.Clamp(_owner.AudioLevelMeter?.NormalizedLevel ?? 0d, 0d, 1d));
-        // Громкость сглаживаем: сырое значение дёргается от кадра к кадру, и волны мигали бы.
-        _dynamicLevel += (level - _dynamicLevel) * Math.Min(1, delta * 7);
-
-        if (IsWavesBackground)
-        {
-            // Порог 90% интервала: при 60 Гц кадры приходят каждые ≈16.7 мс, и без запаса часть кадров давала бы 3 пропуска вместо 2.
-            _wavesSinceRender += delta;
-            if (_wavesSinceRender < WavesFrameInterval * 0.9) return;
-            _wavesSinceRender = 0;
-        }
 
         RenderDynamicFrame();
     }
@@ -273,7 +214,6 @@ public partial class NowPlayingWindow
         if (width <= 0 || height <= 0) return;
 
         if (IsOrbsBackground) RenderOrbs(width, height);
-        else if (IsWavesBackground) RenderWaves();
     }
 
     // Движение шара: обход углов прямоугольника (±амплитуда) за период с плавным разгоном и торможением на каждой стороне;
@@ -307,107 +247,4 @@ public partial class NowPlayingWindow
     private static double Frac(double value) => value - Math.Floor(value);
 
     private static double SmoothStep(double t) => t * t * (3 - 2 * t);
-
-    // Волны рисуются прямо в массив пикселей Pbgra32: для каждого столбца считается высота гребня, ниже неё заливка с
-    // дробным покрытием верхней строки (мягкий край без сглаживания WPF), а по самому гребню — светлая линия.
-    // Так не нужны ни RenderTargetBitmap, ни чтение кадра с GPU, ни временные геометрии на каждом кадре.
-    private void RenderWaves()
-    {
-        if (_wavesOutput is null) return;
-        EnsureWaveBrushes();
-
-        int width = WavesBitmapWidth, height = _wavesBitmapHeight;
-        Array.Clear(_wavesPixels);
-
-        for (int index = 0; index < WaveCount; index++)
-        {
-            double direction = index % 2 == 0 ? 1 : -1;
-            double baseY = height * (0.56 + 0.13 * index);
-            double amplitude = height * (0.045 + 0.15 * _dynamicLevel) * (1 - 0.14 * index);
-            double frequency = Math.PI * 2 / (width * (0.55 + 0.22 * index));
-            double phase = _dynamicTime * (0.55 + 0.3 * index) * direction;
-
-            Color fillColor = _waveBrushes[index].Color;
-            Color crestColor = _waveCrestBrushes[index].Color;
-            double fillOpacity = 0.78 - index * 0.12;
-            double crestOpacity = 0.55 - index * 0.12;
-
-            for (int column = 0; column < width; column++)
-            {
-                double x = column + 0.5;
-                double y = baseY
-                    + amplitude * Math.Sin(x * frequency + phase)
-                    + amplitude * 0.45 * Math.Sin(x * frequency * 2.1 - phase * 1.3);
-
-                double top = Math.Floor(y);
-                int firstRow = (int)top;
-                for (int row = Math.Max(firstRow, 0); row < height; row++)
-                {
-                    double coverage = row == firstRow ? 1 - (y - top) : 1;
-                    BlendPixel(_wavesPixels, (row * width + column) * 4, fillColor, (int)(fillOpacity * coverage * 255 + 0.5));
-                }
-
-                double crestTop = y - WavesCrestThickness / 2, crestBottom = y + WavesCrestThickness / 2;
-                int crestFirst = Math.Max(0, (int)Math.Floor(crestTop));
-                int crestLast = Math.Min(height - 1, (int)Math.Floor(crestBottom));
-                for (int row = crestFirst; row <= crestLast; row++)
-                {
-                    double coverage = Math.Min(row + 1, crestBottom) - Math.Max(row, crestTop);
-                    if (coverage > 0)
-                        BlendPixel(_wavesPixels, (row * width + column) * 4, crestColor, (int)(crestOpacity * coverage * 255 + 0.5));
-                }
-            }
-        }
-
-        int stride = width * 4;
-
-        // Box-blur по горизонтали и вертикали поверх предумноженных каналов: гладкое размытие без «ступенек»,
-        // которые были бы заметны при простом растягивании маленького битмапа.
-        BoxBlur(_wavesPixels, _wavesScratch, width, height, WavesBlurRadius, horizontal: true);
-        BoxBlur(_wavesScratch, _wavesPixels, width, height, WavesBlurRadius, horizontal: false);
-
-        _wavesOutput.WritePixels(new Int32Rect(0, 0, width, height), _wavesPixels, stride, 0);
-    }
-
-    // «Источник поверх» для предумноженного Pbgra32: цвет домножается на альфу, подложка гасится на (1 − альфа).
-    private static void BlendPixel(byte[] pixels, int offset, Color color, int alpha)
-    {
-        if (alpha <= 0) return;
-        if (alpha > 255) alpha = 255;
-        int inverse = 255 - alpha;
-        pixels[offset] = (byte)((color.B * alpha + pixels[offset] * inverse) / 255);
-        pixels[offset + 1] = (byte)((color.G * alpha + pixels[offset + 1] * inverse) / 255);
-        pixels[offset + 2] = (byte)((color.R * alpha + pixels[offset + 2] * inverse) / 255);
-        pixels[offset + 3] = (byte)((255 * alpha + pixels[offset + 3] * inverse) / 255);
-    }
-
-    // Размытие скользящим окном за O(n): одна сумма на канал, обновляемая добавлением и вычитанием крайних пикселей.
-    // Края — «ближайший пиксель», поэтому волны у границ окна не бледнеют.
-    private static void BoxBlur(byte[] source, byte[] target, int width, int height, int radius, bool horizontal)
-    {
-        int lines = horizontal ? height : width;
-        int length = horizontal ? width : height;
-        int lineStep = horizontal ? width * 4 : 4;
-        int pixelStep = horizontal ? 4 : width * 4;
-        int window = radius * 2 + 1;
-
-        for (int line = 0; line < lines; line++)
-        {
-            int lineStart = line * lineStep;
-            for (int channel = 0; channel < 4; channel++)
-            {
-                int sum = 0;
-                for (int offset = -radius; offset <= radius; offset++)
-                    sum += source[lineStart + Math.Clamp(offset, 0, length - 1) * pixelStep + channel];
-
-                for (int position = 0; position < length; position++)
-                {
-                    target[lineStart + position * pixelStep + channel] = (byte)(sum / window);
-                    int leaving = Math.Clamp(position - radius, 0, length - 1);
-                    int entering = Math.Clamp(position + radius + 1, 0, length - 1);
-                    sum += source[lineStart + entering * pixelStep + channel] - source[lineStart + leaving * pixelStep + channel];
-                }
-            }
-        }
-    }
 }
