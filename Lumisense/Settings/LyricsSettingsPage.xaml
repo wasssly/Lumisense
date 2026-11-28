@@ -406,10 +406,16 @@
                           Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
                 <CheckBox x:Name="UseLyricsPlusLyricsCheckBox" Content="LyricsPlus"
                           Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
-                <CheckBox x:Name="UseDeezerLyricsCheckBox" Content="Deezer"
-                          Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
-                <CheckBox x:Name="UseLrcMuxLyricsCheckBox" Content="LRCMUX"
-                          Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="UseDeezerLyricsCheckBox" Content="Deezer"
+                              Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
+                    <local:SettingBadge Kind="New" Key="LyricsDeezer" Margin="4,0,0,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="UseLrcMuxLyricsCheckBox" Content="LRCMUX"
+                              Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
+                    <local:SettingBadge Kind="New" Key="LyricsLrcMux" Margin="4,0,0,0" />
+                </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>

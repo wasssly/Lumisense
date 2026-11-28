@@ -37,6 +37,7 @@ public sealed class LumiProfileSettingsCoverageTests
         nameof(AppSettings.UpdateCheckFailingSinceUtc),                  // то же
         nameof(AppSettings.UpdateCheckHintShownUtc),                     // то же
         nameof(AppSettings.CommunityDialogDismissed),                    // отметка «Не показывать» обращение на этой установке
+        nameof(AppSettings.DismissedNewBadges),                          // какие метки «Новое» закрыты на этой установке
         nameof(AppSettings.HklmContextMenuCleanupAttempted),     // служебная отметка этой машины
         nameof(AppSettings.TrackLoadTraceEnabled),                       // локальная диагностика
         nameof(AppSettings.DeviceSoundProfiles),                         // привязаны к устройствам этого компьютера

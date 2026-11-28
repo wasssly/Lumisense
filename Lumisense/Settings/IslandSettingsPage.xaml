@@ -294,7 +294,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Клавиша для временного перемещения острова" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Клавиша для временного перемещения острова" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandMoveKey" Margin="8,0,0,0" />
+                                    </StackPanel>
                                     <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
                                                Text="Зажмите её и перетащите остров мышью. Двойной клик с ней возвращает остров на место; положение не сохраняется." />
                                 </StackPanel>
@@ -502,11 +505,14 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Подсветка слов в тексте песни (бета)" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Подсветка слов в тексте песни" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
+                                    </StackPanel>
                                     <TextBlock Text="Слова подсвечиваются приблизительно: в тексте песни нет точных таймингов слов, поэтому время строки делится между словами по их длине. Подсветка может чуть опережать голос или отставать от него."
                                                Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandReadAlongCheckBox" AutomationProperties.Name="Подсветка слов в тексте песни (бета)"
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandReadAlongCheckBox" AutomationProperties.Name="Подсветка слов в тексте песни"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
                             </Grid>
                         </Border>

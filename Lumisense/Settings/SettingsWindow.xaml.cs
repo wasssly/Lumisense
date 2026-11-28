@@ -102,6 +102,7 @@ public partial class SettingsWindow : FluentWindow
 
     internal SettingsWindow(AppSettings settings, ISettingsHost owner, string? initialPage = null)
     {
+        NewFeatureBadges.Bind(settings);
         InitializeComponent();
         MarkOpen("initialize-component");
         InitializeRadioCombos();

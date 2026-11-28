@@ -325,6 +325,7 @@ internal static class SettingsIntegrityService
         settings.ContextMenuOrder = ContextMenuOrdering.Normalize(settings.ContextMenuOrder);
         settings.IslandScalePercent = Math.Clamp(settings.IslandScalePercent, 80, 120);
         settings.IslandWidthPercent = Math.Clamp(settings.IslandWidthPercent, 80, 130);
+        settings.DismissedNewBadges = [.. (settings.DismissedNewBadges ?? []).Where(key => key is { Length: > 0 and <= 64 }).Distinct().Take(100)];
         settings.DisabledIslandMenuActions = [.. (settings.DisabledIslandMenuActions ?? []).Where(action => action is { Length: > 0 and <= 64 }).Distinct().Take(20)];
         settings.IslandTopGap = Math.Clamp(settings.IslandTopGap, 0, 40);
         settings.IslandHideSeconds = Math.Clamp(settings.IslandHideSeconds, 3, 60);

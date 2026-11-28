@@ -180,6 +180,7 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         _settings.IslandSeekStyle = SettingsWindow.SelectedTag(IslandSeekStyleCombo, "Plain");
         _settings.IslandRingSide = SettingsWindow.SelectedTag(IslandRingSideCombo, "Off");
         _settings.IslandMoveKey = SettingsWindow.SelectedTag(IslandMoveKeyCombo, "Control");
+        if (ReferenceEquals(sender, IslandMoveKeyCombo)) NewFeatureBadges.Dismiss("IslandMoveKey");
         SaveIslandSettings();
     }
 

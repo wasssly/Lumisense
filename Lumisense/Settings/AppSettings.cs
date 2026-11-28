@@ -698,6 +698,9 @@ public class AppSettings
     // Имя не совпадает со старым CommunityDialogShown: тот флаг ставился при любом закрытии, и его значение намеренно не переносится.
     public bool CommunityDialogDismissed { get; set; }
 
+    // Метки «Новое» у настроек, которые пользователь уже потрогал на этой установке (ключи в NewFeatureBadges).
+    public List<string> DismissedNewBadges { get; set; } = new();
+
     // 10 ISO-полос графического EQ (EqualizerSampleProvider); при другой длине сохранённого массива SettingsWindow и
     // MainWindow подстраиваются под BandFrequencies, а не доверяют длине массива.
     public bool EqualizerEnabled { get; set; }

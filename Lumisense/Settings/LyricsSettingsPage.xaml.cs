@@ -332,6 +332,8 @@ public sealed partial class LyricsSettingsPage : System.Windows.Controls.UserCon
         _settings.UseLyricsPlusLyrics = UseLyricsPlusLyricsCheckBox.IsChecked == true;
         _settings.UseDeezerLyrics = UseDeezerLyricsCheckBox.IsChecked == true;
         _settings.UseLrcMuxLyrics = UseLrcMuxLyricsCheckBox.IsChecked == true;
+        if (_settings.UseDeezerLyrics) NewFeatureBadges.Dismiss("LyricsDeezer");
+        if (_settings.UseLrcMuxLyrics) NewFeatureBadges.Dismiss("LyricsLrcMux");
         LyricsService.ApplyExtraSourceSettings(_settings);
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
