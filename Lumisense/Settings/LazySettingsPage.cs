@@ -14,9 +14,16 @@ internal interface ILazySettingsPage
 
 internal static class LazySettingsPage
 {
-    // Элементы переезжают в хост окна, а сама страница остаётся владельцем их имён и обработчиков.
+    // В хост ставится сама страница: привязки ElementName ищут имена в области имён UserControl, и у перенесённых по одному
+    // детей строки с Visibility от скрытых элементов оставались пустыми.
     public static void MoveChildren(Panel source, Panel host)
     {
+        if (source.Parent is UserControl page && page.Parent is null)
+        {
+            host.Children.Add(page);
+            return;
+        }
+
         var children = source.Children.Cast<UIElement>().ToList();
         source.Children.Clear();
         foreach (UIElement child in children) host.Children.Add(child);
