@@ -797,19 +797,35 @@
                         <Grid x:Name="Root" Width="44" Height="24" Background="Transparent">
                             <Border x:Name="Track" CornerRadius="12" BorderThickness="2" Background="Transparent"
                                     BorderBrush="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <Ellipse x:Name="Knob" Width="12" Height="12" HorizontalAlignment="Left" Margin="6,0,0,0"
-                                     Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <!-- Miuix-вид: акцентная заливка проявляется поверх серой дорожки; прозрачность ведёт SpringMotion вместе с кружком. -->
+                            <Border x:Name="TrackOn" CornerRadius="12" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <!-- Knob двигает SpringMotion и меняет ему Width; кружок внутри растягивается вместе с ним, а в Miuix-виде
+                                 выходит за границы на 2 px (Margin -2): ход и размеры для пружины не меняются. -->
+                            <Grid x:Name="Knob" Width="12" Height="12" HorizontalAlignment="Left" Margin="6,0,0,0">
+                                <Ellipse x:Name="KnobDot" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </Grid>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter TargetName="KnobDot" Property="Fill" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                <Setter TargetName="KnobDot" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
                             </Trigger>
+                            <!-- Miuix (AppSettings.ToggleStyle): без контура, серая дорожка и белый кружок; стоит после обычных триггеров и перекрывает их. -->
+                            <DataTrigger Binding="{Binding Source={x:Static local:ToggleAppearance.Instance}, Path=IsMiuix}" Value="True">
+                                <Setter TargetName="Track" Property="BorderThickness" Value="0" />
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource ControlStrongFillColorDefaultBrush}" />
+                                <!-- Серая полупрозрачная дорожка на 1 px меньше акцентной: иначе по краю включённого переключателя светится светлая кайма. -->
+                                <Setter TargetName="Track" Property="Margin" Value="1" />
+                                <Setter TargetName="TrackOn" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="KnobDot" Property="Margin" Value="-2" />
+                                <Setter TargetName="KnobDot" Property="Fill" Value="White" />
+                            </DataTrigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Root" Property="Opacity" Value="0.4" />
                             </Trigger>

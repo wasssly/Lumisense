@@ -251,6 +251,26 @@ public sealed class SettingsIntegrityServiceTests : IDisposable
         Assert.Equal(style, settings!.SliderStyle);
     }
 
+    [Theory]
+    [InlineData("Default")]
+    [InlineData("Miuix")]
+    public void TryLoad_ToggleStyle_KnownValuesArePreserved(string style)
+    {
+        bool result = TryLoad("{\"ToggleStyle\": \"" + style + "\"}", out AppSettings? settings, out _);
+
+        Assert.True(result);
+        Assert.Equal(style, settings!.ToggleStyle);
+    }
+
+    [Fact]
+    public void TryLoad_UnknownToggleStyle_FallsBackToDefault()
+    {
+        bool result = TryLoad("{\"ToggleStyle\": \"Neon\"}", out AppSettings? settings, out _);
+
+        Assert.True(result);
+        Assert.Equal("Default", settings!.ToggleStyle);
+    }
+
     [Fact]
     public void TryLoad_UnknownSliderStyle_FallsBackToDefault()
     {

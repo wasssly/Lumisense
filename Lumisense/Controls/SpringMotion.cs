@@ -31,6 +31,7 @@ internal static class SpringMotion
     private sealed class ToggleState
     {
         public FrameworkElement? Knob { get; set; }
+        public FrameworkElement? FillOn { get; set; }
         public TranslateTransform Translate { get; } = new();
         public SpringValue Position { get; } = new();
         public SpringValue Stretch { get; } = new();
@@ -75,6 +76,7 @@ internal static class SpringMotion
 
         double rootWidth = (toggle.Template.FindName("Root", toggle) is FrameworkElement { Width: > 0 } root) ? root.Width : 44;
         state.Knob = knob;
+        state.FillOn = toggle.Template.FindName("TrackOn", toggle) as FrameworkElement;
         state.BaseWidth = knob.Width;
         state.Travel = rootWidth - 2 * knob.Margin.Left - state.BaseWidth;
         state.GrowMax = 10 * state.BaseWidth / 26;
@@ -100,6 +102,7 @@ internal static class SpringMotion
         double grow = Math.Clamp(state.Stretch.Value, 0, 1) * state.GrowMax;
         double x = p * state.Travel;
         state.Knob.Width = state.BaseWidth + grow;
+        if (state.FillOn is not null) state.FillOn.Opacity = Math.Clamp(p, 0, 1);
         state.Translate.X = state.On ? x - grow * Math.Clamp(p, 0, 1) : x;
     }
 

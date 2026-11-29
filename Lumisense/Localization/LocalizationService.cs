@@ -415,6 +415,8 @@ public static class LocalizationService
         ["Проверка версий и выбор источника загрузки."] = "Version checks and download-source selection.",
         ["Сведения о приложении, разработчике и диагностике."] = "Application, developer, and diagnostic information.",
         ["Тема"] = "Theme",
+        ["Вид переключателей"] = "Toggle style",
+        ["Miuix (сплошная дорожка, как в HyperOS)"] = "Miuix (solid track, like in HyperOS)",
         ["Тёмная"] = "Dark",
         ["Светлая"] = "Light",
         ["Акцентный цвет"] = "Accent Color",

@@ -37,6 +37,8 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
 
         ThemeLightRadio.IsChecked = _settings.Theme == "Light";
         ThemeDarkRadio.IsChecked = !ThemeLightRadio.IsChecked.GetValueOrDefault();
+        ToggleStyleMiuixRadio.IsChecked = _settings.ToggleStyle == "Miuix";
+        ToggleStyleDefaultRadio.IsChecked = _settings.ToggleStyle != "Miuix";
 
         RefreshIconPackCardSelection();
         RefreshAppIconCardSelection();
@@ -100,6 +102,15 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
 
         _settings.ChangelogAutoTranslate = ChangelogAutoTranslateCheckBox.IsChecked == true;
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+    }
+
+    // См. AppSettings.ToggleStyle: применяется ко всем окнам сразу через ToggleAppearance.
+    private void ToggleStyleRadio_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        _settings.ToggleStyle = ToggleStyleMiuixRadio.IsChecked == true ? "Miuix" : "Default";
+        _owner.ApplyToggleStyle();
     }
 
     private void ThemeRadio_Changed(object sender, RoutedEventArgs e)

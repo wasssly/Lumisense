@@ -229,6 +229,7 @@ internal static class SettingsIntegrityService
         settings.WindowBackdropType = Allowed(settings.WindowBackdropType, defaults.WindowBackdropType, "Mica", "MicaAlt", "Acrylic", "Blur");
         settings.ProgressBarStyle = Allowed(settings.ProgressBarStyle, defaults.ProgressBarStyle, "Slider", "Waveform", "Material", "MaterialSlider");
         settings.SliderStyle = Allowed(settings.SliderStyle, defaults.SliderStyle, "Default", "Material", "Miuix");
+        settings.ToggleStyle = Allowed(settings.ToggleStyle, defaults.ToggleStyle, "Default", "Miuix");
         settings.PlaybackChannelMode = Allowed(settings.PlaybackChannelMode, defaults.PlaybackChannelMode, "Stereo", "Mono");
         settings.PlaybackBalance = Math.Clamp(settings.PlaybackBalance, -100, 100);
         settings.CrossfadeSeconds = Math.Clamp(settings.CrossfadeSeconds, 0, 12);

@@ -201,6 +201,29 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Вид переключателей" Style="{StaticResource SettingsRowTitleStyle}" />
+                            </StackPanel>
+                            <StackPanel x:Name="ToggleStyleRadioGroup" Grid.Column="1" VerticalAlignment="Center">
+                                <ComboBox x:Name="ToggleStyleRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Вид переключателей" MinWidth="320" HorizontalAlignment="Right">
+                                    <ComboBoxItem Content="Обычный (по умолчанию)" Tag="ToggleStyleDefaultRadio" />
+                                    <ComboBoxItem Content="Miuix (сплошная дорожка, как в HyperOS)" Tag="ToggleStyleMiuixRadio" />
+                                </ComboBox>
+                                <StackPanel Visibility="Collapsed">
+                                    <RadioButton x:Name="ToggleStyleDefaultRadio" Content="Обычный (по умолчанию)" GroupName="ToggleStyle"
+                                    Checked="ToggleStyleRadio_Changed" />
+                                    <RadioButton x:Name="ToggleStyleMiuixRadio" Content="Miuix (сплошная дорожка, как в HyperOS)" GroupName="ToggleStyle"
+                                    Checked="ToggleStyleRadio_Changed" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>

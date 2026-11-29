@@ -1106,6 +1106,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             ApplyWindowBackdrop();
             ApplyProgressBarStyle();
             ApplySliderStyle();
+            ApplyToggleStyle();
 
             if (_settings.AlwaysOnTop)
                 Topmost = true;
@@ -1156,6 +1157,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
     // Вид всех Slider (AppSettings.SliderStyle): шаблоны подписаны на SliderAppearance, поэтому открытые окна обновляются сами.
     public void ApplySliderStyle() => SliderAppearance.Instance.Apply(_settings.SliderStyle);
+
+    public void ApplyToggleStyle() => ToggleAppearance.Instance.Apply(_settings.ToggleStyle);
 
     // Считает (или берёт из кэша) волну загруженного трека: из LoadAndPlay при режиме "Waveform" и из ApplyProgressBarStyle
     // при переключении на него на уже играющем треке.

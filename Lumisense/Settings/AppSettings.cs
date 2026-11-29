@@ -299,6 +299,9 @@ public class AppSettings
     // вид всех ползунков в приложении, включая вертикальные в эквалайзере.
     public string SliderStyle { get; set; } = "Default";
 
+    // "Default" (по умолчанию) или "Miuix" (сплошная дорожка и белый кружок, см. ToggleAppearance) — вид всех переключателей.
+    public string ToggleStyle { get; set; } = "Default";
+
     public bool AlwaysOnTop { get; set; }                  // Держать окно поверх остальных
     public bool RememberVolume { get; set; } = true;       // Запоминать громкость между запусками
     // Только для чистого профиля: существующий SavedVolume из settings.json не перезаписывается.
