@@ -302,6 +302,9 @@ public class AppSettings
     // "Default" (по умолчанию) или "Miuix" (сплошная дорожка и белый кружок, см. ToggleAppearance) — вид всех переключателей.
     public string ToggleStyle { get; set; } = "Default";
 
+    // "Default" (по умолчанию), "Glass" (полупрозрачные карточки с бликом) "Depth" (вдавленные тёмные карточки); см. CardAppearance.
+    public string CardStyle { get; set; } = "Default";
+
     public bool AlwaysOnTop { get; set; }                  // Держать окно поверх остальных
     public bool RememberVolume { get; set; } = true;       // Запоминать громкость между запусками
     // Только для чистого профиля: существующий SavedVolume из settings.json не перезаписывается.

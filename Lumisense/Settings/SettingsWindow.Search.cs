@@ -29,6 +29,7 @@ public partial class SettingsWindow
         AddLazy("Язык интерфейса", "Оформление", "Appearance", "InterfaceLanguageRadioGroup", "язык русский english language locale локализация");
         AddLazy("Тема", "Оформление", "Appearance", "ThemeRadioGroup", "тёмная светлая цвет тема оформление dark light");
         AddLazy("Вид переключателей", "Оформление", "Appearance", "ToggleStyleRadioGroup", "переключатель тумблер выключатель обычный miuix hyperos сплошная дорожка toggle switch");
+        AddLazy("Вид карточек настроек", "Оформление", "Appearance", "CardStyleRadioGroup", "карточки строки группы обычный разделители стекло полупрозрачные glass глубина depth card");
         AddLazy("Навигация в настройках", "Оформление", "Appearance", "NavigationStyleCard", "навигация меню таблетки панель боковая плавающая нижняя разделы названия подписи текст pills sidebar floating navigation labels");
         AddLazy("Акцентный цвет", "Оформление", "Appearance", "AccentModeRadioGroup", "акцент цвет палитра accent color");
         AddLazy("Основа окна", "Оформление", "Appearance", "BackdropRadioGroup", "mica alt acrylic blur акрил размытие блюр подложка фон backdrop более плотная и контрастная основа windows 11 22h2 сильнее прозрачность");

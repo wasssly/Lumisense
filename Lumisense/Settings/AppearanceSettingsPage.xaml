@@ -224,6 +224,35 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Вид карточек настроек" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge x:Name="CardStyleBetaBadge" Kind="Beta" Margin="8,0,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel x:Name="CardStyleRadioGroup" Grid.Column="1" VerticalAlignment="Center">
+                                <ComboBox x:Name="CardStyleRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Вид карточек настроек" MinWidth="320" HorizontalAlignment="Right">
+                                    <ComboBoxItem Content="Обычный (по умолчанию)" Tag="CardStyleDefaultRadio" />
+                                    <ComboBoxItem Content="Стекло (полупрозрачные карточки с бликом)" Tag="CardStyleGlassRadio" />
+                                    <ComboBoxItem Content="Глубина (вдавленные тёмные карточки)" Tag="CardStyleDepthRadio" />
+                                </ComboBox>
+                                <StackPanel Visibility="Collapsed">
+                                    <RadioButton x:Name="CardStyleDefaultRadio" Content="Обычный (по умолчанию)" GroupName="CardStyle"
+                                    Checked="CardStyleRadio_Changed" />
+                                    <RadioButton x:Name="CardStyleGlassRadio" Content="Стекло (полупрозрачные карточки с бликом)" GroupName="CardStyle"
+                                    Checked="CardStyleRadio_Changed" />
+                                    <RadioButton x:Name="CardStyleDepthRadio" Content="Глубина (вдавленные тёмные карточки)" GroupName="CardStyle"
+                                    Checked="CardStyleRadio_Changed" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>

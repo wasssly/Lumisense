@@ -271,6 +271,18 @@ public sealed class SettingsIntegrityServiceTests : IDisposable
         Assert.Equal("Default", settings!.ToggleStyle);
     }
 
+    [Theory]
+    [InlineData("Default")]
+    [InlineData("Glass")]
+    [InlineData("Depth")]
+    public void TryLoad_CardStyle_KnownValuesArePreserved(string style)
+    {
+        bool result = TryLoad("{\"CardStyle\": \"" + style + "\"}", out AppSettings? settings, out _);
+
+        Assert.True(result);
+        Assert.Equal(style, settings!.CardStyle);
+    }
+
     [Fact]
     public void TryLoad_UnknownSliderStyle_FallsBackToDefault()
     {

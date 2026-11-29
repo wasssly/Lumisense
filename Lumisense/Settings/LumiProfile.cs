@@ -82,7 +82,7 @@ public static class LumiProfileIO
     private static bool IsSafeSettings(AppSettings settings)
     {
         if ((settings.Language?.Length ?? 0) > 8 || (settings.AccentColorHex?.Length ?? 0) > 32 || (settings.WindowBackdropType?.Length ?? 0) > 32 ||
-            (settings.ProgressBarStyle?.Length ?? 0) > 32 || (settings.SliderStyle?.Length ?? 0) > 32 || (settings.ToggleStyle?.Length ?? 0) > 32 || (settings.RepeatMode?.Length ?? 0) > 32 ||
+            (settings.ProgressBarStyle?.Length ?? 0) > 32 || (settings.SliderStyle?.Length ?? 0) > 32 || (settings.ToggleStyle?.Length ?? 0) > 32 || (settings.CardStyle?.Length ?? 0) > 32 || (settings.RepeatMode?.Length ?? 0) > 32 ||
             (settings.MiniPlayerSecondaryButton?.Length ?? 0) > 32 || (settings.MiniPlayerInfoMode?.Length ?? 0) > 32 ||
             (settings.MiniPlayerArtworkStyle?.Length ?? 0) > 32 ||
             (settings.MiniPlayerProgressStyle?.Length ?? 0) > 32 || (settings.MiniPlayerArtworkProgressStyle?.Length ?? 0) > 32 ||
@@ -250,6 +250,7 @@ public static class LumiProfileIO
         target.ProgressBarStyle = source.ProgressBarStyle;
         target.SliderStyle = source.SliderStyle;
         target.ToggleStyle = source.ToggleStyle;
+        target.CardStyle = source.CardStyle;
         target.AlwaysOnTop = source.AlwaysOnTop;
         target.RememberVolume = source.RememberVolume;
         target.SavedVolume = source.SavedVolume;

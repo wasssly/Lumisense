@@ -39,6 +39,10 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         ThemeDarkRadio.IsChecked = !ThemeLightRadio.IsChecked.GetValueOrDefault();
         ToggleStyleMiuixRadio.IsChecked = _settings.ToggleStyle == "Miuix";
         ToggleStyleDefaultRadio.IsChecked = _settings.ToggleStyle != "Miuix";
+        CardStyleGlassRadio.IsChecked = _settings.CardStyle == "Glass";
+        CardStyleDepthRadio.IsChecked = _settings.CardStyle == "Depth";
+        CardStyleDefaultRadio.IsChecked = _settings.CardStyle is not ("Glass" or "Depth");
+        RefreshCardStyleBadge();
 
         RefreshIconPackCardSelection();
         RefreshAppIconCardSelection();
@@ -112,6 +116,21 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         _settings.ToggleStyle = ToggleStyleMiuixRadio.IsChecked == true ? "Miuix" : "Default";
         _owner.ApplyToggleStyle();
     }
+
+    // См. AppSettings.CardStyle: применяется ко всем окнам сразу через CardAppearance.
+    private void CardStyleRadio_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        _settings.CardStyle = CardStyleGlassRadio.IsChecked == true ? "Glass"
+            : CardStyleDepthRadio.IsChecked == true ? "Depth" : "Default";
+        _owner.ApplyCardStyle();
+        RefreshCardStyleBadge();
+    }
+
+    // Глубина ещё дорабатывается: метка «Бета» стоит у названия, пока она выбрана.
+    private void RefreshCardStyleBadge() =>
+        CardStyleBetaBadge.Visibility = _settings.CardStyle == "Depth" ? Visibility.Visible : Visibility.Collapsed;
 
     private void ThemeRadio_Changed(object sender, RoutedEventArgs e)
     {

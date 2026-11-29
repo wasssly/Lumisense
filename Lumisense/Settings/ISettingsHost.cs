@@ -42,6 +42,7 @@ internal interface ISettingsAppearanceHost
     void ApplyProgressBarStyle();
     void ApplySliderStyle();
     void ApplyToggleStyle();
+    void ApplyCardStyle();
     void ApplyTrackStateBadgeMode();
     void RefreshLyricsDisplayMode();
     void ApplyProgressAppearance();

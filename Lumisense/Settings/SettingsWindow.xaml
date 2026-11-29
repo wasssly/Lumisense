@@ -748,6 +748,18 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="4,0,0,8" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Source={x:Static local:CardAppearance.Instance}, Path=Kind}" Value="Glass">
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Margin" Value="10,0,0,10" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Source={x:Static local:CardAppearance.Instance}, Path=Kind}" Value="Depth">
+                    <Setter Property="FontSize" Value="13" />
+                    <Setter Property="Margin" Value="8,0,0,10" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="SettingsGroupCardStyle" TargetType="Border">
@@ -756,6 +768,43 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Margin" Value="0,0,0,24" />
+            <Style.Triggers>
+                <!-- Глубина: карточка темнее окна и выглядит вдавленной: тень по верхней кромке градиентом, светлая нить по контуру. -->
+                <DataTrigger Binding="{Binding Source={x:Static local:CardAppearance.Instance}, Path=Kind}" Value="Depth">
+                    <Setter Property="CornerRadius" Value="20" />
+                    <Setter Property="BorderBrush" Value="#12FFFFFF" />
+                    <Setter Property="Background">
+                        <Setter.Value>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#44000000" Offset="0" />
+                                <GradientStop Color="#2A000000" Offset="0.1" />
+                                <GradientStop Color="#24000000" Offset="1" />
+                            </LinearGradientBrush>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+                <!-- Стекло (AppSettings.CardStyle): светлый градиент поверх подложки и блик по верхней кромке; белые прозрачные цвета
+                     работают и в светлой теме, там карточка выходит чуть светлее окна. -->
+                <DataTrigger Binding="{Binding Source={x:Static local:CardAppearance.Instance}, Path=Kind}" Value="Glass">
+                    <Setter Property="CornerRadius" Value="24" />
+                    <Setter Property="Background">
+                        <Setter.Value>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#1CFFFFFF" Offset="0" />
+                                <GradientStop Color="#0AFFFFFF" Offset="1" />
+                            </LinearGradientBrush>
+                        </Setter.Value>
+                    </Setter>
+                    <Setter Property="BorderBrush">
+                        <Setter.Value>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#38FFFFFF" Offset="0" />
+                                <GradientStop Color="#12FFFFFF" Offset="1" />
+                            </LinearGradientBrush>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="SettingsRowStyle" TargetType="Border">
@@ -763,6 +812,24 @@
             <Setter Property="MinHeight" Value="56" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
             <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Source={x:Static local:CardAppearance.Instance}, Path=Kind}" Value="Depth">
+                    <Setter Property="BorderBrush" Value="#18808080" />
+                </DataTrigger>
+                <!-- Разделитель начинается правее края, как у строк с иконкой: первые 5% ширины градиент прозрачный. -->
+                <DataTrigger Binding="{Binding Source={x:Static local:CardAppearance.Instance}, Path=Kind}" Value="Glass">
+                    <Setter Property="BorderBrush">
+                        <Setter.Value>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#00FFFFFF" Offset="0" />
+                                <GradientStop Color="#00FFFFFF" Offset="0.05" />
+                                <GradientStop Color="#17FFFFFF" Offset="0.05" />
+                                <GradientStop Color="#17FFFFFF" Offset="1" />
+                            </LinearGradientBrush>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Строка, продолжающая настройку выше (палитра, кнопка «Показать пример»): без разделителя сверху, чтобы они читались как одна. -->

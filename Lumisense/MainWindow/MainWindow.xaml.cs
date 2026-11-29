@@ -1107,6 +1107,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             ApplyProgressBarStyle();
             ApplySliderStyle();
             ApplyToggleStyle();
+            ApplyCardStyle();
 
             if (_settings.AlwaysOnTop)
                 Topmost = true;
@@ -1159,6 +1160,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     public void ApplySliderStyle() => SliderAppearance.Instance.Apply(_settings.SliderStyle);
 
     public void ApplyToggleStyle() => ToggleAppearance.Instance.Apply(_settings.ToggleStyle);
+
+    public void ApplyCardStyle() => CardAppearance.Instance.Apply(_settings.CardStyle);
 
     // Считает (или берёт из кэша) волну загруженного трека: из LoadAndPlay при режиме "Waveform" и из ApplyProgressBarStyle
     // при переключении на него на уже играющем треке.
