@@ -495,11 +495,14 @@
                                 <ComboBox x:Name="SliderStyleRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Вид ползунков" MinWidth="410" HorizontalAlignment="Right">
                                     <ComboBoxItem Content="Обычный (по умолчанию)" Tag="SliderStyleDefaultRadio" />
                                     <ComboBoxItem Content="Material (тонкая ручка с зазором, как в Android)" Tag="SliderStyleMaterialRadio" />
+                                    <ComboBoxItem Content="Miuix (толстая дорожка без ручки, как в HyperOS)" Tag="SliderStyleMiuixRadio" />
                                 </ComboBox>
                                 <StackPanel Visibility="Collapsed">
                                     <RadioButton x:Name="SliderStyleDefaultRadio" Content="Обычный (по умолчанию)"
                                     GroupName="SliderStyle" Checked="SliderStyleRadio_Changed" />
                                     <RadioButton x:Name="SliderStyleMaterialRadio" Content="Material (тонкая ручка с зазором, как в Android)"
+                                    GroupName="SliderStyle" Checked="SliderStyleRadio_Changed" />
+                                    <RadioButton x:Name="SliderStyleMiuixRadio" Content="Miuix (толстая дорожка без ручки, как в HyperOS)"
                                     GroupName="SliderStyle" Checked="SliderStyleRadio_Changed" />
                                 </StackPanel>
                             </StackPanel>

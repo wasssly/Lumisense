@@ -473,7 +473,14 @@
                                                          ActiveBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                                          InactiveBrush="{DynamicResource ControlStrongFillColorDefaultBrush}"
                                                          ActiveTickBrush="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                                                         InactiveTickBrush="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                         InactiveTickBrush="{DynamicResource TextFillColorSecondaryBrush}">
+                                    <local:MaterialSliderVisual.IsMiuix>
+                                        <MultiBinding Converter="{x:Static local:SliderMiuixConverter.Instance}">
+                                            <Binding Source="{x:Static local:SliderAppearance.Instance}" Path="IsMiuix" />
+                                            <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="(local:SliderAppearance.Override)" />
+                                        </MultiBinding>
+                                    </local:MaterialSliderVisual.IsMiuix>
+                                </local:MaterialSliderVisual>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <DataTrigger Value="True">

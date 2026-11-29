@@ -201,7 +201,7 @@ public partial class SettingsWindow
         AddLazy("Показывать время в точке под курсором", "Полоса и ползунки", "Progress", "ProgressHoverTimeCheckBox", "наведение время hover time");
         AddLazy("Подсвечивать участок до курсора", "Полоса и ползунки", "Progress", "ProgressHoverHighlightCheckBox", "наведение подсветка hover highlight");
         AddLazy("Сбросить вид полосы", "Полоса и ползунки", "Progress", "ProgressAppearanceResetButton", "сброс reset");
-        AddLazy("Стиль ползунков", "Полоса и ползунки", "Progress", "SliderStyleRadioGroup", "ползунок слайдер громкость обычный material slider volume тонкая ручка с зазором как в android");
+        AddLazy("Стиль ползунков", "Полоса и ползунки", "Progress", "SliderStyleRadioGroup", "ползунок слайдер громкость обычный material slider volume тонкая ручка с зазором как в android miuix hyperos толстая дорожка без ручки хайперос");
         AddLazy("Играть следующим", "Библиотека и файлы", "Library", "TrackContextPlayNextCheckBox", "контекстное меню трека context menu очередь queue play next");
         AddLazy("Добавить в очередь", "Библиотека и файлы", "Library", "TrackContextAddToQueueCheckBox", "контекстное меню трека context menu очередь queue");
         AddLazy("Показать в проводнике", "Библиотека и файлы", "Library", "TrackContextShowInExplorerCheckBox", "контекстное меню трека context menu explorer папка файл show in explorer");

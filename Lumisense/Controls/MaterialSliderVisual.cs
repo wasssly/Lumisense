@@ -18,6 +18,7 @@ public sealed class MaterialSliderVisual : FrameworkElement
     private const double BaseInnerCornerRadius = 2.0;
     private const double StopDotSize = 3.0;
     private const double DisabledOpacity = 0.38;
+    private const double MiuixThicknessFactor = 1.5;
 
     public static readonly DependencyProperty ThicknessScaleProperty = DependencyProperty.Register(
         nameof(ThicknessScale), typeof(double), typeof(MaterialSliderVisual),
@@ -50,6 +51,17 @@ public sealed class MaterialSliderVisual : FrameworkElement
     {
         get => (bool)GetValue(IsFlatProperty);
         set => SetValue(IsFlatProperty, value);
+    }
+
+    public static readonly DependencyProperty IsMiuixProperty = DependencyProperty.Register(
+        nameof(IsMiuix), typeof(bool), typeof(MaterialSliderVisual),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    // true — вид Miuix: одна толстая скруглённая дорожка с заливкой до значения, без ручки и зазоров.
+    public bool IsMiuix
+    {
+        get => (bool)GetValue(IsMiuixProperty);
+        set => SetValue(IsMiuixProperty, value);
     }
 
     private double TrackThickness => BaseTrackThickness * (double.IsFinite(ThicknessScale) ? ThicknessScale : 1.0);
@@ -253,6 +265,14 @@ public sealed class MaterialSliderVisual : FrameworkElement
         if (!enabled) dc.PushOpacity(DisabledOpacity);
         dc.PushTransform(new MatrixTransform(matrix));
 
+        if (IsMiuix)
+        {
+            DrawMiuix(dc, length, crossSize, originX, handleX);
+            dc.Pop();
+            if (!enabled) dc.Pop();
+            return;
+        }
+
         DrawSegment(dc, InactiveBrush, 0.0, p1, 0.0, GapAt(handleFirst), radius, length);
         DrawSegment(dc, ActiveBrush, p1, p2, GapAt(handleFirst), GapAt(!handleFirst), radius, length);
         DrawSegment(dc, InactiveBrush, p2, length, GapAt(!handleFirst), 0.0, radius, length);
@@ -276,6 +296,26 @@ public sealed class MaterialSliderVisual : FrameworkElement
 
         dc.Pop();
         if (!enabled) dc.Pop();
+    }
+
+    // Miuix: целая дорожка и заливка поверх неё; конец у значения всегда круглый, у нуля центрированного слайдера — прямой.
+    private void DrawMiuix(DrawingContext dc, double length, double crossSize, double originX, double handleX)
+    {
+        double thickness = TrackThickness * MiuixThicknessFactor;
+        if (crossSize > 0) thickness = Math.Min(thickness, crossSize);
+        double radius = IsFlat ? 0.0 : thickness / 2;
+
+        DrawRoundedBar(dc, InactiveBrush, 0.0, length, thickness, radius, radius);
+
+        double x0 = Math.Min(originX, handleX);
+        double x1 = Math.Max(originX, handleX);
+        if (x1 - x0 < 1.0) return;
+
+        bool originAtEdge = originX <= 0.0 || originX >= length;
+        bool handleIsRight = handleX >= originX;
+        double leftRadius = handleIsRight ? (originAtEdge ? radius : 0.0) : radius;
+        double rightRadius = handleIsRight ? radius : (originAtEdge ? radius : 0.0);
+        DrawRoundedBar(dc, ActiveBrush, x0, x1, thickness, leftRadius, rightRadius);
     }
 
     // Точки-ориентиры только там, где они включены явно (SliderMilestoneMarkers); у слайдеров скорости и тона их нет.

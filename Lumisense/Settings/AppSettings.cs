@@ -295,8 +295,8 @@ public class AppSettings
     // Относится к главному окну и Now Playing (там Waveform заменяется обычной полосой); мини-плеер настраивается отдельно.
     public string ProgressBarStyle { get; set; } = "Slider";
 
-    // "Default" (по умолчанию) или "Material" (тонкая ручка и зазор, см. MaterialSliderVisual) — вид всех ползунков
-    // в приложении, включая вертикальные в эквалайзере.
+    // "Default" (по умолчанию), "Material" (тонкая ручка и зазор) или "Miuix" (толстая дорожка без ручки; см. MaterialSliderVisual) —
+    // вид всех ползунков в приложении, включая вертикальные в эквалайзере.
     public string SliderStyle { get; set; } = "Default";
 
     public bool AlwaysOnTop { get; set; }                  // Держать окно поверх остальных

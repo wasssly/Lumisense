@@ -34,7 +34,8 @@ public sealed partial class ProgressSettingsPage : UserControl, ILazySettingsPag
 
         InitializeProgressAppearanceEditor();
         SliderStyleMaterialRadio.IsChecked = _settings.SliderStyle == "Material";
-        SliderStyleDefaultRadio.IsChecked = _settings.SliderStyle != "Material";
+        SliderStyleMiuixRadio.IsChecked = _settings.SliderStyle == "Miuix";
+        SliderStyleDefaultRadio.IsChecked = _settings.SliderStyle is not ("Material" or "Miuix");
 
         // Выпадающие списки радиогрупп читают отмеченные радиокнопки, поэтому связываются после загрузки настроек.
         RadioComboLinks.Initialize(this, FindName);
@@ -463,7 +464,8 @@ public sealed partial class ProgressSettingsPage : UserControl, ILazySettingsPag
     {
         if (_isInitializing) return;
 
-        _settings.SliderStyle = SliderStyleMaterialRadio.IsChecked == true ? "Material" : "Default";
+        _settings.SliderStyle = SliderStyleMiuixRadio.IsChecked == true ? "Miuix"
+            : SliderStyleMaterialRadio.IsChecked == true ? "Material" : "Default";
         _owner.ApplySliderStyle();
     }
 }

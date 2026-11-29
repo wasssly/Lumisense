@@ -538,6 +538,7 @@ public static class LocalizationService
         ["Вид контура"] = "Outline style",
         ["Обычный (по умолчанию)"] = "Standard (default)",
         ["Material (тонкая ручка с зазором, как в Android)"] = "Material (thin handle with a gap, like on Android)",
+        ["Miuix (толстая дорожка без ручки, как в HyperOS)"] = "Miuix (thick track without a handle, like in HyperOS)",
         ["Меняет вид всех ползунков: громкость, скорость, эквалайзер и настройки."] = "Changes the look of all sliders: volume, speed, equalizer and settings.",
         ["Форма звука считается один раз при загрузке трека и держится в памяти, пока плеер открыт — на длинных файлах (FLAC/WAV) первый расчёт может занять секунду-другую."] = "The waveform is computed once when the track is loaded and kept in memory while the player is open — for long files (FLAC/WAV) the initial calculation may take a second or two.",
         ["Выравнивает субъективную громкость между треками по тегам REPLAYGAIN_TRACK_GAIN, если они есть в файле — без этого более тихо смастеренные треки в одном плейлисте с громкими звучат заметно тише. У треков без таких тегов ничего не меняется."] = "Equalizes perceived loudness between tracks using the REPLAYGAIN_TRACK_GAIN tags, if present — without this, quieter-mastered tracks will sound noticeably quieter when mixed with louder ones in the same playlist. Tracks without such tags are unchanged.",

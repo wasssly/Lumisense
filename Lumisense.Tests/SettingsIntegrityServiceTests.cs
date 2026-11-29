@@ -242,6 +242,7 @@ public sealed class SettingsIntegrityServiceTests : IDisposable
     [Theory]
     [InlineData("Default")]
     [InlineData("Material")]
+    [InlineData("Miuix")]
     public void TryLoad_SliderStyle_KnownValuesArePreserved(string style)
     {
         bool result = TryLoad("{\"SliderStyle\": \"" + style + "\"}", out AppSettings? settings, out _);
