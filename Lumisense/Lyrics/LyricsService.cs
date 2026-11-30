@@ -250,6 +250,11 @@ public static class LyricsService
             if (!File.Exists(lrcPath)) return LyricsDocument.Empty;
 
             string lrc = await File.ReadAllTextAsync(lrcPath, cancellationToken).ConfigureAwait(false);
+
+            // Сохранённая в папке Lumisense заглушка «трек без слов» (纯音乐，请欣赏) не показывается;
+            // LRC пользователя рядом с треком (sourceLabel == null) не трогаем.
+            if (sourceLabel is not null && !LyricsTextHygiene.HasRealLyrics(lrc, null)) return LyricsDocument.Empty;
+
             List<LyricLine> lines = ParseLrc(lrc);
             return lines.Count > 0
                 ? new LyricsDocument(LyricsKind.Synced, lines, string.Empty, sourceLabel ?? "Синхронный LRC")
@@ -311,7 +316,7 @@ public static class LyricsService
             }
 
             string text = await File.ReadAllTextAsync(cachePath, cancellationToken).ConfigureAwait(false);
-            if (string.IsNullOrWhiteSpace(text))
+            if (string.IsNullOrWhiteSpace(text) || LyricsTextHygiene.IsInstrumentalPlaceholder(LyricsTextHygiene.CleanPlain(text)))
                 return LyricsDocument.Empty;
 
             // LastWriteTime служит LRU-меткой. Одно лёгкое обновление позволяет не удалить

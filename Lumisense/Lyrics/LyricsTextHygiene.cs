@@ -100,8 +100,37 @@ internal static class LyricsTextHygiene
         return noisyLines * 100 < lines.Length * 35;
     }
 
-    // Есть ли в тексте хоть одна настоящая строка песни. Результат из одних служебных строк (на NetEase так бывает у треков
-    // без текста) настоящим текстом не считается и не должен попадать ни в список результатов, ни на экран.
+    // У треков без слов NetEase, QQ Music и др. отдают одну строку-заглушку («纯音乐，请欣赏», «暂无歌词», «Instrumental»), а не текст.
+    // Маркеры записаны без знаков препинания и пробелов, в нижнем регистре.
+    private static readonly string[] InstrumentalMarkers =
+    [
+        "纯音乐", "純音樂", "轻音乐请欣赏", "輕音樂請欣賞", "暂无歌词", "暫無歌詞", "没有歌词", "沒有歌詞", "无歌词", "無歌詞", "没有填词", "沒有填詞",
+        "歌词暂无", "歌詞なし", "歌詞はありません", "インスト", "연주곡", "가사없음", "가사가없습니다",
+        "instrumental", "nolyrics", "lyricsnotavailable", "musiconly",
+        "инструментал", "безслов", "текстотсутствует", "словнет",
+    ];
+
+    // Заглушки короткие: длинный текст со словом «instrumental» где-то внутри заглушкой не считается.
+    private const int MaxPlaceholderLength = 48;
+
+    // Строка (или весь текст) — только заглушка «трек без слов», а не слова песни.
+    public static bool IsInstrumentalPlaceholder(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        string normalized = new string(text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+        if (normalized.Length == 0 || normalized.Length > MaxPlaceholderLength) return false;
+
+        foreach (string marker in InstrumentalMarkers)
+        {
+            if (normalized.Contains(marker, StringComparison.Ordinal)) return true;
+        }
+
+        return false;
+    }
+
+    // Есть ли в тексте хоть одна настоящая строка песни. Одни служебные строки (NetEase у треков без текста) или одна заглушка
+    // «трек без слов» настоящим текстом не считаются и не должны попадать ни в результаты, ни на экран.
     public static bool HasRealLyrics(string? synced, string? plain)
     {
         if (!string.IsNullOrWhiteSpace(synced))
@@ -110,12 +139,13 @@ internal static class LyricsTextHygiene
             {
                 string line = Timestamp.Replace(rawLine, string.Empty).Trim();
                 // Служебные теги вида [ar:Имя] и [offset:0] строками песни не являются.
-                if (line.Length > 0 && !IsCreditLine(line) && !IsSectionMarker(line) && !line.StartsWith('[')) return true;
+                if (line.Length > 0 && !IsCreditLine(line) && !IsSectionMarker(line) && !line.StartsWith('[') && !IsInstrumentalPlaceholder(line)) return true;
             }
 
             return false;
         }
 
-        return CleanPlain(plain).Length > 0;
+        string cleaned = CleanPlain(plain);
+        return cleaned.Length > 0 && !IsInstrumentalPlaceholder(cleaned);
     }
 }

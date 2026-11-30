@@ -125,4 +125,36 @@ public sealed class LyricsTextHygieneTests
     {
         Assert.False(LyricsTextHygiene.IsPlausibleLyricsComment(comment));
     }
+
+    [Theory]
+    [InlineData("纯音乐，请欣赏")]
+    [InlineData("此歌曲为没有填词的纯音乐，请您欣赏")]
+    [InlineData("暂无歌词")]
+    [InlineData("Instrumental")]
+    [InlineData("No lyrics available")]
+    [InlineData("Инструментал")]
+    public void IsInstrumentalPlaceholder_RecognizesTracksWithoutWords(string text)
+    {
+        Assert.True(LyricsTextHygiene.IsInstrumentalPlaceholder(text));
+    }
+
+    [Theory]
+    [InlineData("I walk a lonely road")]
+    [InlineData("Hello darkness my old friend I have come to talk with you again because a vision softly creeping instrumental")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void IsInstrumentalPlaceholder_IgnoresRealLyrics(string? text)
+    {
+        Assert.False(LyricsTextHygiene.IsInstrumentalPlaceholder(text));
+    }
+
+    [Fact]
+    public void HasRealLyrics_RejectsResultsThatAreOnlyAnInstrumentalPlaceholder()
+    {
+        Assert.False(LyricsTextHygiene.HasRealLyrics("[00:00.00]纯音乐，请欣赏", null));
+        Assert.False(LyricsTextHygiene.HasRealLyrics(null, "纯音乐，请欣赏"));
+        Assert.False(LyricsTextHygiene.HasRealLyrics(null, "作曲 : Someone" + Environment.NewLine + "纯音乐，请欣赏"));
+        Assert.True(LyricsTextHygiene.HasRealLyrics("[00:00.00]纯音乐，请欣赏" + Environment.NewLine + "[00:10.00]Hello world", null));
+        Assert.True(LyricsTextHygiene.HasRealLyrics(null, "Hello world"));
+    }
 }
