@@ -153,6 +153,14 @@ internal sealed class WordRollLayer : Grid
         void Done()
         {
             if (outgoing is not null) Children.Remove(outgoing.Panel);
+
+            // Новое слово после остановки стоит ровно на месте: незапущенная буква не должна остаться бледной и сдвинутой.
+            foreach (Letter letter in incoming.Letters)
+            {
+                letter.Shift.Y = 0;
+                letter.Block.Opacity = 1;
+            }
+
             _track = null;
             _finishTrack = null;
         }
@@ -165,6 +173,13 @@ internal sealed class WordRollLayer : Grid
         _track = track;
         _finishTrack = () =>
         {
+            // Ждущие задержки буквы получают конечную цель до остановки: иначе Finish оставил бы их на старте.
+            foreach (Letter letter in all)
+            {
+                letter.Started = true;
+                letter.Spring.Target = letter.FinalTarget;
+            }
+
             SpringRunner.Stop(track, finish: true);
             if (ReferenceEquals(_track, track)) _track = null;
         };
