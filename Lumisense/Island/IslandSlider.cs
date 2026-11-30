@@ -11,6 +11,7 @@ internal sealed class IslandSlider : FrameworkElement
 
     private double _value;
     private bool _dragging;
+    private Color _accent = Colors.White;
 
     public double Minimum { get; set; }
 
@@ -23,7 +24,17 @@ internal sealed class IslandSlider : FrameworkElement
     // Значение, к которому возвращает правая кнопка мыши.
     public double Default { get; set; }
 
-    public Color Accent { get; set; } = Colors.White;
+    public Color Accent
+    {
+        get => _accent;
+        set
+        {
+            if (value == _accent) return;
+
+            _accent = value;
+            InvalidateVisual();
+        }
+    }
 
     public double Value
     {
