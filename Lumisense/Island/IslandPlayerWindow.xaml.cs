@@ -1487,6 +1487,29 @@ internal partial class IslandPlayerWindow : Window
         DurationSeconds = _host.CurrentTrackDurationSeconds,
     };
 
+    private string? _lastSnapshotPath;
+    private double _lastSnapshotSeconds = -1;
+    private long _lastSnapshotTick;
+    private bool _lastSnapshotPlaying;
+
+    // Скачок позиции больше чем на 1,5 с на том же треке — перемотка.
+    private bool DetectPositionJump(PlaybackSnapshot snapshot)
+    {
+        long now = Environment.TickCount64;
+        bool jumped = false;
+        if (_lastSnapshotSeconds >= 0 && string.Equals(_lastSnapshotPath, snapshot.TrackPath, StringComparison.OrdinalIgnoreCase))
+        {
+            double expected = _lastSnapshotSeconds + (_lastSnapshotPlaying ? (now - _lastSnapshotTick) / 1000.0 : 0);
+            jumped = Math.Abs(snapshot.PositionSeconds - expected) > 1.5;
+        }
+
+        _lastSnapshotPath = snapshot.TrackPath;
+        _lastSnapshotSeconds = snapshot.PositionSeconds;
+        _lastSnapshotTick = now;
+        _lastSnapshotPlaying = snapshot.IsPlaying;
+        return jumped;
+    }
+
     private void UpdatePlayback(PlaybackSnapshot snapshot)
     {
         if (_isPlaying != snapshot.IsPlaying || !_playbackShown)
@@ -1501,7 +1524,9 @@ internal partial class IslandPlayerWindow : Window
             if (_state == State.Menu) RefreshMenuText();
         }
 
-        if (_compactLyricsOn && _state == State.Compact) UpdateCompactLyric(snapshot.PositionSeconds);
+        // Перемотка показывается сразу, без анимации смены строки.
+        bool jumped = DetectPositionJump(snapshot);
+        if (_compactLyricsOn && _state == State.Compact) UpdateCompactLyric(snapshot.PositionSeconds, animate: !jumped);
         else if (_state == State.Toast) TryEndToastForLyric(snapshot.PositionSeconds);
 
         _progressRatio = snapshot.ProgressRatio;
@@ -1514,7 +1539,7 @@ internal partial class IslandPlayerWindow : Window
         _lastRatio = snapshot.ProgressRatio;
         if (_lyricsShown)
         {
-            UpdateLyricLine(snapshot.PositionSeconds);
+            UpdateLyricLine(snapshot.PositionSeconds, animate: !jumped);
             UpdateReadAlong(snapshot.PositionSeconds);
         }
         SeekSegments.SetDuration(snapshot.DurationSeconds);
@@ -2438,7 +2463,7 @@ internal partial class IslandPlayerWindow : Window
         }
     }
 
-    private void UpdateLyricLine(double positionSeconds)
+    private void UpdateLyricLine(double positionSeconds, bool animate = true)
     {
         if (_lyrics.Kind != LyricsKind.Synced) return;
 
@@ -2454,7 +2479,7 @@ internal partial class IslandPlayerWindow : Window
         }
 
         ApplyLyricStyles();
-        if (previous != int.MinValue && !ReduceMotion) AnimateLyricSlide(active - previous);
+        if (previous != int.MinValue && animate && !ReduceMotion) AnimateLyricSlide(active - previous);
         SetupReadAlong(active);
     }
 

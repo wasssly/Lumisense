@@ -341,7 +341,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     // для миниатюры в меню трея (TrayIconManager.SetNowPlaying), не завися от WPF-типа остального кода.
     public byte[]? CurrentAlbumArtBytes => AlbumArtIcon.Visibility == Visibility.Visible ? null : _currentAlbumArtBytes;
     public BitmapImage? CurrentAlbumArt => _currentAlbumArt;
-    public double CurrentPlaybackSeconds => _audioFile?.CurrentTime.TotalSeconds ?? 0;
+    public double CurrentPlaybackSeconds => _audioFile is null ? 0 : CurrentPlaybackPosition().TotalSeconds;
     public double CurrentTrackDurationSeconds => _audioFile?.TotalTime.TotalSeconds ?? 0;
     public bool IsPlayingNow => _isPlaying;
     public double CurrentVolume => VolumeSlider.Value;

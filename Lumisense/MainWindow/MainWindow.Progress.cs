@@ -25,6 +25,28 @@ namespace Lumisense;
 // MainWindow.xaml.cs только ради навигации, логика не менялась.
 public partial class MainWindow
 {
+    // Перемотка при игре применяется потоком вывода позже: до тех пор позицией считается её цель, иначе снимок откатит строку
+    // текста назад, а серия хоткеев отсчитывала бы шаги от старого времени.
+    private TimeSpan? _pendingSeekTarget;
+    private long _pendingSeekSince;
+    private const long PendingSeekWindowMs = 600;
+
+    private TimeSpan CurrentPlaybackPosition()
+    {
+        if (_audioFile is null) return TimeSpan.Zero;
+
+        TimeSpan actual = _audioFile.CurrentTime;
+        if (_pendingSeekTarget is { } target)
+        {
+            if (Environment.TickCount64 - _pendingSeekSince < PendingSeekWindowMs && Math.Abs((actual - target).TotalSeconds) > 1.0)
+                return target;
+
+            _pendingSeekTarget = null;
+        }
+
+        return actual;
+    }
+
     private void SeekCurrentAudioFile(TimeSpan position)
     {
         if (_audioFile is null)
@@ -43,6 +65,8 @@ public partial class MainWindow
         // Если Read не вызывается (вывод остановлен), перемотка выполняется здесь.
         if (_isPlaying && masterVolume is not null)
         {
+            _pendingSeekTarget = position;
+            _pendingSeekSince = Environment.TickCount64;
             masterVolume.RequestSeek(ApplySeek);
             _ = Task.Delay(300).ContinueWith(_ => Dispatcher.BeginInvoke(() =>
             {
@@ -52,6 +76,7 @@ public partial class MainWindow
             return;
         }
 
+        _pendingSeekTarget = null;
         ApplySeek();
 
         // На паузе таймер прогресса остановлен: сообщаем новую позицию подписчикам (мини-плеер, остров, Now Playing) сразу.
@@ -150,7 +175,7 @@ public partial class MainWindow
     {
         if (_audioFile == null) return;
 
-        var newTime = _audioFile.CurrentTime + TimeSpan.FromSeconds(seconds);
+        var newTime = CurrentPlaybackPosition() + TimeSpan.FromSeconds(seconds);
         if (newTime < TimeSpan.Zero) newTime = TimeSpan.Zero;
         if (newTime > _audioFile.TotalTime) newTime = _audioFile.TotalTime;
 
@@ -202,10 +227,11 @@ public partial class MainWindow
         // синхронный текст для этой позиции — повторный вызов здесь дублировал эту работу.
         // Пока главное окно скрыто (трей, мини-режим) или свёрнуто, слайдер, waveform и текст никто не видит:
         // пропускаем их, а при показе окна SyncProgressUiAfterWindowShown подтягивает актуальную позицию.
+        double shownSeconds = CurrentPlaybackPosition().TotalSeconds;
         if (IsMainWindowShownOnScreen)
-            SetProgressSliderValue(_audioFile.CurrentTime.TotalSeconds);
+            SetProgressSliderValue(shownSeconds);
 
-        RaiseProgressChanged(_audioFile.CurrentTime.TotalSeconds, _audioFile.TotalTime.TotalSeconds);
+        RaiseProgressChanged(shownSeconds, _audioFile.TotalTime.TotalSeconds);
 
         // UI-таймер продолжает синхронизировать позицию и в паузе, но статистика и отметка
         // прослушивания относятся только к фактическому воспроизведению.
