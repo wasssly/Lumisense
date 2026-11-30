@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
@@ -55,6 +56,43 @@ public sealed partial class AboutSettingsPage : System.Windows.Controls.UserCont
     private void OpenTelegramChannelButton_Click(object sender, RoutedEventArgs e) => OpenUrl(UpdateCheckHealth.TelegramChannelUrl);
 
     private void OpenLogsButton_Click(object sender, RoutedEventArgs e) => Logger.OpenLogsFolder();
+
+    // Сообщить о проблеме: текст обращения (IssueReport.cs) копируется в буфер, над кнопкой на пару секунд всплывает результат.
+    private CancellationTokenSource? _reportToastCts;
+
+    private async void ReportIssueButton_Click(object sender, RoutedEventArgs e)
+    {
+        ReportIssueButton.IsEnabled = false;
+        string message;
+        try
+        {
+            string audioDiagnostics = _owner.BuildAudioDiagnosticsReport();
+            string report = await Task.Run(() => IssueReport.Prepare(audioDiagnostics));
+            System.Windows.Clipboard.SetText(report);
+            message = "Скопировано";
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Не удалось собрать отчёт о проблеме", ex);
+            message = "Не удалось скопировать";
+        }
+
+        ReportIssueButton.IsEnabled = true;
+        ReportIssueToastText.Text = LocalizationService.Translate(message);
+        ReportIssueToast.IsOpen = true;
+
+        _reportToastCts?.Cancel();
+        _reportToastCts = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), _reportToastCts.Token);
+            ReportIssueToast.IsOpen = false;
+        }
+        catch (OperationCanceledException)
+        {
+            // Нажали снова: подпись закроет последний вызов.
+        }
+    }
 
     private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
     {

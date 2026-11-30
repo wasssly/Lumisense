@@ -147,6 +147,7 @@ public partial class SettingsWindow
         AddLazy("Удалить старую EXE-копию", "Обновления", "Updates", "RemoveLegacyInnoButton", "удалить uninstall деинсталлятор старая exe msi migration cleanup compact updates");
         AddLazy("История изменений", "О плеере", "About", "ChangelogButton", "патчноуты changelog версии история изменений");
         AddLazy("Разработчик", "О плеере", "About", "DeveloperGitHubButton", "разработчик автор github telegram wasssly ссылки контакты аватар");
+        AddLazy("Сообщить о проблеме", "О плеере", "About", "ReportIssueButton", "баг ошибка проблема issue github отчёт обращение report bug feedback журнал log скопировать буфер");
         AddLazy("Открыть папку с логами", "О плеере", "About", "OpenLogsButton", "логи log ошибка краш crash диагностика");
         AddLazy("Фон у кнопок управления", "Окно и запуск", "Window", "ControlButtonsBackgroundCheckBox", "кнопки плашка подложка прозрачные без фона buttons background plate transparent");
         AddLazy("Вид кнопки Пуск/Пауза", "Окно и запуск", "Window", "PlayButtonStyleRadioGroup", "акцентный фон как у остальных кнопок play pause accent");

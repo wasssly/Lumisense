@@ -287,6 +287,26 @@ public static class Logger
         }
     }
 
+    // Файлы журнала от новых к старым; очередь сначала сбрасывается на диск, чтобы в них были последние строки.
+    internal static IReadOnlyList<string> GetRecentLogFiles(int count)
+    {
+        Flush();
+        try
+        {
+            if (!Directory.Exists(LogsDir)) return Array.Empty<string>();
+
+            return new DirectoryInfo(LogsDir).GetFiles("lumisense_*.log")
+                .OrderByDescending(file => file.LastWriteTimeUtc)
+                .Take(count)
+                .Select(file => file.FullName)
+                .ToList();
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
     // Открывает папку с логами в Проводнике. Создаёт её заранее, если в текущем сеансе ещё не
     // было записи — иначе Проводник не смог бы открыть несуществующий путь.
     public static void OpenLogsFolder()

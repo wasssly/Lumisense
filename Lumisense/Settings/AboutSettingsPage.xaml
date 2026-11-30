@@ -86,6 +86,38 @@
             </Grid>
         </Border>
 
+        <!-- Сообщить о проблеме (IssueReport.cs): копирует текст обращения в буфер обмена, окон нет. -->
+        <ui:Button x:Name="ReportIssueButton" Appearance="Secondary"
+                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                   Padding="16,14" Margin="0,14,0,0" Click="ReportIssueButton_Click">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8"
+                        Background="{DynamicResource ControlStrongFillColorDefaultBrush}"
+                        Margin="0,0,12,0">
+                    <local:SvgPathIcon Icon="IconGitHub" Size="16"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Сообщить о проблеме" FontWeight="SemiBold" />
+                    <TextBlock Text="Скопирует текст обращения: версию плеера, систему и журнал" FontSize="12" Opacity="0.6" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </ui:Button>
+
+        <!-- Всплывающее «Скопировано» над кнопкой, гаснет само. -->
+        <Popup x:Name="ReportIssueToast" PlacementTarget="{Binding ElementName=ReportIssueButton}" Placement="Center"
+               AllowsTransparency="True" StaysOpen="True" IsHitTestVisible="False" PopupAnimation="Fade">
+            <Border Background="#E6202020" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="8" Padding="16,9" Margin="8">
+                <TextBlock x:Name="ReportIssueToastText" Foreground="White" FontSize="13" FontWeight="SemiBold" />
+            </Border>
+        </Popup>
+
         <!-- Логи (Logger.cs): файл на сессию в %AppData%\Lumisense\logs, кнопка открывает папку в Проводнике, чтобы приложить логи к сообщению о проблеме. -->
         <ui:Button x:Name="OpenLogsButton" Appearance="Secondary"
                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
