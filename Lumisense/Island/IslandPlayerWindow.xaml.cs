@@ -129,6 +129,8 @@ internal partial class IslandPlayerWindow : Window
     private CancellationTokenSource? _lyricsCts;
     // Поиск текста идёт: его не сбрасывают ни сворачивание острова, ни повторное раскрытие.
     private bool _lyricsLoading;
+    // Сколько остров ждёт синхронный текст, прежде чем показать найденный простой.
+    private static readonly TimeSpan SyncedUpgradeGrace = TimeSpan.FromSeconds(2.5);
     private static readonly TimeSpan[] LyricsRetryDelays = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15)];
     private Brush _accentBrush = Brushes.White;
     private string _lastTitle = "";
@@ -2101,10 +2103,28 @@ internal partial class IslandPlayerWindow : Window
             }
 
             if (token.IsCancellationRequested) return;
-            ShowLyrics(LyricsService.ApplyDisplayMode(loaded.Document, Settings.LyricsDisplayMode));
 
-            // В свёрнутом острове видны только строки синхронного текста, поэтому простой текст не считается удачей.
-            if (loaded.Document.Kind != LyricsKind.Synced) await TryUpgradeToSyncedAsync(path, token);
+            // В свёрнутом острове видны только строки синхронного текста, поэтому простой не считается удачей: синхронный ищется
+            // сразу и первые секунды ждётся, чтобы не показать простой, который тут же сменится; не успел — показывается простой.
+            Task<LyricsService.SyncedUpgrade?>? upgradeSearch = loaded.Document.Kind != LyricsKind.Synced ? RequestSyncedUpgradeAsync(path, token) : null;
+            if (upgradeSearch is not null)
+            {
+                await Task.WhenAny(upgradeSearch, Task.Delay(SyncedUpgradeGrace, token));
+                if (token.IsCancellationRequested) return;
+            }
+
+            if (path is not null && upgradeSearch is { IsCompletedSuccessfully: true, Result: { } early } && IsCurrentTrack(path))
+            {
+                ApplySyncedUpgrade(path, early);
+                return;
+            }
+
+            ShowLyrics(LyricsService.ApplyDisplayMode(loaded.Document, Settings.LyricsDisplayMode));
+            if (upgradeSearch is not null)
+            {
+                LyricsService.SyncedUpgrade? late = await upgradeSearch;
+                if (path is not null && late is not null && !token.IsCancellationRequested && IsCurrentTrack(path)) ApplySyncedUpgrade(path, late);
+            }
         }
         catch (LyricsRateLimitException)
         {
@@ -2150,16 +2170,15 @@ internal partial class IslandPlayerWindow : Window
         }
     }
 
-    // В свёрнутом острове видны только строки синхронного текста. Если найден простой, синхронный ищется по всем запросам и
-    // источникам (общий поиск LyricsService) и подменяет простой.
-    private async Task TryUpgradeToSyncedAsync(string? path, CancellationToken token)
+    // Общий поиск синхронного текста (LyricsService): по всем запросам LRCLIB и включённым источникам; null — его нет.
+    private Task<LyricsService.SyncedUpgrade?> RequestSyncedUpgradeAsync(string? path, CancellationToken token) =>
+        path is null
+            ? Task.FromResult<LyricsService.SyncedUpgrade?>(null)
+            : LyricsService.TryUpgradeToSyncedAsync(
+                path, _host.CurrentTitle, _host.CurrentArtist, _host.PlaybackState.Current.DurationSeconds, Settings.LyricsSearchPolicy, token);
+
+    private void ApplySyncedUpgrade(string path, LyricsService.SyncedUpgrade upgrade)
     {
-        if (path is null) return;
-
-        LyricsService.SyncedUpgrade? upgrade = await LyricsService.TryUpgradeToSyncedAsync(
-            path, _host.CurrentTitle, _host.CurrentArtist, _host.PlaybackState.Current.DurationSeconds, Settings.LyricsSearchPolicy, token);
-        if (upgrade is null || token.IsCancellationRequested || !IsCurrentTrack(path)) return;
-
         ResetLyricsVariants(path);
         _lyricsVariants.AddRange(upgrade.Ranked);
         _lyricsVariantIndex = Math.Max(0, _lyricsVariants.IndexOf(upgrade.Result));

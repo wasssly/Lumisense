@@ -746,14 +746,30 @@ public static class LyricsService
         long started = Environment.TickCount64;
         try
         {
-            IReadOnlyList<OnlineLyricsResult> found = await SearchOnlineVariantsAsync(trackName, artistName, cancellationToken);
-            IReadOnlyList<OnlineLyricsResult> ranked = LyricsMatcher.RankMatches(found, trackName, artistName, durationSeconds);
+            // Те же поиски, что у кнопки «Другой вариант»: LRCLIB перебирает запросы до синхронного совпадения, остальные источники
+            // идут параллельно. SearchOnlineVariantsAsync не годится: он встаёт на восьми любых кандидатах и мог не дойти до нужного.
+            Task<IReadOnlyList<OnlineLyricsResult>> lrcLibSearch = FindLrcLibVariantsAsync(trackName, artistName, durationSeconds, cancellationToken);
+            Task<IReadOnlyList<OnlineLyricsResult>> extraSearch = FindExtraVariantsAsync(trackName, artistName, durationSeconds, cancellationToken);
+            IReadOnlyList<OnlineLyricsResult> lrcLib = Array.Empty<OnlineLyricsResult>();
+            IReadOnlyList<OnlineLyricsResult> extra = Array.Empty<OnlineLyricsResult>();
+            LyricsRateLimitException? rateLimit = null;
+            try { lrcLib = await lrcLibSearch; }
+            catch (LyricsRateLimitException ex) { rateLimit = ex; }
+            try { extra = await extraSearch; }
+            catch (LyricsRateLimitException ex) { rateLimit ??= ex; }
+
+            IReadOnlyList<OnlineLyricsResult> ranked = LyricsMatcher.RankMatches([.. lrcLib, .. extra], trackName, artistName, durationSeconds);
             OnlineLyricsResult? synced = ranked.FirstOrDefault(result => result.HasSyncedLyrics);
 
             // Без названия и исполнителя: в журнал идут только итоги поиска.
-            Logger.Info($"Поиск синхронного текста: кандидатов {found.Count}, подходящих {ranked.Count}, " +
+            Logger.Info($"Поиск синхронного текста: подходящих {ranked.Count} (LRCLIB {lrcLib.Count}, другие {extra.Count}), " +
                         $"{(synced is null ? "синхронного нет" : $"выбран {synced.Source}")}, {Environment.TickCount64 - started} мс");
-            if (synced is null) return null;
+            if (synced is null)
+            {
+                // Пусто (или лимит сервиса) похоже на сбой сети, например сразу после запуска системы: поиск стоит повторить.
+                if (ranked.Count == 0 || rateLimit is not null) SyncedSearchTried.TryRemove(trackPath, out _);
+                return null;
+            }
 
             await SaveOnlineResultAsync(trackPath, synced, cancellationToken);
             return new SyncedUpgrade(synced, ranked);
