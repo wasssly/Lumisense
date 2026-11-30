@@ -67,8 +67,7 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
 
     public FrameworkElement? FindElement(string name) => FindName(name) as FrameworkElement;
 
-    // Вызывается при каждом показе вкладки: план базового пакета читается с диска, а список версий грузится из сети только тут,
-    // а не при открытии окна.
+    // Вызывается при каждом показе вкладки: план базового пакета читается с диска только тут, а не при открытии окна.
     public void OnShown()
     {
         if (_window.IsLoaded && _basePackagePlan is null)
@@ -381,6 +380,8 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
         {
             var result = await UpdateChecker.CheckAsync();
             SetUpdateCheckBusy(false);
+            // Раскрываем до модального окна обновления и при ошибке тоже: сохранённый список доступен и без сети.
+            AllVersionsExpanderControl.IsExpanded = true;
             if (result.Status != UpdateCheckStatus.Error)
             {
                 // Только legacy Inno Setup проверяет EXE-asset. Velopack сам определяет
@@ -424,12 +425,10 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
         }
     }
 
-    // Пока идёт проверка, вместо галочки в карточке крутится индикатор ожидания.
     private void SetUpdateCheckBusy(bool busy)
     {
         CheckUpdatesLoadingIndicator.IsAnimationEnabled = !AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Loading);
         CheckUpdatesLoadingIndicator.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        CheckUpdatesIcon.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // Источник применяется сразу: UpdateAvailableWindow использует ту же in-memory модель _settings; выбор сохраняем
@@ -641,7 +640,7 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
         await LoadAllVersionsAsync();
     }
 
-    // Загружает список при показе вкладки «Обновления», если аккордеон уже раскрыт (раскрыт по умолчанию), а список ещё не получен.
+    // Повторяет загрузку при показе вкладки, если аккордеон уже раскрыт, а свежий список ещё не получен.
     private void StartAllVersionsLoadIfNeeded()
     {
         if (!AllVersionsExpanderControl.IsExpanded || _allVersionsLoaded || _allVersionsLoading) return;
