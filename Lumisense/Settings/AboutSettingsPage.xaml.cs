@@ -57,7 +57,8 @@ public sealed partial class AboutSettingsPage : System.Windows.Controls.UserCont
 
     private void OpenLogsButton_Click(object sender, RoutedEventArgs e) => Logger.OpenLogsFolder();
 
-    // Сообщить о проблеме: текст обращения (IssueReport.cs) копируется в буфер, над кнопкой на пару секунд всплывает результат.
+    // Сообщить о проблеме: окна не открываются. Собирается готовый текст обращения (IssueReport.cs) и копируется в буфер обмена, а
+    // над кнопкой на пару секунд всплывает подпись с результатом.
     private CancellationTokenSource? _reportToastCts;
 
     private async void ReportIssueButton_Click(object sender, RoutedEventArgs e)

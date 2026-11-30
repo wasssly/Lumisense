@@ -1323,6 +1323,7 @@ internal partial class IslandPlayerWindow : Window
         }
 
         string compactText = CompactText(_host.CurrentPlaybackSeconds);
+        if (CompactTitle.Text != compactText) StopCompactMarquee();
         RollText(CompactTitle, CompactTitleRoll, compactText, live && _state == State.Compact, Settings.IslandWordRoll, default,
             () => FitCompactWidth(compactText), CompactRollWidth);
         RollText(ToastTitle, ToastTitleRoll, title, live && _state == State.Toast, Settings.IslandWordRoll, default, null, ToastTitleWidth);
@@ -2288,9 +2289,92 @@ internal partial class IslandPlayerWindow : Window
         string shown = _pendingText.TryGetValue(CompactTitle, out string? pending) ? pending : CompactTitle.Text;
         // Строка сменяется мягко: старая гаснет, остров плавно меняет ширину, новая проявляется уже в нужной ширине.
         if (shown != text)
-            RollText(CompactTitle, CompactTitleRoll, text, animate && !ReduceMotion, Settings.IslandLyricsWordRoll, default,
-                () => FitCompactWidth(text), CompactRollWidth, outMs: 150, inMs: 340);
+        {
+            StopCompactMarquee();
+            // Длинная строка не обрезается многоточием, а прокручивается, поэтому без слов-«катков».
+            bool overflow = CompactOverflow(text) > 1;
+            RollText(CompactTitle, CompactTitleRoll, text, animate && !ReduceMotion, Settings.IslandLyricsWordRoll && !overflow, default,
+                () =>
+                {
+                    FitCompactWidth(text);
+                    StartCompactMarquee(text, positionSeconds);
+                }, CompactRollWidth, outMs: 150, inMs: 340);
+        }
         else FitCompactWidth(text);
+    }
+
+    // Ширина по самому блоку названия: так учитываются шрифт и подстановка шрифтов.
+    private double MeasureCompactText(string text)
+    {
+        var probe = new TextBlock
+        {
+            Text = text,
+            FontFamily = CompactTitle.FontFamily,
+            FontSize = CompactTitle.FontSize,
+            FontStyle = CompactTitle.FontStyle,
+            FontWeight = CompactTitle.FontWeight,
+            FontStretch = CompactTitle.FontStretch,
+            TextWrapping = TextWrapping.NoWrap
+        };
+        TextOptions.SetTextFormattingMode(probe, TextOptions.GetTextFormattingMode(CompactTitle));
+        probe.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        return Math.Ceiling(probe.DesiredSize.Width);
+    }
+
+    // Насколько строка шире места под неё в самом широком острове (0, если влезает).
+    private double CompactOverflow(string text) =>
+        CompactLyricsActive && text.Length > 0 ? MeasureCompactText(text) - CompactRollWidth : 0;
+
+    private const double MarqueeInset = 10, CompactHostMargins = 41 * 2;
+
+    private void StopCompactMarquee()
+    {
+        if (CompactMarqueeCanvas.Visibility != Visibility.Visible) return;
+
+        CompactMarqueeMove.BeginAnimation(TranslateTransform.XProperty, null);
+        CompactMarqueeMove.X = 0;
+        CompactMarqueeCanvas.BeginAnimation(OpacityProperty, null);
+        CompactMarqueeCanvas.Visibility = Visibility.Collapsed;
+        CompactTextHost.OpacityMask = null;
+        CompactTitle.Visibility = IsCircle ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // Строка показывается с начала и после паузы прокручивается до конца, пока не придёт следующая.
+    private void StartCompactMarquee(string text, double positionSeconds)
+    {
+        if (_state != State.Compact || CompactTitle.Text != text || CompactOverflow(text) <= 1) return;
+
+        StopCompactMarquee();
+        CompactMarqueeText.Text = text;
+        CompactMarqueeText.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        double textWidth = Math.Ceiling(CompactMarqueeText.DesiredSize.Width);
+
+        // Остров к концу раскрывается на всю ширину, поэтому путь считается от неё.
+        double distance = textWidth + MarqueeInset * 2 - (CompactLyricsMaxWidth - CompactHostMargins);
+        if (distance <= 0) return;
+
+        CompactTitle.Visibility = Visibility.Hidden;
+        CompactMarqueeCanvas.Visibility = Visibility.Visible;
+        CompactMarqueeCanvas.Opacity = 1;
+        // Края окна плавно гаснут, чтобы буквы не резались по прямой.
+        CompactTextHost.OpacityMask = new LinearGradientBrush(
+            [new GradientStop(Colors.Transparent, 0), new GradientStop(Colors.Black, 0.035), new GradientStop(Colors.Black, 0.965), new GradientStop(Colors.Transparent, 1)],
+            new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
+        if (ReduceMotion) return;
+
+        double window = 8;
+        int active = LyricsService.FindActiveLineIndex(_lyrics.Lines, TimeSpan.FromSeconds(positionSeconds));
+        if (active >= 0 && active + 1 < _lyrics.Lines.Count)
+            window = _lyrics.Lines[active + 1].Time.TotalSeconds - Math.Max(positionSeconds, _lyrics.Lines[active].Time.TotalSeconds);
+
+        const double pause = 0.7;
+        double scrollSeconds = Math.Clamp(Math.Min(distance / 45, window - pause - 0.4), 0.6, 12);
+        CompactMarqueeMove.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, -distance, TimeSpan.FromSeconds(scrollSeconds))
+        {
+            BeginTime = TimeSpan.FromSeconds(pause),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+            FillBehavior = FillBehavior.HoldEnd
+        });
     }
 
     // Свёрнутый остров расширяется и сужается под показанную строку; без текста песни ширина обычная.
@@ -2299,10 +2383,7 @@ internal partial class IslandPlayerWindow : Window
         double? width = null;
         if (CompactLyricsActive && text.Length > 0)
         {
-            var typeface = new Typeface(CompactTitle.FontFamily, CompactTitle.FontStyle, CompactTitle.FontWeight, CompactTitle.FontStretch);
-            var measured = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                typeface, CompactTitle.FontSize, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            width = Math.Min(Math.Ceiling(measured.Width) + CompactTextPadding, CompactLyricsMaxWidth);
+            width = Math.Min(MeasureCompactText(text) + CompactTextPadding, CompactLyricsMaxWidth);
         }
 
         if (_compactLyricsWidth == width || (_compactLyricsWidth is { } old && width is { } now && Math.Abs(old - now) < 1)) return;

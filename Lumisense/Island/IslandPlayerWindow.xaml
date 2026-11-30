@@ -110,10 +110,22 @@
             <Path x:Name="Body" Fill="#FF000000" Stroke="#40FFFFFF" StrokeThickness="1.5" />
 
             <Grid x:Name="CompactView" Width="210" Height="34" HorizontalAlignment="Center" VerticalAlignment="Top">
-                <TextBlock x:Name="CompactTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5" FontWeight="SemiBold"
-                           Margin="41,0" TextAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           IsHitTestVisible="False" />
-                <local:WordRollLayer x:Name="CompactTitleRoll" Margin="41,0" VerticalAlignment="Center" />
+                <!-- Окно обрезки: длинная строка текста прокручивается внутри него. -->
+                <Grid x:Name="CompactTextHost" Margin="41,0" ClipToBounds="True">
+                    <TextBlock x:Name="CompactTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5" FontWeight="SemiBold"
+                               TextAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               IsHitTestVisible="False" />
+                    <local:WordRollLayer x:Name="CompactTitleRoll" VerticalAlignment="Center" />
+                    <!-- Бегущая строка в Canvas, как в мини-плеере: иначе layout обрезает блок по ширине окна. -->
+                    <Canvas x:Name="CompactMarqueeCanvas" Height="18" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
+                        <TextBlock x:Name="CompactMarqueeText" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5"
+                                   FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="None" Canvas.Left="10">
+                            <TextBlock.RenderTransform>
+                                <TranslateTransform x:Name="CompactMarqueeMove" X="0" />
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                    </Canvas>
+                </Grid>
                 <local:IslandEqualizer x:Name="IslandBars" Width="21" Height="16" HorizontalAlignment="Right"
                                        VerticalAlignment="Center" Margin="0,0,13,0" IsHitTestVisible="False" />
                 <local:SvgPathIcon x:Name="DeviceIcon" Icon="IconAudioWave" Size="16" Foreground="White"
