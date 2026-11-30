@@ -1779,6 +1779,15 @@ public static class LocalizationService
     public static string Format(string russianTemplate, params object[] arguments) =>
         string.Format(CultureInfo.CurrentCulture, Translate(russianTemplate), arguments);
 
+    // Чужой текст (название трека, исполнитель, строка песни) переводу не подлежит: иначе «R» и «L» превращались в «П» и «Л»
+    // (обратный перевод подписей баланса), и «Seth Rogen» читалось как «Seth Пogen».
+    public static readonly DependencyProperty SkipTranslationProperty =
+        DependencyProperty.RegisterAttached("SkipTranslation", typeof(bool), typeof(LocalizationService), new PropertyMetadata(false));
+
+    public static bool GetSkipTranslation(DependencyObject element) => (bool)element.GetValue(SkipTranslationProperty);
+
+    public static void SetSkipTranslation(DependencyObject element, bool value) => element.SetValue(SkipTranslationProperty, value);
+
     public static void Apply(object? root)
     {
         if (root is not DependencyObject dependencyObject) return;
@@ -1790,6 +1799,9 @@ public static class LocalizationService
         // Одни и те же элементы есть и в visual, и в logical tree: без множества посещённых обход повторялся экспоненциально
         // на длинных списках (особенно в Changelog) и давал паузу при открытии окна.
         if (!visited.Add(element)) return;
+
+        // Слой Word roll состоит из TextBlock по одной букве названия трека или строки песни: переводить их нельзя.
+        if (element is WordRollLayer || GetSkipTranslation(element)) return;
 
         ApplyElement(element);
 

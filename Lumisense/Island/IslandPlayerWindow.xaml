@@ -110,7 +110,7 @@
             <Path x:Name="Body" Fill="#FF000000" Stroke="#40FFFFFF" StrokeThickness="1.5" />
 
             <Grid x:Name="CompactView" Width="210" Height="34" HorizontalAlignment="Center" VerticalAlignment="Top">
-                <TextBlock x:Name="CompactTitle" Foreground="White" FontSize="12.5" FontWeight="SemiBold"
+                <TextBlock x:Name="CompactTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5" FontWeight="SemiBold"
                            Margin="41,0" TextAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            IsHitTestVisible="False" />
                 <local:WordRollLayer x:Name="CompactTitleRoll" Margin="41,0" VerticalAlignment="Center" />
@@ -131,10 +131,10 @@
             <Grid x:Name="ToastView" Width="340" Height="68" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed">
                 <StackPanel Margin="68,0,26,0" VerticalAlignment="Center" IsHitTestVisible="False">
                     <Grid>
-                        <TextBlock x:Name="ToastTitle" Foreground="White" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="ToastTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <local:WordRollLayer x:Name="ToastTitleRoll" />
                     </Grid>
-                    <TextBlock x:Name="ToastArtist" Foreground="#99FFFFFF" FontSize="12" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ToastArtist" local:LocalizationService.SkipTranslation="True" Foreground="#99FFFFFF" FontSize="12" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Grid>
 
@@ -288,11 +288,11 @@
                 <StackPanel x:Name="OpenTitleStack" Margin="98,20,74,0" Height="64" VerticalAlignment="Top" IsHitTestVisible="False">
                     <!-- Название: TextBlock задаёт размер и шрифт и показывает длинные названия, а слой Word roll катает буквы коротких. -->
                     <Grid Margin="0,11,0,0">
-                        <TextBlock x:Name="OpenTitle" Foreground="White" FontSize="16" FontWeight="SemiBold"
+                        <TextBlock x:Name="OpenTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="16" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
                         <local:WordRollLayer x:Name="OpenTitleRoll" />
                     </Grid>
-                    <TextBlock x:Name="OpenArtist" Foreground="#99FFFFFF" FontSize="13" Margin="0,2,0,0"
+                    <TextBlock x:Name="OpenArtist" local:LocalizationService.SkipTranslation="True" Foreground="#99FFFFFF" FontSize="13" Margin="0,2,0,0"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
