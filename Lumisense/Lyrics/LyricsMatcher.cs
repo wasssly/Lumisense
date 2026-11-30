@@ -8,7 +8,6 @@ namespace Lumisense;
 // отсекает другие версии трека. Совпадение по-прежнему обязано быть уверенным: сомнительное оставляем на ручной выбор.
 public static class LyricsMatcher
 {
-    private const double StrongDurationToleranceSeconds = 2.5;
     private const double MaxDurationDifferenceSeconds = 8;
 
     private const string VersionWords =
@@ -167,7 +166,8 @@ public static class LyricsMatcher
         {
             double difference = Math.Abs(durationSeconds - result.Duration);
             if (difference > MaxDurationDifferenceSeconds) return null;
-            score += difference <= StrongDurationToleranceSeconds ? 2 : 0.5;
+            // Чем ближе длительность, тем выше: версия, которая короче или длиннее трека на пару секунд, даёт сдвиг строк.
+            score += Math.Max(0.5, 2.5 - difference * 0.5);
         }
 
         // Строки текста заканчиваются заметно позже трека: это версия другой длины (ремикс, замедленная).

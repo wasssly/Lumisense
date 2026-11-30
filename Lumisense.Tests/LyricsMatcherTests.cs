@@ -180,4 +180,12 @@ public sealed class LyricsMatcherTests
         var runsLong = new OnlineLyricsResult(2, "Song", "Artist", string.Empty, 200, null, "[10:00.00]line", "NetEase");
         Assert.Equal(new long[] { 1, 2 }, LyricsMatcher.RankMatches(new[] { runsLong, fits }, "Song", "Artist", 200).Select(result => result.Id).ToArray());
     }
+
+    [Fact]
+    public void RankMatches_PrefersTheVersionWithTheClosestLength()
+    {
+        var off = Result("Song", "Artist", duration: 202, source: "NetEase", id: 1);
+        var exact = Result("Song", "Artist", duration: 200, source: "NetEase", id: 2);
+        Assert.Equal(new long[] { 2, 1 }, LyricsMatcher.RankMatches(new[] { off, exact }, "Song", "Artist", 200).Select(result => result.Id).ToArray());
+    }
 }
