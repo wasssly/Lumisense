@@ -12,6 +12,7 @@ internal sealed class IslandSlider : FrameworkElement
     private double _value;
     private bool _dragging;
     private Color _accent = Colors.White;
+    private double _zoom = 1;
 
     public double Minimum { get; set; }
 
@@ -36,6 +37,19 @@ internal sealed class IslandSlider : FrameworkElement
         }
     }
 
+    // Масштаб острова поверх DPI монитора: нужен, чтобы дорожка и бегунок занимали целое число пикселей.
+    public double Zoom
+    {
+        get => _zoom;
+        set
+        {
+            if (value == _zoom) return;
+
+            _zoom = value;
+            InvalidateVisual();
+        }
+    }
+
     public double Value
     {
         get => _value;
@@ -54,6 +68,18 @@ internal sealed class IslandSlider : FrameworkElement
 
     private double Snap(double value) =>
         Math.Clamp(Math.Round(value / Step) * Step, Minimum, Maximum);
+
+    // Толщина в DIP, которая при данном масштабе равна целому числу пикселей.
+    internal static double SnappedThickness(double thickness, double pixelsPerUnit) =>
+        Math.Max(Math.Round(thickness * pixelsPerUnit), 1) / pixelsPerUnit;
+
+    // Бегунок той же чётности в пикселях, что и дорожка, встаёт ровно по её середине.
+    internal static double SnappedDiameter(double diameter, double thickness, double pixelsPerUnit)
+    {
+        double track = Math.Round(SnappedThickness(thickness, pixelsPerUnit) * pixelsPerUnit);
+        double sides = Math.Round((diameter * pixelsPerUnit - track) / 2);
+        return (track + 2 * sides) / pixelsPerUnit;
+    }
 
     private double RatioOf(double value) => Maximum > Minimum ? (value - Minimum) / (Maximum - Minimum) : 0;
 
@@ -107,6 +133,8 @@ internal sealed class IslandSlider : FrameworkElement
         Edit(_value + Math.Sign(e.Delta) * WheelStep);
     }
 
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) => InvalidateVisual();
+
     protected override void OnRender(DrawingContext dc)
     {
         double width = ActualWidth, height = ActualHeight;
@@ -117,10 +145,22 @@ internal sealed class IslandSlider : FrameworkElement
 
         double span = Math.Max(width - ThumbSize, 0), center = height / 2;
         double thumbX = ThumbSize / 2 + span * RatioOf(_value);
+        double pixelsPerUnit = VisualTreeHelper.GetDpi(this).DpiScaleY * Zoom;
+        double thickness = SnappedThickness(TrackHeight, pixelsPerUnit);
+        double top = center - thickness / 2, radius = thickness / 2;
         var track = new SolidColorBrush(Color.FromArgb(51, 255, 255, 255));
-        dc.DrawRoundedRectangle(track, null, new Rect(ThumbSize / 2, center - TrackHeight / 2, span, TrackHeight), TrackHeight / 2, TrackHeight / 2);
+
+        // Без направляющих соседние строки меню попадают на разные доли пикселя, и одна дорожка выглядит толще другой.
+        dc.PushGuidelineSet(new GuidelineSet(null, new[] { top, top + thickness }));
+        dc.DrawRoundedRectangle(track, null, new Rect(ThumbSize / 2, top, span, thickness), radius, radius);
         dc.DrawRoundedRectangle(new SolidColorBrush(Accent), null,
-            new Rect(ThumbSize / 2, center - TrackHeight / 2, thumbX - ThumbSize / 2, TrackHeight), TrackHeight / 2, TrackHeight / 2);
-        dc.DrawEllipse(Brushes.White, null, new Point(thumbX, center), ThumbSize / 2, ThumbSize / 2);
+            new Rect(ThumbSize / 2, top, thumbX - ThumbSize / 2, thickness), radius, radius);
+        dc.Pop();
+
+        // Оба края бегунка по обеим осям привязаны к пикселям, иначе на дробной позиции круг выходит сплюснутым.
+        double knob = SnappedDiameter(ThumbSize, TrackHeight, pixelsPerUnit) / 2;
+        dc.PushGuidelineSet(new GuidelineSet(new[] { thumbX - knob, thumbX + knob }, new[] { center - knob, center + knob }));
+        dc.DrawEllipse(Brushes.White, null, new Point(thumbX, center), knob, knob);
+        dc.Pop();
     }
 }

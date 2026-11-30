@@ -419,6 +419,7 @@ internal partial class IslandPlayerWindow : Window
         ToastView.Width = ShapeOf(State.Toast).Width;
         OpenView.Width = ShapeOf(State.Open).Width;
         OpenBars.Visibility = Settings.IslandShowEqualizer ? Visibility.Visible : Visibility.Collapsed;
+        MenuSpeedSlider.Zoom = MenuPitchSlider.Zoom = UserScale;
         IslandBars.Visibility = ShowBarsInCompact ? Visibility.Visible : Visibility.Collapsed;
         DeviceIcon.Visibility = ShowDeviceInCompact ? Visibility.Visible : Visibility.Collapsed;
         CompactTitle.Visibility = CompactTitleRoll.Visibility = IsCircle ? Visibility.Collapsed : Visibility.Visible;
