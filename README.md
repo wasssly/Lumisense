@@ -244,7 +244,7 @@ dotnet test .\Lumisense.Tests\Lumisense.Tests.csproj -c Release   # тесты
 | Lyricify.Lyrics.Helper | NetEase Cloud Music и QQ Music (по желанию) |
 | xUnit v3, Microsoft Testing Platform | Тесты |
 
-Иконки: Phosphor (MIT) и Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com). Фигуры индикатора загрузки адаптированы из Material Shapes (Apache-2.0). Тексты лицензий — в `Lumisense/Icons/` и `docs/`.
+Иконки: Phosphor (MIT) и Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com). Тексты лицензий — в `Lumisense/Icons/` и `docs/`.
 
 </details>
 

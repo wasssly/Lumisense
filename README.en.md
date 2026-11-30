@@ -244,7 +244,7 @@ In Visual Studio, open `Lumisense/Lumisense.csproj`. The rules for working on th
 | Lyricify.Lyrics.Helper | NetEase Cloud Music and QQ Music (optional) |
 | xUnit v3, Microsoft Testing Platform | Tests |
 
-Icons: Phosphor (MIT) and Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com). The loading indicator shapes are adapted from Material Shapes (Apache-2.0). License texts are in `Lumisense/Icons/` and `docs/`.
+Icons: Phosphor (MIT) and Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com). License texts are in `Lumisense/Icons/` and `docs/`.
 
 </details>
 

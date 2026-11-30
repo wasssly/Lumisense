@@ -424,7 +424,7 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
         }
     }
 
-    // Пока идёт проверка, вместо галочки в карточке крутится индикатор Material.
+    // Пока идёт проверка, вместо галочки в карточке крутится индикатор ожидания.
     private void SetUpdateCheckBusy(bool busy)
     {
         CheckUpdatesLoadingIndicator.IsAnimationEnabled = !AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Loading);

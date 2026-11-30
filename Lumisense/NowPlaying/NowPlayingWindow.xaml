@@ -282,10 +282,10 @@
                                      возвращается полная непрозрачность, а через паузу после ухода курсора она снова гаснет. -->
                                 <DockPanel VerticalAlignment="Center" HorizontalAlignment="Left" LastChildFill="True">
                                     <!-- Индикатор ожидания, пока ищется текст или другие варианты (SetLyricsStatusText). -->
-                                    <local:MaterialLoadingIndicator x:Name="LyricsLoadingIndicator" DockPanel.Dock="Left"
-                                                                    Width="36" Height="36" Margin="0,0,10,0" VerticalAlignment="Center"
-                                                                    Visibility="Collapsed"
-                                                                    ForegroundBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+                                    <local:LoadingDots x:Name="LyricsLoadingIndicator" DockPanel.Dock="Left"
+                                                       Width="26" Height="14" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                       Visibility="Collapsed"
+                                                       ForegroundBrush="{DynamicResource AccentFillColorDefaultBrush}" />
                                     <TextBlock x:Name="LyricsModeText" Text="Нет текста" FontSize="12" Foreground="#A8FFFFFF"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 </DockPanel>

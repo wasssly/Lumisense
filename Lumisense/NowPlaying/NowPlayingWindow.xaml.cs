@@ -968,7 +968,7 @@ public partial class NowPlayingWindow : Window
         }
     }
 
-    // Подпись над текстом песни; loading показывает индикатор ожидания Material (поиск текста и вариантов).
+    // Подпись над текстом песни; loading показывает индикатор ожидания (поиск текста и вариантов).
     private void SetLyricsStatusText(string text, bool loading = false)
     {
         LyricsModeText.Text = text;

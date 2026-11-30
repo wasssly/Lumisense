@@ -104,7 +104,7 @@ public partial class CoverArtSearchWindow : FluentWindow
         ResultsScrollViewer.Visibility = Visibility.Collapsed;
         StatusText.Visibility = Visibility.Visible;
         StatusText.Text = LocalizationService.Translate("Ищем…");
-        StatusText.Margin = new Thickness(0, 84, 0, 0);
+        StatusText.Margin = new Thickness(0, 72, 0, 0);
         SearchLoadingIndicator.Visibility = Visibility.Visible;
         SearchButton.IsEnabled = false;
         CancelSearchButton.Visibility = Visibility.Visible;

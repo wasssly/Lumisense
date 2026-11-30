@@ -59,8 +59,8 @@
                             <Button x:Name="NormalizePlaylistFileNamesButton" Content="Показать предпросмотр и нормализовать"
                             HorizontalAlignment="Left" Margin="0,0,0,0"
                             Click="NormalizePlaylistFileNamesButton_Click" />
-                            <local:MaterialLoadingIndicator x:Name="FileNameNormalizationLoadingIndicator" Width="40" Height="40"
-                            HorizontalAlignment="Left" Margin="0,10,0,0" Visibility="Collapsed"
+                            <local:LoadingDots x:Name="FileNameNormalizationLoadingIndicator" Width="48" Height="20"
+                            HorizontalAlignment="Center" Margin="0,14,0,4" Visibility="Collapsed"
                             ForegroundBrush="{DynamicResource AccentFillColorDefaultBrush}" />
                         </StackPanel>
                     </Border>
