@@ -57,6 +57,7 @@ public partial class SettingsWindow
         AddLazy("Открыть журнал Discord", "Интеграции", "Integrations", "OpenDiscordDiagnosticsLogButton", "discord журнал лог диагностика ошибка rich presence" );
         AddLazy("Приватность Discord: название и исполнитель", "Интеграции", "Integrations", "DiscordRichPresenceShowTrackInfoCheckBox", "discord приватность название исполнитель трек" );
         AddLazy("Приватность Discord: таймлайн", "Интеграции", "Integrations", "DiscordRichPresenceShowTimelineCheckBox", "discord приватность время прогресс таймлайн" );
+        AddLazy("Приватность Discord: активность на паузе", "Интеграции", "Integrations", "DiscordRichPresenceShowWhenPausedCheckBox", "discord пауза показывать скрывать активность статус счётчик pause" );
         AddLazy("Приватность Discord: кнопка GitHub", "Интеграции", "Integrations", "DiscordRichPresenceShowButtonsCheckBox", "discord кнопка github ссылки статус button");
         AddLazy("Приватность Discord: кнопка Скачать Lumisense", "Интеграции", "Integrations", "DiscordRichPresenceShowDownloadButtonCheckBox", "discord кнопка скачать download ссылки статус button");
         AddLazy("Приватность Discord: обложка трека", "Интеграции", "Integrations", "DiscordRichPresenceShowCoverArtCheckBox", "discord обложка cover art musicbrainz itunes deezer" );

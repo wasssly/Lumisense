@@ -365,6 +365,8 @@ public class AppSettings
     public bool DiscordRichPresenceEnabled { get; set; }
     public bool DiscordRichPresenceShowTrackInfo { get; set; } = true;
     public bool DiscordRichPresenceShowTimeline { get; set; } = true;
+    // Выключено — на паузе активность убирается из профиля: Discord и без timestamps продолжает показывать идущий счётчик.
+    public bool DiscordRichPresenceShowWhenPaused { get; set; }
     // Только вместе с DiscordRichPresenceShowTrackInfo (обложка выдаёт трек не хуже текста); ищется по артисту/названию
     // через открытые API (DiscordCoverArtLookupService), а не берётся из локального файла.
     public bool DiscordRichPresenceShowCoverArt { get; set; } = true;

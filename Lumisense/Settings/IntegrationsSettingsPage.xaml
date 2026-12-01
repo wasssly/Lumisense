@@ -112,6 +112,32 @@
                             />
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=DiscordRichPresenceShowWhenPausedCheckBox}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Показывать активность на паузе">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=DiscordRichPresenceShowWhenPausedCheckBox}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Выключено: на паузе активность убирается из профиля и возвращается с продолжением воспроизведения. Включено: статус остаётся с пометкой «На паузе», но Discord продолжает показывать идущий счётчик времени." TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="DiscordRichPresenceShowWhenPausedCheckBox"
+                            AutomationProperties.Name="Показывать активность на паузе"
+                            Checked="DiscordRichPresencePrivacyCheckBox_Changed"
+                            Unchecked="DiscordRichPresencePrivacyCheckBox_Changed" />
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=DiscordRichPresenceShowCoverArtCheckBox}">
                         <Grid>
                             <Grid.ColumnDefinitions>

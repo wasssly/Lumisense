@@ -27,6 +27,7 @@ public sealed partial class IntegrationsSettingsPage : System.Windows.Controls.U
         DiscordRichPresenceEnabledCheckBox.IsChecked = _settings.DiscordRichPresenceEnabled;
         DiscordRichPresenceShowTrackInfoCheckBox.IsChecked = _settings.DiscordRichPresenceShowTrackInfo;
         DiscordRichPresenceShowTimelineCheckBox.IsChecked = _settings.DiscordRichPresenceShowTimeline;
+        DiscordRichPresenceShowWhenPausedCheckBox.IsChecked = _settings.DiscordRichPresenceShowWhenPaused;
         DiscordRichPresenceShowCoverArtCheckBox.IsChecked = _settings.DiscordRichPresenceShowCoverArt;
         DiscordRichPresenceShowButtonsCheckBox.IsChecked = _settings.DiscordRichPresenceShowButtons;
         DiscordRichPresenceShowDownloadButtonCheckBox.IsChecked = _settings.DiscordRichPresenceShowDownloadButton;
@@ -89,6 +90,7 @@ public sealed partial class IntegrationsSettingsPage : System.Windows.Controls.U
 
         _settings.DiscordRichPresenceShowTrackInfo = DiscordRichPresenceShowTrackInfoCheckBox.IsChecked == true;
         _settings.DiscordRichPresenceShowTimeline = DiscordRichPresenceShowTimelineCheckBox.IsChecked == true;
+        _settings.DiscordRichPresenceShowWhenPaused = DiscordRichPresenceShowWhenPausedCheckBox.IsChecked == true;
         _settings.DiscordRichPresenceShowCoverArt = DiscordRichPresenceShowCoverArtCheckBox.IsChecked == true;
         _settings.DiscordRichPresenceShowButtons = DiscordRichPresenceShowButtonsCheckBox.IsChecked == true;
         _settings.DiscordRichPresenceShowDownloadButton = DiscordRichPresenceShowDownloadButtonCheckBox.IsChecked == true;

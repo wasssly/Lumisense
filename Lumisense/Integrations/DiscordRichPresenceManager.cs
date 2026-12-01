@@ -16,6 +16,7 @@ public sealed class DiscordRichPresenceManager : IDisposable
     private string? _lastTitle;
     private string? _lastArtist;
     private bool _lastPlaying;
+    private bool _activityHidden;
     private bool _lastShowTrackInfo;
     private bool _lastShowTimeline;
     private double _lastPublishedPositionSeconds;
@@ -52,6 +53,12 @@ public sealed class DiscordRichPresenceManager : IDisposable
         if (!settings.DiscordRichPresenceEnabled || !hasTrack)
         {
             ClearAndDispose();
+            return;
+        }
+
+        if (!ShouldShowActivity(settings, isPlaying))
+        {
+            HideActivityLocked(settings);
             return;
         }
 
@@ -119,6 +126,7 @@ public sealed class DiscordRichPresenceManager : IDisposable
             _lastTitle = normalizedTitle;
             _lastArtist = normalizedArtist;
             _lastPlaying = isPlaying;
+            _activityHidden = false;
             _lastShowTrackInfo = settings.DiscordRichPresenceShowTrackInfo;
             _lastShowTimeline = settings.DiscordRichPresenceShowTimeline;
             _lastPublishedPositionSeconds = currentSeconds;
@@ -131,6 +139,29 @@ public sealed class DiscordRichPresenceManager : IDisposable
             // блокируем UI, но сохраняем диагностическую запись для редких проблем библиотеки.
             Logger.Warn($"Discord Rich Presence недоступен: {ex.Message}");
             DiscordRichPresenceLogger.Error("Ошибка отправки или формирования Rich Presence", ex);
+            ResetBrokenClient();
+        }
+    }
+
+    internal static bool ShouldShowActivity(AppSettings settings, bool isPlaying) =>
+        isPlaying || settings.DiscordRichPresenceShowWhenPaused;
+
+    // Только снимает активность: соединение остаётся, чтобы после паузы статус вернулся без переподключения.
+    private void HideActivityLocked(AppSettings settings)
+    {
+        _lastSettings = settings;
+        _lastPlaying = false;
+        if (_client is null || _activityHidden) return;
+
+        try
+        {
+            _client.SetPresence(null!);
+            _activityHidden = true;
+            DiscordRichPresenceLogger.Info("Presence скрыт на паузе.");
+        }
+        catch (Exception ex)
+        {
+            DiscordRichPresenceLogger.Error("Не удалось скрыть Rich Presence на паузе", ex);
             ResetBrokenClient();
         }
     }
@@ -249,8 +280,7 @@ public sealed class DiscordRichPresenceManager : IDisposable
             State = settings.DiscordRichPresenceShowTrackInfo && !string.IsNullOrWhiteSpace(artist)
                 ? FormatArtistState(artist, isPlaying)
                 : activityState,
-            // У Listening Discord показывает счётчик и без timestamps, у Playing — нет, поэтому на паузе тип меняется.
-            Type = isPlaying ? ActivityType.Listening : ActivityType.Playing,
+            Type = ActivityType.Listening,
         };
 
         // Пользовательские кнопки (репозиторий и актуальный релиз) уходят вместе с Presence и видны зрителям;
@@ -319,6 +349,8 @@ public sealed class DiscordRichPresenceManager : IDisposable
 
             bool wantsCoverArt = _lastSettings.DiscordRichPresenceShowTrackInfo && _lastSettings.DiscordRichPresenceShowCoverArt;
             if (!wantsCoverArt) return; // настройку выключили, пока лукап летал — не показываем найденное
+            // Активность скрыта на паузе: найденная обложка уйдёт со следующей отправкой.
+            if (!ShouldShowActivity(_lastSettings, _lastPlaying)) return;
 
             var presence = BuildPresence(_lastSettings, _lastTitle ?? title, _lastArtist ?? artist,
                 _lastPlaying, _lastPublishedPositionSeconds, _lastPublishedTotalSeconds, url);
@@ -346,6 +378,7 @@ public sealed class DiscordRichPresenceManager : IDisposable
         _lastTitle = null;
         _lastArtist = null;
         _lastPlaying = false;
+        _activityHidden = false;
         _lastShowTrackInfo = false;
         _lastShowTimeline = false;
         _lastPublishedPositionSeconds = 0;

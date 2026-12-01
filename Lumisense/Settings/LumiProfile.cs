@@ -276,6 +276,7 @@ public static class LumiProfileIO
         target.DiscordRichPresenceEnabled = source.DiscordRichPresenceEnabled;
         target.DiscordRichPresenceShowTrackInfo = source.DiscordRichPresenceShowTrackInfo;
         target.DiscordRichPresenceShowTimeline = source.DiscordRichPresenceShowTimeline;
+        target.DiscordRichPresenceShowWhenPaused = source.DiscordRichPresenceShowWhenPaused;
         target.PlaybackSpeed = source.PlaybackSpeed;
         target.PlaybackPitchSemitones = source.PlaybackPitchSemitones;
         target.PlaybackSpeedChangesPitch = source.PlaybackSpeedChangesPitch;
