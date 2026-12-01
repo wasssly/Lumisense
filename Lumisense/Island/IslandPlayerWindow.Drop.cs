@@ -14,6 +14,7 @@ internal partial class IslandPlayerWindow
     private const double AttractRange = 150, DropEnterDistance = 30, DropExitDistance = 80;
     private const double AttractLeanReach = 0.9, AttractPullReach = 0.85, HotLeanReach = 0.2, HotLeanMax = 20;
     private const double CatcherMargin = 40;
+    private const long StaleDragMilliseconds = 500;
     private static readonly TimeSpan DragWatchInterval = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan OrbFlight = TimeSpan.FromMilliseconds(380);
     private static readonly TimeSpan OrbStagger = TimeSpan.FromMilliseconds(70);
@@ -23,6 +24,7 @@ internal partial class IslandPlayerWindow
     private bool _dragActive, _dropHot, _dropBusy;
     // Нажатие, начавшееся рядом с островом, — обычный клик (например, по «Закрыть» окна у верхнего края), а не перетаскивание файла.
     private bool _pressSeen, _pressStartedNearIsland;
+    private long _dragAliveAt;
     private double _attractPull, _attractLean;
     private State _dropReturn = State.Compact;
     private string[] _dragPaths = [];
@@ -46,6 +48,9 @@ internal partial class IslandPlayerWindow
     {
         bool leftDown = (GetAsyncKeyState(VkLButton) & 0x8000) != 0;
         bool near = leftDown && IsCursorNearIsland();
+        // DragLeave может не прийти, и остров ждал бы файл бесконечно, перехватывая клики под зоной приёма.
+        if (leftDown || (GetAsyncKeyState(VkRButton) & 0x8000) != 0) _dragAliveAt = Environment.TickCount64;
+        else if (_dragActive && Environment.TickCount64 - _dragAliveAt > StaleDragMilliseconds) EndDrag();
         if (!leftDown) _pressSeen = false;
         else if (!_pressSeen)
         {
@@ -89,6 +94,7 @@ internal partial class IslandPlayerWindow
 
         _dragPaths = paths;
         _dragActive = true;
+        _dragAliveAt = Environment.TickCount64;
         _dropToken++;
         DescribeDrop(paths);
         e.Effects = System.Windows.DragDropEffects.Copy;
@@ -105,6 +111,7 @@ internal partial class IslandPlayerWindow
             return;
         }
 
+        _dragAliveAt = Environment.TickCount64;
         e.Effects = System.Windows.DragDropEffects.Copy;
         e.Handled = true;
         UpdateDrag(e.GetPosition(Island));
@@ -591,6 +598,7 @@ internal partial class IslandPlayerWindow
 
 
     private const int VkLButton = 0x01;
+    private const int VkRButton = 0x02;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint
