@@ -47,7 +47,7 @@
     <PackageReference Include="SoundTouch.Net" Version="2.3.2" />
     <PackageReference Include="NVorbis" Version="0.10.5" />
     <PackageReference Include="Concentus" Version="2.2.3" />
-    <PackageReference Include="z440.atl.core" Version="7.22.0" />
+    <PackageReference Include="z440.atl.core" Version="7.23.0" />
     <PackageReference Include="Lyricify.Lyrics.Helper" Version="0.2.1" />
     <PackageReference Include="SharpVectors.Wpf" Version="1.8.6" />
     <!-- Локальный Discord IPC / Rich Presence; фиксированная версия делает восстановление сборки воспроизводимым. -->
