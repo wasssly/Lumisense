@@ -477,7 +477,8 @@ public partial class MainWindow
     // состояние остаются. Включается настройкой HideCoverInLyricsPanel; при «Меньше анимации» — без анимации.
     private void UpdateCoverForLyrics(bool lyricsVisible)
     {
-        bool collapse = lyricsVisible && _settings.HideCoverInLyricsPanel;
+        // В виде «Центр» обложка и так уменьшается до миниатюры при открытом плейлисте, текст песни её не прячет.
+        bool collapse = lyricsVisible && _settings.HideCoverInLyricsPanel && !IsStudioDesign;
         if (collapse == _isCoverCollapsedForLyrics) return;
         _isCoverCollapsedForLyrics = collapse;
 
