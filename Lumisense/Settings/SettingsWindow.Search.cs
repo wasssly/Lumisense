@@ -49,6 +49,8 @@ public partial class SettingsWindow
         AddLazy("Не запускать трек при старте", "Воспроизведение", "Playback", "NeverAutoPlayLastTrackOnStartupCheckBox", "старт запуск продолжить воспроизведение последний трек пауза resume autoplay");
         AddLazy("Автоматически обновлять папки плейлиста", "Воспроизведение", "Playback", "AutoRefreshPlaylistFoldersCheckBox", "папки плейлист новые файлы автообновление слежение watcher refresh auto folders");
         AddLazy("Очистить кэш интернет-обложек", "Библиотека и файлы", "Library", "ClearArtworkCacheButton", "кэш обложка интернет очистить удалить cover cache artwork image");
+        AddLazy("Автоподбор тегов и обложки", "Библиотека и файлы", "Library", "AutoMetadataEnabledToggle", "экспериментально автоопределение теги обложка метаданные musicbrainz auto metadata tags cover experimental");
+        AddLazy("Определять трек по звуку", "Библиотека и файлы", "Library", "AutoMetadataFingerprintToggle", "отпечаток звук acoustid chromaprint fpcalc fingerprint shazam");
         AddLazy("Нормализация имён файлов", "Библиотека и файлы", "Library", "NormalizePlaylistFileNamesButton", "нормализация имя файл шаблон переименование artist title album track extension rename");
         AddLazy("Действия контекстного меню трека", "Библиотека и файлы", "Library", "TrackContextFavoriteCheckBox", "контекстное меню правый клик пкм трек плейлист скрыть отключить действия проводник копировать теги свойства удалить найти файл замена недоступный locate relink missing");
         AddLazy("Найти файл", "Библиотека и файлы", "Library", "TrackContextFindFileCheckBox", "контекстное меню заменить недоступный файл путь locate relink missing file");
@@ -271,8 +273,8 @@ public partial class SettingsWindow
         AddLazy("Все анимации", "Оформление", "Appearance", "AnimationsMasterCheckBox", "движение анимация слайдеры переходы обложка текст песни полоса мини-плеер бегущая строка остров меню трея сердечко индикаторы загрузки motion animations reduce");
         AddLazy("Now Playing: фон и переходы", "Оформление", "Appearance", "AnimationNowPlayingCheckBox", "анимация фон now playing animation background");
         AddLazy("Показывать дополнительные кнопки по бокам от кнопок управления", "Окно и запуск", "Window", "ClassicShowSideButtonsCheckBox", "кнопки слоты управление extra buttons slots");
-        AddLazy("Цветной фон окна в цвет обложки (вид «Центр»)", "Окно и запуск", "Window", "CenterTintedBackgroundCheckBox", "плавающий float фон подложка цвет обложки tint background");
-        AddLazy("Подложка у кнопок управления (вид «Центр»)", "Окно и запуск", "Window", "CenterControlsBackgroundCheckBox", "плавающий float подложка капсула кнопки controls background");
+        AddLazy("Цветной фон окна в цвет обложки (вид «Центр»)", "Окно и запуск", "Window", "CenterTintedBackgroundCheckBox", "центр center фон подложка цвет обложки tint background");
+        AddLazy("Подложка у кнопок управления (вид «Центр»)", "Окно и запуск", "Window", "CenterControlsBackgroundCheckBox", "центр center подложка капсула кнопки controls background");
         AddLazy("Подложка у кнопок управления (вид «Стекло»)", "Окно и запуск", "Window", "GlassControlsBackgroundCheckBox", "стекло glass подложка controls background");
         AddLazy("Выравнивание обложки в виде «Компакт»", "Окно и запуск", "Window", "CompactCoverAlignmentCombo", "компакт обложка выравнивание compact cover alignment");
     }

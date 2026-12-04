@@ -45,6 +45,16 @@ public static class CoverArtProviders
         }
     }
 
+    // Общий для автоопределения тегов запрос к MusicBrainz с тем же ограничителем частоты.
+    public static async Task<string> GetMusicBrainzJsonAsync(string url, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        await WaitForMusicBrainzSlotAsync(token);
+        using var response = await Http.SendAsync(request, token);
+        response.EnsureSuccessStatusCode();
+        return Encoding.UTF8.GetString(await ReadBytesWithLimitAsync(response.Content, MaxApiJsonBytes, token));
+    }
+
     public static readonly HashSet<string> TrustedImageHosts = new(StringComparer.OrdinalIgnoreCase)
     {
         "mzstatic.com", "apple.com", "deezer.com", "dzcdn.net", "coverartarchive.org", "archive.org", "yandex.net",

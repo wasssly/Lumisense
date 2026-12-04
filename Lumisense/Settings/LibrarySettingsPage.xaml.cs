@@ -29,9 +29,40 @@ public sealed partial class LibrarySettingsPage : System.Windows.Controls.UserCo
             ? FileNameNormalizer.DefaultTemplate
             : _settings.FileNameNormalizationTemplate;
         FileNameNormalizationResultText.Visibility = Visibility.Collapsed;
+        AutoMetadataEnabledToggle.IsChecked = _settings.AutoMetadataEnabled;
+        AutoMetadataFingerprintToggle.IsChecked = _settings.AutoMetadataFingerprint;
+        AcoustIdApiKeyTextBox.Text = _settings.AcoustIdApiKey;
+        UpdateAutoMetadataRows();
         InitializeTrackContextMenuActionCheckBoxes();
         ContextMenuOrderLink.Attach(TrackContextMenuActionsPanel, ContextMenuOrdering.Track, _settings, () => _isInitializing);
         _isInitializing = false;
+    }
+
+    private void UpdateAutoMetadataRows()
+    {
+        AutoMetadataFingerprintRow.Visibility = _settings.AutoMetadataEnabled ? Visibility.Visible : Visibility.Collapsed;
+        AcoustIdKeyRow.Visibility = _settings.AutoMetadataEnabled && _settings.AutoMetadataFingerprint ? Visibility.Visible : Visibility.Collapsed;
+        FpcalcStatusText.Text = LocalizationService.Translate(AutoMetadataService.FindFpcalc() is null
+            ? "fpcalc не найден: положите fpcalc.exe рядом с Lumisense или добавьте его в PATH."
+            : "fpcalc найден.");
+    }
+
+    private void AutoMetadata_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        _settings.AutoMetadataEnabled = AutoMetadataEnabledToggle.IsChecked == true;
+        _settings.AutoMetadataFingerprint = AutoMetadataFingerprintToggle.IsChecked == true;
+        UpdateAutoMetadataRows();
+        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+    }
+
+    private void AcoustIdApiKeyTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        _settings.AcoustIdApiKey = AcoustIdApiKeyTextBox.Text.Trim();
+        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 
     public void MoveContentTo(System.Windows.Controls.Panel host) => LazySettingsPage.MoveChildren(PageLibrary, host);

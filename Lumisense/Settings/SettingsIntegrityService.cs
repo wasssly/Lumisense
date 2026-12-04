@@ -293,6 +293,8 @@ internal static class SettingsIntegrityService
             "All", "LRCLIB", "NetEase", "QQ Music", "Kugou", "Paxsenix", "Better Lyrics", "Binimum", "LyricsPlus", "Deezer", "LRCMUX");
         settings.ClassicControlSlots = MainWindow.NormalizeClassicSlots(settings.ClassicControlSlots);
         settings.MainWindowLayout = Allowed(settings.MainWindowLayout, defaults.MainWindowLayout, "Classic", "Glass", "Vinyl", "Compact", "Poster", "Center");
+        settings.AcoustIdApiKey = (settings.AcoustIdApiKey ?? string.Empty).Trim();
+        if (settings.AcoustIdApiKey.Length > 64) settings.AcoustIdApiKey = settings.AcoustIdApiKey[..64];
         settings.CompactCoverAlignment = Allowed(settings.CompactCoverAlignment, defaults.CompactCoverAlignment, "Left", "Center");
         settings.RepeatMode = Allowed(settings.RepeatMode, defaults.RepeatMode, "Off", "All", "One");
         settings.MiniPlayerProgressStyle = Allowed(settings.MiniPlayerProgressStyle, defaults.MiniPlayerProgressStyle, "Default", "Material", "MaterialSlider");

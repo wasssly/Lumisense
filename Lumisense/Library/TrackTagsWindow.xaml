@@ -82,6 +82,14 @@
                                 <local:SvgPathIcon Icon="IconSearch" Size="13" />
                             </ui:Button.Icon>
                         </ui:Button>
+                        <ui:Button x:Name="AutoMetadataButton" Content="Автоопределение…" Appearance="Secondary"
+                                   HorizontalAlignment="Left" Margin="0,0,0,6" Visibility="Collapsed"
+                                   Click="AutoMetadataButton_Click"
+                                   ToolTip="Экспериментально: подобрать теги и обложку автоматически">
+                            <ui:Button.Icon>
+                                <local:SvgPathIcon Icon="IconSearch" Size="13" />
+                            </ui:Button.Icon>
+                        </ui:Button>
                         <ui:Button x:Name="RemoveCoverButton" Content="Удалить обложку" Appearance="Danger"
                                    HorizontalAlignment="Left"
                                    Click="RemoveCoverButton_Click" Visibility="Collapsed">

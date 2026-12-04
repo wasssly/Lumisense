@@ -35,6 +35,7 @@ public partial class TrackTagsWindow : FluentWindow
         if (_owner != null)
             AccessibilityPreferences.ApplyToWindow(this, _owner.Settings);
         FileNameHeader.Text = Path.GetFileName(filePath);
+        if (_owner?.Settings.AutoMetadataEnabled == true) AutoMetadataButton.Visibility = Visibility.Visible;
 
         try
         {
@@ -104,6 +105,47 @@ public partial class TrackTagsWindow : FluentWindow
         catch (Exception ex)
         {
             ShowError($"Не удалось применить найденную обложку: {ex.Message}");
+        }
+    }
+
+    // Экспериментально: подбор тегов и обложки. Выбранное только подставляется в поля — в файл пишет обычное «Сохранить».
+    private void AutoMetadataButton_Click(object sender, RoutedEventArgs e)
+    {
+        byte[]? currentCover = _coverArtChanged ? _pendingCoverBytes : null;
+        if (!_coverArtChanged)
+        {
+            try
+            {
+                var tagFile = new ATL.Track(_filePath);
+                if (tagFile.EmbeddedPictures.Count > 0) currentCover = tagFile.EmbeddedPictures[0].PictureData;
+            }
+            catch
+            {
+                // Файл занят или тег повреждён: сравнение обложек просто покажет пустое «Сейчас».
+            }
+        }
+
+        var window = new AutoMetadataWindow(_filePath, TitleBox.Text, ArtistBox.Text, AlbumBox.Text,
+            YearBox.Text, TrackNumberBox.Text, currentCover, _owner?.Settings, this);
+        if (window.ShowDialog() != true) return;
+
+        if (window.NewTitle is { } title) TitleBox.Text = title;
+        if (window.NewArtist is { } artist) ArtistBox.Text = artist;
+        if (window.NewAlbum is { } album) AlbumBox.Text = album;
+        if (window.NewYear is { } year) YearBox.Text = year;
+        if (window.NewTrackNumber is { } track) TrackNumberBox.Text = track;
+        if (window.NewCoverBytes is { } bytes)
+        {
+            try
+            {
+                ApplyCoverPreview(BitmapFromBytes(bytes));
+                _pendingCoverBytes = bytes;
+                _coverArtChanged = true;
+            }
+            catch (Exception ex)
+            {
+                ShowError($"Не удалось применить найденную обложку: {ex.Message}");
+            }
         }
     }
 

@@ -30,6 +30,55 @@
             </Border>
         </StackPanel>
 
+        <!-- Экспериментальный автоподбор тегов и обложки: выключен по умолчанию, пишет в файл только через окно тегов (AutoMetadataWindow). -->
+        <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="Экспериментальные функции" Style="{StaticResource SettingsGroupTitleStyle}" />
+            <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
+                <StackPanel>
+                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Автоподбор тегов и обложки" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                           Text="В окне «Изменить теги» появится кнопка «Автоопределение…». Она ищет трек в MusicBrainz и показывает, что изменится. В файл ничего не пишется, пока вы сами не нажмёте «Сохранить»." />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="AutoMetadataEnabledToggle"
+                                             AutomationProperties.Name="Автоподбор тегов и обложки"
+                                             Checked="AutoMetadata_Changed" Unchecked="AutoMetadata_Changed" />
+                        </Grid>
+                    </Border>
+                    <Border x:Name="AutoMetadataFingerprintRow" Style="{StaticResource SettingsRowStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Определять трек по звуку" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                           Text="Помогает, когда в файле нет тегов или они неверные: трек узнаётся по звучанию, как в Shazam. Нужна утилита fpcalc (Chromaprint) и бесплатный ключ приложения AcoustID." />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="AutoMetadataFingerprintToggle"
+                                             AutomationProperties.Name="Определять трек по звуку"
+                                             Checked="AutoMetadata_Changed" Unchecked="AutoMetadata_Changed" />
+                        </Grid>
+                    </Border>
+                    <Border x:Name="AcoustIdKeyRow" Style="{StaticResource SettingsRowStyle}">
+                        <StackPanel>
+                            <TextBlock Margin="0,0,0,8" Text="Ключ приложения AcoustID" Style="{StaticResource SettingsFieldLabelStyle}" />
+                            <ui:TextBox x:Name="AcoustIdApiKeyTextBox" PlaceholderText="Ключ с acoustid.org/new-application"
+                                        TextChanged="AcoustIdApiKeyTextBox_TextChanged" />
+                            <TextBlock x:Name="FpcalcStatusText" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
         <!-- Нормализация меняет только имена уже добавленных файлов после явного
              предпросмотра и подтверждения; см. FileNameNormalizer/MainWindow. -->
         <StackPanel Margin="0,0,0,24">
