@@ -581,6 +581,9 @@
         <Image x:Name="GlassBackdrop" Grid.RowSpan="2" Stretch="UniformToFill" Opacity="0.5" IsHitTestVisible="False"
                Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality" />
 
+        <!-- Фон вида «Центр» лежит вне ContentHost и под заголовком окна, чтобы в квадратном виде доходить до краёв окна, а не до краёв колонки. -->
+        <Border x:Name="DesignBackdrop" Grid.Row="0" Grid.RowSpan="2" IsHitTestVisible="False" Visibility="Collapsed" />
+
         <!-- Заголовок окна (Fluent TitleBar). ВАЖНО: ui:TitleBar перехватывает клики в своих границах на уровне Win32 (WM_NCHITTEST → HTCAPTION),
              поэтому кликабельная область "Lumisense" вынесена в отдельную колонку слева от него, а не наложена поверх. -->
         <Grid Grid.Row="0">
@@ -776,9 +779,6 @@
                  кликабельный TitleClickArea из отдельной колонки выше -->
             <ui:TitleBar x:Name="AppTitleBar" Grid.Column="1" Title="" ShowMaximize="True" />
         </Grid>
-
-        <!-- Фон вида «Центр» лежит вне ContentHost, чтобы в квадратном виде доходить до краёв окна, а не до краёв колонки. -->
-        <Border x:Name="DesignBackdrop" Grid.Row="1" IsHitTestVisible="False" Visibility="Collapsed" />
 
         <!-- Уходящий лист плейлиста в виде «Центр»: на время закрытия втягивается в панель «Дальше» под содержимым окна (MainWindow.DesignTransition.cs). -->
         <Grid x:Name="DesignTransitionHost" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False"
