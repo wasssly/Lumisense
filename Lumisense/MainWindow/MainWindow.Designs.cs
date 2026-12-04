@@ -60,19 +60,23 @@ public partial class MainWindow
     {
         if (_isPlaylistVisible) return 56;
 
-        // Обложка занимает то, что остаётся от высоты окна после названия, полосы, кнопок и нижней кнопки.
+        // Обложка занимает то, что остаётся от высоты окна после названия, полосы, кнопок, громкости и нижней кнопки.
         double height = ActualHeight > 0 ? ActualHeight : MinHeightWithPlaylist;
         double limit = Math.Min(big ? 400 : 320, DesignContentWidth() - 80);
-        return Math.Clamp(height - 400, 200, Math.Max(200, limit));
+        return Math.Clamp(height - DesignChromeHeight(big), 200, Math.Max(200, limit));
     }
 
+    // Высота всего, что стоит вокруг обложки, включая заголовок окна. Меньше настоящей нельзя: нижняя кнопка «Дальше»
+    // окажется в строке, которая ниже неё, и её верх обрежется.
+    private static double DesignChromeHeight(bool big) => big ? 452 : 432;
+
     // Высота, которую обложка не заняла из-за ограничения по ширине: делится между обложкой и полосой, а не копится под кнопкой.
-    private double DesignSpareHeight(double artSize)
+    private double DesignSpareHeight(double artSize, bool big)
     {
         if (_isPlaylistVisible) return 0;
 
         double height = ActualHeight > 0 ? ActualHeight : MinHeightWithPlaylist;
-        return Math.Clamp(height - 400 - artSize, 0, 140);
+        return Math.Clamp(height - DesignChromeHeight(big) - artSize, 0, 140);
     }
 
     private double DesignContentWidth() => Math.Min(ActualWidth > 0 ? ActualWidth : DefaultWindowWidth, ContentHost.MaxWidth);
@@ -103,7 +107,7 @@ public partial class MainWindow
         {
             AlbumArtPanel.Orientation = WpfOrientation.Vertical;
             AlbumArtPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
-            double spare = DesignSpareHeight(artSize);
+            double spare = DesignSpareHeight(artSize, big);
             AlbumArtPanel.Margin = new Thickness(0, 12 + spare * 0.4, 0, 0);
             // Справа от названия остаётся место под кнопку «в избранное», слева столько же, чтобы текст стоял по центру.
             textWidth = width - side * 2 - 96;
@@ -136,7 +140,7 @@ public partial class MainWindow
         TrackLikeButton.Margin = new Thickness(0, 0, side - 6, 0);
         _designUndo.Add(() => TrackLikeButton.Visibility = Visibility.Collapsed);
 
-        SetMargin(ProgressRow, side, open ? 10 : 16 + DesignSpareHeight(artSize) * 0.3, side, 0);
+        SetMargin(ProgressRow, side, open ? 10 : 16 + DesignSpareHeight(artSize, big) * 0.3, side, 0);
         ShowForDesign(DesignBackdrop);
         _designUndo.Add(() =>
         {
@@ -144,7 +148,7 @@ public partial class MainWindow
             DesignSheet.ClearValue(System.Windows.Controls.Border.BorderBrushProperty);
             DesignSheet.ClearValue(System.Windows.Controls.Border.BorderThicknessProperty);
         });
-        ApplyStudioControls(open, collapsed, big, width - side * 2, DesignSpareHeight(artSize));
+        ApplyStudioControls(open, collapsed, big, width - side * 2, DesignSpareHeight(artSize, big));
         ApplyStudioVolumeRow(open, side);
         ApplyStudioPlaylist(open, collapsed);
         UpdateDesignTint();
@@ -215,7 +219,7 @@ public partial class MainWindow
             return;
         }
 
-        SetMargin(VolumeRow, side - 4, 0, side - 6, 0);
+        SetMargin(VolumeRow, side - 4, 0, side - 6, 8);
         SetDesign(VolumeRow.ColumnDefinitions[1], System.Windows.Controls.ColumnDefinition.WidthProperty, GridLength.Auto);
         SetDesign(VolumeRow.ColumnDefinitions[3], System.Windows.Controls.ColumnDefinition.WidthProperty,
             new GridLength(1, GridUnitType.Star));

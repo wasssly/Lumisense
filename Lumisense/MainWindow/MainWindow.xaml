@@ -777,6 +777,9 @@
             <ui:TitleBar x:Name="AppTitleBar" Grid.Column="1" Title="" ShowMaximize="True" />
         </Grid>
 
+        <!-- Фон вида «Центр» лежит вне ContentHost, чтобы в квадратном виде доходить до краёв окна, а не до краёв колонки. -->
+        <Border x:Name="DesignBackdrop" Grid.Row="1" IsHitTestVisible="False" Visibility="Collapsed" />
+
         <!-- ContentHost: при полном экране интерфейс не растягивается на весь монитор, а центрируется и увеличивается — размеры считают
              ApplyFullscreenLayout()/UpdateContentMaxWidth() по StateChanged; в обычном окне ведёт себя как раньше. -->
         <Border Grid.Row="1" x:Name="ContentHost" HorizontalAlignment="Stretch" MaxWidth="440">
@@ -793,7 +796,6 @@
                 </Grid.RowDefinitions>
 
         <!-- Подложка листа плейлиста (MainWindow.Designs.cs): объявлена первой, чтобы лежать под содержимым. -->
-        <Border x:Name="DesignBackdrop" Grid.Row="0" Grid.RowSpan="7" IsHitTestVisible="False" Visibility="Collapsed" />
         <Border x:Name="DesignSheet" Grid.Row="5" Grid.RowSpan="2" Margin="0,8,0,0" CornerRadius="24,24,0,0" Visibility="Collapsed"
                 Background="{DynamicResource ControlFillColorDefaultBrush}" />
 
