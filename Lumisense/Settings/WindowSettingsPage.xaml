@@ -36,6 +36,7 @@
                                     <ComboBoxItem Content="Винил: круглая обложка, которая вращается при воспроизведении" Tag="MainWindowLayoutVinylRadio" />
                                     <ComboBoxItem Content="Компакт: обложка слева, название справа" Tag="MainWindowLayoutCompactRadio" />
                                     <ComboBoxItem Content="Постер: обложка-баннер во всю ширину, название поверх" Tag="MainWindowLayoutPosterRadio" />
+                                    <ComboBoxItem Content="Центр: обложка по центру, управление в капсуле" Tag="MainWindowLayoutCenterRadio" />
                                 </ComboBox>
                                 <StackPanel Visibility="Collapsed">
                                     <RadioButton x:Name="MainWindowLayoutModernRadio" Content="Новый: крупная обложка, управление снизу"
@@ -48,6 +49,8 @@
                                     GroupName="MainWindowLayout" Tag="Compact" Checked="MainWindowLayoutRadio_Checked" />
                                     <RadioButton x:Name="MainWindowLayoutPosterRadio" Content="Постер: обложка-баннер во всю ширину, название поверх"
                                     GroupName="MainWindowLayout" Tag="Poster" Checked="MainWindowLayoutRadio_Checked" />
+                                    <RadioButton x:Name="MainWindowLayoutCenterRadio" Content="Центр: обложка по центру, управление в капсуле"
+                                    GroupName="MainWindowLayout" Tag="Center" Checked="MainWindowLayoutRadio_Checked" />
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
@@ -264,6 +267,54 @@
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GlassControlsBackgroundCheckBox"
                                 AutomationProperties.Name="Подложка у кнопок управления (вид «Стекло»)"
                                 Checked="GlassControlsBackground_Changed" Unchecked="GlassControlsBackground_Changed" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=CenterTintedBackgroundCheckBox}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Цветной фон окна в цвет обложки (вид «Центр»)">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=CenterTintedBackgroundCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CenterTintedBackgroundCheckBox"
+                                AutomationProperties.Name="Цветной фон окна в цвет обложки (вид «Центр»)"
+                                Checked="CenterOptions_Changed" Unchecked="CenterOptions_Changed" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=CenterControlsBackgroundCheckBox}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Подложка у кнопок управления (вид «Центр»)">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=CenterControlsBackgroundCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CenterControlsBackgroundCheckBox"
+                                AutomationProperties.Name="Подложка у кнопок управления (вид «Центр»)"
+                                Checked="CenterOptions_Changed" Unchecked="CenterOptions_Changed" />
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=ControlButtonsBackgroundCheckBox}">

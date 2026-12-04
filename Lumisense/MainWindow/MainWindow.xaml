@@ -19,6 +19,7 @@
 
     <Window.Resources>
         <local:FileNameConverter x:Key="FileNameConverter" />
+        <local:TrackNamePartConverter x:Key="TrackNamePartConverter" />
         <local:BoolToOpacityConverter x:Key="BoolToOpacityConverter" />
         <local:ExpandChevronConverter x:Key="ExpandChevronConverter" />
         <local:IsFavoriteMultiConverter x:Key="IsFavoriteMultiConverter" />
@@ -138,8 +139,14 @@
                 </Grid>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding FilePath, Converter={StaticResource FileNameConverter}}"
+                    <TextBlock x:Name="TrackFileNameText" Text="{Binding FilePath, Converter={StaticResource FileNameConverter}}"
                                TextTrimming="CharacterEllipsis" />
+                    <StackPanel x:Name="TrackTwoLinePanel" Visibility="Collapsed">
+                        <TextBlock x:Name="TrackRowTitleText" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding FilePath, Converter={StaticResource TrackNamePartConverter}, ConverterParameter=Title}" />
+                        <TextBlock FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding FilePath, Converter={StaticResource TrackNamePartConverter}, ConverterParameter=Artist}" />
+                    </StackPanel>
                     <StackPanel x:Name="MissingFileStatusPanel" Orientation="Horizontal" Margin="0,1,0,0"
                                 Visibility="Collapsed">
                         <TextBlock Text="{Binding MissingStatus}" Foreground="#E5A04B" FontSize="10"
@@ -273,6 +280,41 @@
                     </MultiDataTrigger.Conditions>
                     <Setter TargetName="TrackPinIcon" Property="Foreground" Value="#141414" />
                 </MultiDataTrigger>
+                <!-- Плоские строки: название над исполнителем, без счётчика, сердечко только у избранных. Эти триггеры стоят
+                     последними, чтобы перекрывать цвета выделенной строки выше. -->
+                <DataTrigger Binding="{Binding Source={x:Static local:PlaylistRowAppearance.Instance}, Path=IsFlat}" Value="True">
+                    <Setter TargetName="TrackFileNameText" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="TrackTwoLinePanel" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="TrackPlayCountPanel" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="TrackFavoriteButton" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Source={x:Static local:PlaylistRowAppearance.Instance}, Path=IsFlat}" Value="True" />
+                        <Condition Value="True">
+                            <Condition.Binding>
+                                <MultiBinding Converter="{StaticResource IsFavoriteMultiConverter}">
+                                    <Binding Path="FilePath" />
+                                    <Binding Source="{x:Static local:FavoritesChangeNotifier.Instance}" Path="Epoch" />
+                                </MultiBinding>
+                            </Condition.Binding>
+                        </Condition>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="TrackFavoriteButton" Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Source={x:Static local:PlaylistRowAppearance.Instance}, Path=IsFlat}" Value="True" />
+                        <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ListViewItem}, Path=IsSelected}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="TrackIndexText" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="TrackPlayIcon" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="TrackPlayIcon" Property="Icon" Value="IconAudioWave" />
+                    <Setter TargetName="TrackPlayIcon" Property="Size" Value="14" />
+                    <Setter TargetName="TrackPlayIcon" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <Setter TargetName="TrackRowTitleText" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <Setter TargetName="TrackPinIcon" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                </MultiDataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
@@ -402,6 +444,34 @@
              MultiBinding, который пересчитывал Visibility каждого контейнера на каждый символ и мог надолго блокировать раскладку. -->
         <Style x:Key="SearchableTrackListViewItemStyle" TargetType="ListViewItem"
                BasedOn="{StaticResource {x:Type ListViewItem}}" />
+
+        <!-- Строки видов «Чистый», «Карточка» и «Обложка»: без полос и акцентной заливки, выделенная лишь чуть светлее. -->
+        <Style x:Key="FlatTrackListViewItemStyle" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Margin" Value="2,1" />
+            <Setter Property="MinHeight" Value="50" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border x:Name="ItemBorder" CornerRadius="8" ClipToBounds="True" Background="Transparent"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <!-- Полосы времени и громкости рисуются часто и занимают 4 DIP: локальный template фиксирует их на физических пикселях,
              убирая размытые края и "дрожание" линии на дробном DPI; крупные вертикальные слайдеры в настройках не затронуты. -->
@@ -722,6 +792,11 @@
 
                 </Grid.RowDefinitions>
 
+        <!-- Подложка листа плейлиста (MainWindow.Designs.cs): объявлена первой, чтобы лежать под содержимым. -->
+        <Border x:Name="DesignBackdrop" Grid.Row="0" Grid.RowSpan="7" IsHitTestVisible="False" Visibility="Collapsed" />
+        <Border x:Name="DesignSheet" Grid.Row="5" Grid.RowSpan="2" Margin="0,8,0,0" CornerRadius="24,24,0,0" Visibility="Collapsed"
+                Background="{DynamicResource ControlFillColorDefaultBrush}" />
+
         <!-- Блок с обложкой и названием трека -->
         <StackPanel x:Name="AlbumArtPanel" Grid.Row="1" HorizontalAlignment="Center" Margin="0,8,0,8">
             <!-- ClipToBounds="False": при анимации смены обложки (AnimateAlbumArtTransition) старая и новая временно выходят за 150x150. -->
@@ -862,7 +937,15 @@
             </Border>
         </StackPanel>
 
-        <Grid Grid.Row="2" Margin="24,4,24,0">
+        <ui:Button x:Name="TrackLikeButton" Grid.Row="1" Appearance="Transparent" BorderThickness="0" Width="40" Height="40"
+                   Padding="0" HorizontalAlignment="Right" Visibility="Collapsed" Click="TrackLikeButton_Click"
+                   ToolTip="Добавить/убрать из избранного" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}">
+            <ui:Button.Icon>
+                <local:SvgPathIcon x:Name="TrackLikeIcon" Icon="IconHeart" Size="20" />
+            </ui:Button.Icon>
+        </ui:Button>
+
+        <Grid x:Name="ProgressRow" Grid.Row="2" Margin="24,4,24,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -979,7 +1062,11 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+
+            <StackPanel x:Name="VolumeToolsPanel" Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right"
+                        VerticalAlignment="Center" />
 
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:Button x:Name="PlaybackControlButton" Appearance="Transparent"
@@ -1002,7 +1089,7 @@
                 </ui:Button>
             </StackPanel>
 
-            <Grid Grid.Column="1">
+            <Grid x:Name="VolumeSliderHost" Grid.Column="1">
                 <Slider x:Name="VolumeSlider" Style="{StaticResource MainWindowPlaybackSliderStyle}"
                         IsHitTestVisible="False" Minimum="0" Maximum="1" Value="0.3"
                         ValueChanged="VolumeSlider_ValueChanged" VerticalAlignment="Center" />
@@ -1321,6 +1408,14 @@
                 </ui:Button.Icon>
             </ui:Button>
 
+            <ui:Button Grid.Column="2" x:Name="DesignSearchButton" Appearance="Transparent" BorderThickness="0"
+                       Width="32" Height="32" Padding="0" Margin="4,0,0,0" Visibility="Collapsed"
+                       Click="DesignSearchButton_Click" ToolTip="Поиск по плейлисту" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}">
+                <ui:Button.Icon>
+                    <local:SvgPathIcon Icon="IconSearch" Size="15" />
+                </ui:Button.Icon>
+            </ui:Button>
+
             <ui:Button Grid.Column="5" x:Name="StatisticsButton" Appearance="Secondary"
                        Width="32" Height="32" Padding="0" Margin="4,0,0,0"
                        Click="StatisticsButton_Click" ToolTip="Статистика" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}">
@@ -1347,6 +1442,40 @@
                 </ui:Button.Icon>
             </ui:Button>
         </Grid>
+
+        <!-- Вид «Обложка»: ручка, сворачивающая открытый плейлист, и кнопка со следующим треком, открывающая его. -->
+        <Button x:Name="DesignSheetHandle" Grid.Row="5" Width="72" Height="20" Margin="0,14,0,0" Cursor="Hand"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed" Click="DesignSheetHandle_Click"
+                ToolTip="Скрыть плейлист" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent">
+                        <Border Width="40" Height="4" CornerRadius="2" Background="{DynamicResource ControlStrongFillColorDefaultBrush}" />
+                    </Border>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+
+        <ui:Button x:Name="NextUpButton" Grid.Row="6" Height="56" Margin="12,0,12,12" Padding="20,0" CornerRadius="16"
+                   Appearance="Secondary" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                   HorizontalContentAlignment="Stretch" Visibility="Collapsed" Click="NextUpButton_Click"
+                   ToolTip="Показать плейлист" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Дальше" FontSize="12" Opacity="0.65" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="NextUpText" Grid.Column="1" Text="—" FontSize="13" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <local:SvgPathIcon Grid.Column="2" Icon="IconChevronDown" Size="14" Margin="10,0,0,0" RenderTransformOrigin="0.5,0.5">
+                    <local:SvgPathIcon.RenderTransform>
+                        <RotateTransform Angle="180" />
+                    </local:SvgPathIcon.RenderTransform>
+                </local:SvgPathIcon>
+            </Grid>
+        </ui:Button>
 
         <!-- Меню «Ещё»: вид выбирается в настройках (MoreMenuStyle). «Классическое» — обычное всплывающее окно; «Пружинное» —
              Dynamic menu: поверхность вырастает из кнопки на пружинах, пункты выезжают по очереди, шапка с крестиком закрывает меню.

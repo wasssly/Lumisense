@@ -46,9 +46,12 @@ public partial class MainWindow
     // Крупный стиль общий для полноэкранного режима (весь монитор) и квадратного вида (увеличенное окно), см. SetPlayerViewMode.
     private void ApplyContentScale(bool big)
     {
+        bool wasStudio = _designUndo.Count > 0;
+        ResetStudioDesign();
         bool modern = IsModernLayout;
         string layout = LayoutName;
-        double artSize = !modern ? (big ? 260.0 : 150.0)
+        double artSize = IsStudioDesign ? DesignArtSize(big)
+            : !modern ? (big ? 260.0 : 150.0)
             : layout == "Compact" ? (big ? 190.0 : 132.0)
             : layout == "Glass" ? (big ? 300.0 : 196.0)
             : (big ? 300.0 : 184.0);
@@ -71,6 +74,7 @@ public partial class MainWindow
             "Compact" => 18,
             "Modern" => 24,
             "Poster" => 0,
+            "Center" => _isPlaylistVisible ? 10 : 28,
             _ => 16,
         };
         AlbumArtContainer.Width = artWidth;
@@ -120,6 +124,19 @@ public partial class MainWindow
             button.Padding = new Thickness(0);
         ApplyControlsLayout(modern, sideButton * controlsScale);
         ApplyLayoutVariant(artSize);
+        _appliedLayout = layout;
+        ApplyDesignRowStyle();
+        if (IsStudioDesign)
+        {
+            ApplyStudioDesign(big, artSize);
+        }
+        else if (wasStudio)
+        {
+            // Прежний вид отмечал включённые «Перемешать» и «Повтор» иначе: возвращаем акцентную заливку.
+            SetShuffleEnabled(_shuffleSession.IsEnabled, resetSessionHistory: false);
+            SetRepeatMode(_repeatMode);
+            UpdatePlaylistSurface();
+        }
     }
 
     // Ряд кнопок управления: «Назад / Пуск / Вперёд» в центре и до двух кнопок по сторонам (слоты в настройках).
@@ -130,7 +147,7 @@ public partial class MainWindow
 
         // Слоты слева направо: дальний левый, ближний левый | Назад, Пуск, Вперёд | ближний правый, дальний правый.
         List<string> slots = NormalizeModernSlots(_settings.ModernControlSlots);
-        bool sides = _settings.ModernShowSideButtons;
+        bool sides = _settings.ModernShowSideButtons && !IsStudioDesign;
         var chosen = new List<Wpf.Ui.Controls.Button?>();
         for (int i = 0; i < ModernSlotCount; i++) chosen.Add(sides ? ModernSlotButton(slots[i]) : null);
 
@@ -201,7 +218,8 @@ public partial class MainWindow
     // Круг даёт радиус в полстороны; размер зависит от масштаба, поэтому радиус пересчитывается вместе с ним.
     private void ApplyPlayButtonShape()
     {
-        if (!_settings.PlayButtonRound)
+        // У видов «Центр» кнопка «Пуск» всегда круг.
+        if (!_settings.PlayButtonRound && !IsStudioDesign)
         {
             PlayPauseButton.ClearValue(Wpf.Ui.Controls.Button.CornerRadiusProperty);
             return;
@@ -242,7 +260,9 @@ public partial class MainWindow
 
     // Фон у каждой кнопки ряда управления можно убрать в настройках; включённые Шаффл и Повтор остаются акцентными.
     private ControlAppearance RestingButtonAppearance =>
-        _settings.ControlButtonsBackground ? ControlAppearance.Secondary : ControlAppearance.Transparent;
+        ControlButtonsHaveBackground ? ControlAppearance.Secondary : ControlAppearance.Transparent;
+
+    private bool ControlButtonsHaveBackground => _settings.ControlButtonsBackground && !IsStudioDesign;
 
     // Значок на акцентном фоне контрастный, на обычном берёт цвет кнопки.
     private SvgPathIcon MakePlayPauseIcon(string resourceKey) =>
@@ -255,7 +275,7 @@ public partial class MainWindow
         {
             if (child is not Wpf.Ui.Controls.Button button) continue;
 
-            SetButtonOutline(button, _settings.ControlButtonsBackground);
+            SetButtonOutline(button, ControlButtonsHaveBackground);
             if (!ReferenceEquals(button, PlayPauseButton)) button.Appearance = resting;
         }
 
@@ -271,6 +291,8 @@ public partial class MainWindow
             PlayPauseButton.Appearance = resting;
             PlayPauseButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
         }
+
+        ApplyStudioToggleLook();
     }
 
     // Не полагаемся на ControlAppearance.Primary WPF-UI: баг библиотеки (lepoco/wpfui #965/#981) — не подхватывает смену акцента
@@ -530,6 +552,7 @@ public partial class MainWindow
         _miniPlayerWindow?.UpdateSecondaryButton();
         _miniPlayerWindow?.RefreshAccentButtons();
         _islandWindow?.RefreshAccent();
+        ApplyStudioToggleLook();
     }
 
     // Подложка главного окна (AppSettings.WindowBackdropType): на старте и из окна настроек при смене настройки

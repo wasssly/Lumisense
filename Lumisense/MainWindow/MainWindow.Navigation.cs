@@ -278,11 +278,14 @@ public partial class MainWindow
         SetAccentButtonActive(ShuffleButton, enabled);
         IconResources.SetOnAccent(ShuffleIcon, enabled);
         ShuffleStateChanged?.Invoke(enabled);
+        ApplyStudioToggleLook();
 
         // Смена пользователем режима шаффла начинает новый заезд. Исключение — старт
         // приложения: там восстановим ранее сохранённую историю после загрузки плейлиста.
         if (resetSessionHistory)
             ResetShuffleState();
+
+        QueueDesignRefresh();
     }
 
     // Вызывается из настроек при смене режима шаффла (AppSettings.ShuffleMode): колода старого/нового алгоритма после смены режима
@@ -345,6 +348,7 @@ public partial class MainWindow
                 break;
         }
 
+        ApplyStudioToggleLook();
         RepeatModeChanged?.Invoke(_repeatMode.ToString());
     }
 }

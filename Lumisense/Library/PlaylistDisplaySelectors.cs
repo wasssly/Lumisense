@@ -31,7 +31,8 @@ public sealed class PlaylistDisplayItemContainerStyleSelector : StyleSelector
         return item switch
         {
             PlaylistFolder => (Style)element.FindResource("PlaylistFolderHeaderContainerStyle"),
-            PlaylistTrackRow => (Style)element.FindResource("SearchableTrackListViewItemStyle"),
+            PlaylistTrackRow => (Style)element.FindResource(
+                PlaylistRowAppearance.Instance.IsFlat ? "FlatTrackListViewItemStyle" : "SearchableTrackListViewItemStyle"),
             _ => base.SelectStyle(item, container)
         };
     }

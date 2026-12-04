@@ -96,7 +96,8 @@ public partial class MainWindow
             ApplyContentScale(square || _isFullscreenLayout);
             // Высота, запомненная при сворачивании плейлиста, относится к прежнему виду: иначе квадрат (860) перейдёт в прямоугольный.
             _heightBeforeHidingPlaylist = 0;
-            SetPlaylistVisibility(true);
+            // «Обложка» помнит, открыт ли плейлист: на старте берём сохранённое состояние, дальше текущее.
+            SetPlaylistVisibility(!IsStudioDesign || (IsLoaded ? _isPlaylistVisible : _settings.IsPlaylistVisible));
 
             if (square)
             {

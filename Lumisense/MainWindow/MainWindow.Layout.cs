@@ -2,12 +2,12 @@ using System.Windows;
 
 namespace Lumisense;
 
-// Вид главного окна (AppSettings.MainWindowLayout): Modern, Glass, Vinyl, Compact, Poster (классический убран).
-// Это один набор элементов с разными размерами и порядком кнопок, поэтому остальной код окна о виде не знает.
+// Вид главного окна (AppSettings.MainWindowLayout): Modern, Glass, Vinyl, Compact, Poster, Center.
+// Это один набор элементов с разными размерами и расстановкой (последние три вида — в MainWindow.Designs.cs).
 public partial class MainWindow
 {
     // Новые виды (все, кроме классического): размеры, ряд кнопок и высота окна общие, отличия — в MainWindow.Layouts.cs.
-    private bool IsModernLayout => _settings.MainWindowLayout is "Modern" or "Glass" or "Vinyl" or "Compact" or "Poster";
+    private bool IsModernLayout => _settings.MainWindowLayout is "Modern" or "Glass" or "Vinyl" or "Compact" or "Poster" or "Center";
 
     private string LayoutName => _settings.MainWindowLayout;
 
@@ -78,12 +78,17 @@ public partial class MainWindow
     // Вызывается из окна настроек при смене вида: пересчитывает размеры и подгоняет высоту окна под новую обложку.
     public void ApplyMainWindowLayoutLive()
     {
+        string? previous = _appliedLayout;
         ApplyControlButtonsStyle();
         ApplyContentScale(_isFullscreenLayout || _viewMode == PlayerViewMode.Square);
         UpdateContentMaxWidth();
         if (_isMiniMode) return;
 
-        if (_isPlaylistVisible)
+        // При входе в «Обложку» показываем крупную обложку, при выходе из неё возвращаем открытый плейлист.
+        if (previous != LayoutName && (previous == "Center" || IsStudioDesign))
+            SetPlaylistVisibility(!IsStudioDesign);
+
+        if (_isPlaylistVisible || IsStudioDesign)
         {
             // Окну нужен запас под обложку нового размера; прежнюю (возможно, большую) высоту не уменьшаем.
             double minHeight = MinHeightWithPlaylist;

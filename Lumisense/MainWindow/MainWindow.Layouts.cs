@@ -31,6 +31,7 @@ public partial class MainWindow
     {
         _mainArtwork = artwork;
         if (LayoutName == "Glass") UpdateGlassBackdrop();
+        UpdateDesignTint();
     }
 
     private void UpdateGlassBackdrop()

@@ -39,6 +39,16 @@ public partial class MainWindow
     {
         _isPlaylistVisible = visible;
 
+        // «Обложка» не меняет высоту окна: плейлист и крупная обложка делят одно и то же место.
+        if (IsStudioDesign)
+        {
+            BodyGrid.RowDefinitions[6].Height = new GridLength(1, GridUnitType.Star);
+            MinHeight = Math.Max(MinHeight, MinHeightWithPlaylist);
+            if (Height < MinHeight) Height = MinHeight;
+            ApplyContentScale(_isFullscreenLayout || _viewMode == PlayerViewMode.Square);
+            return;
+        }
+
         if (_isPlaylistVisible)
         {
             PlaylistBorder.Visibility = Visibility.Visible;
@@ -96,7 +106,8 @@ public partial class MainWindow
 
         PlaylistBorder.Visibility = panelVisible ? Visibility.Visible : Visibility.Collapsed;
         LyricsPanel.Visibility = showLyrics ? Visibility.Visible : Visibility.Collapsed;
-        PlaylistSearchBox.Visibility = showPlaylist || showFavorites ? Visibility.Visible : Visibility.Collapsed;
+        PlaylistSearchBox.Visibility = (showPlaylist || showFavorites) && (!IsStudioDesign || _isDesignSearchOpen)
+            ? Visibility.Visible : Visibility.Collapsed;
         PlaylistFoldersControl.Visibility = showPlaylist ? Visibility.Visible : Visibility.Collapsed;
         FavoritesTrackListView.Visibility = showFavorites ? Visibility.Visible : Visibility.Collapsed;
         PlaylistScrollTrack.Visibility = showLyrics ? Visibility.Collapsed : Visibility.Visible;
@@ -104,6 +115,7 @@ public partial class MainWindow
         PlaylistHeaderText.Text = LocalizationService.Translate(showLyrics
             ? "Текст песни"
             : _isFavoritesView ? "Избранное" : "Плейлист");
+        UpdateDesignHeaderText();
 
         FavoritesButton.Visibility = showLyrics ? Visibility.Collapsed : Visibility.Visible;
         AddButton.Visibility = showPlaylist ? Visibility.Visible : Visibility.Collapsed;
@@ -220,6 +232,7 @@ public partial class MainWindow
         _playlistDisplayItems = items;
         RefreshUnavailableFilesBanner();
         QueuePlaylistSearch();
+        QueueDesignRefresh();
     }
 
     // Поиск применяется только после короткой паузы во вводе. Очистка поля, напротив,
@@ -484,6 +497,7 @@ public partial class MainWindow
     {
         InvalidateTrackCaches();
         _shuffleSession.ResetDeck();
+        QueueDesignRefresh();
     }
 
     private void ToggleFolderExpand_Click(object sender, RoutedEventArgs e)

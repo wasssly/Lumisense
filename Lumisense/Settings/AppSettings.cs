@@ -430,7 +430,7 @@ public class AppSettings
     // (открываем квадратный вид, см. SettingsManager.HasSavedSettingsFile).
     public string? PlayerViewMode { get; set; }
 
-    // Вид главного окна: "Modern", "Glass", "Vinyl", "Compact" или "Poster" (старое "Classic" переходит в "Modern").
+    // Вид главного окна: "Modern", "Glass", "Vinyl", "Compact", "Poster" или "Center" (старое "Classic" переходит в "Modern").
     public string MainWindowLayout { get; set; } = "Modern";
 
     // Вид «Компакт»: обложка с текстом слева ("Left") или по центру ("Center").
@@ -438,6 +438,11 @@ public class AppSettings
 
     // Вид «Стекло»: показывать ли подложку-капсулу под кнопками управления.
     public bool GlassControlsBackground { get; set; } = true;
+
+    // Вид «Центр»: фон окна и лист плейлиста в цвете обложки; капсула под кнопками управления.
+    public bool CenterTintedBackground { get; set; } = true;
+
+    public bool CenterControlsBackground { get; set; } = true;
 
     // Фон у каждой кнопки ряда управления главного окна (плашка под значком), во всех видах.
     public bool ControlButtonsBackground { get; set; } = true;

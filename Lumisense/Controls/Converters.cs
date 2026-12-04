@@ -14,6 +14,21 @@ public class FileNameConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
+// Название или исполнитель (ConverterParameter) из имени файла для двухстрочных строк плейлиста.
+public class TrackNamePartConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not string path) return string.Empty;
+
+        var (artist, title) = FileNameNormalizer.ResolveArtistAndTitle(path, null, null, "—");
+        return parameter is "Artist" ? artist : title;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
 // Приглушает визуально выключенные группы плейлиста (IsEnabled = false)
 public class BoolToOpacityConverter : IValueConverter
 {

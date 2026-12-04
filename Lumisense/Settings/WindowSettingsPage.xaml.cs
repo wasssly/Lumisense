@@ -34,8 +34,11 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         MainWindowLayoutVinylRadio.IsChecked = _settings.MainWindowLayout == "Vinyl";
         MainWindowLayoutCompactRadio.IsChecked = _settings.MainWindowLayout == "Compact";
         MainWindowLayoutPosterRadio.IsChecked = _settings.MainWindowLayout == "Poster";
+        MainWindowLayoutCenterRadio.IsChecked = _settings.MainWindowLayout == "Center";
         ModernShowSideButtonsCheckBox.IsChecked = _settings.ModernShowSideButtons;
         GlassControlsBackgroundCheckBox.IsChecked = _settings.GlassControlsBackground;
+        CenterTintedBackgroundCheckBox.IsChecked = _settings.CenterTintedBackground;
+        CenterControlsBackgroundCheckBox.IsChecked = _settings.CenterControlsBackground;
         ControlButtonsBackgroundCheckBox.IsChecked = _settings.ControlButtonsBackground;
         PlayButtonAccentRadio.IsChecked = _settings.PlayButtonAccentBackground;
         PlayButtonPlainRadio.IsChecked = !_settings.PlayButtonAccentBackground;
@@ -99,6 +102,16 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         if (_isInitializing) return;
 
         _settings.GlassControlsBackground = GlassControlsBackgroundCheckBox.IsChecked == true;
+        _owner.ApplyMainWindowLayoutLive();
+        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+    }
+
+    private void CenterOptions_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        _settings.CenterTintedBackground = CenterTintedBackgroundCheckBox.IsChecked == true;
+        _settings.CenterControlsBackground = CenterControlsBackgroundCheckBox.IsChecked == true;
         _owner.ApplyMainWindowLayoutLive();
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }

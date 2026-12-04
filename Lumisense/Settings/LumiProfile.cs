@@ -287,9 +287,11 @@ public static class LumiProfileIO
         target.NeverAutoPlayLastTrackOnStartup = source.NeverAutoPlayLastTrackOnStartup;
         target.IsPlaylistVisible = source.IsPlaylistVisible;
         target.PlayerViewMode = source.PlayerViewMode;
-        if (source.MainWindowLayout is "Modern" or "Glass" or "Vinyl" or "Compact" or "Poster") target.MainWindowLayout = source.MainWindowLayout;
+        if (source.MainWindowLayout is "Modern" or "Glass" or "Vinyl" or "Compact" or "Poster" or "Center") target.MainWindowLayout = source.MainWindowLayout;
         if (source.CompactCoverAlignment is "Left" or "Center") target.CompactCoverAlignment = source.CompactCoverAlignment;
         target.GlassControlsBackground = source.GlassControlsBackground;
+        target.CenterTintedBackground = source.CenterTintedBackground;
+        target.CenterControlsBackground = source.CenterControlsBackground;
         target.ControlButtonsBackground = source.ControlButtonsBackground;
         target.PlayButtonAccentBackground = source.PlayButtonAccentBackground;
         target.PlayButtonRound = source.PlayButtonRound;

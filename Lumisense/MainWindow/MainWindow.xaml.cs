@@ -466,6 +466,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             if (_settings.SaveQueueBetweenRestarts)
                 _settings.SavedQueue = _playbackQueue.Items.ToList();
             RefreshQueueUi();
+            QueueDesignRefresh();
         };
 
         _progressTimer.Tick += ProgressTimer_Tick;
@@ -572,6 +573,10 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             // Обложка-баннер вида «Постер» занимает всю ширину контента: при её изменении баннер пересчитывается.
             if (LayoutName == "Poster") ApplyContentScale(true);
         }
+
+        // Расстановка новых видов считается от ширины окна, а размер обложки — ещё и от высоты.
+        if (IsStudioDesign && (e.WidthChanged || e.HeightChanged))
+            ApplyContentScale(_isFullscreenLayout || _viewMode == PlayerViewMode.Square);
 
         if (QueuePopup?.IsOpen == true) UpdateQueuePopupWidth();
     }
