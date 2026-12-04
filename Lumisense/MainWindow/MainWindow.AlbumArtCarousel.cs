@@ -17,6 +17,7 @@ public partial class MainWindow
     // В новом виде главного окна обложка крупнее, и боковые карточки карусели растут вместе с ней; в классическом — прежние 150/112.
     private double CarouselSpacing => IsModernLayout ? AlbumArtBorder.Width * 112 / 150 : 112;
     private double CarouselCoverSize => IsModernLayout ? AlbumArtBorder.Width : 150;
+    private double CarouselCornerRadius => IsModernLayout ? _artCornerRadius : 16;
     private double CarouselCoverHeight => IsModernLayout ? AlbumArtBorder.Height : 150; // в виде «Постер» обложка не квадратная
     private const int NeighborArtReach = 2;
     private const int NeighborArtDecodeWidth = 256;
@@ -29,8 +30,12 @@ public partial class MainWindow
 
     private bool _carouselAnimating;
 
+    // Скругление главной обложки: карточки ленты должны совпадать с ним, иначе в конце анимации углы «перескакивают».
+    private double _artCornerRadius = 16;
+
     // Карусель включена: по бокам главной обложки всегда видны соседние (приглушённые), а смена трека двигает ленту.
-    private bool IsCarouselTransition => _settings.AlbumArtTransitionEnabled && _settings.AlbumArtTransitionStyle == "Carousel";
+    private bool IsCarouselTransition =>
+        _settings.AlbumArtTransitionEnabled && _settings.AlbumArtTransitionStyle == "Carousel";
 
     // Соседи по порядку плейлиста, а в шаффле — по истории, в которую PrefetchNeighborArt заранее дописывает соседей.
     private string? GetNeighborTrackPath(string? path, int offset)
@@ -250,7 +255,7 @@ public partial class MainWindow
             RenderTransformOrigin = new Point(0.5, 0.5),
             IsHitTestVisible = false,
             // Скругление задаётся один раз на всю карточку: раздельные скругления картинки и затемнения давали светлую кайму по контуру.
-            Clip = new RectangleGeometry(new Rect(0, 0, CarouselCoverSize, CarouselCoverHeight), 16, 16),
+            Clip = new RectangleGeometry(new Rect(0, 0, CarouselCoverSize, CarouselCoverHeight), CarouselCornerRadius, CarouselCornerRadius),
             // Карточка растрируется один раз и едет как текстура: края не пересчитываются заново при остановке анимации.
             CacheMode = new BitmapCache(2),
         };

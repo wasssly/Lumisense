@@ -77,6 +77,7 @@ public partial class MainWindow
             "Center" => _isPlaylistVisible ? 10 : 28,
             _ => 16,
         };
+        _artCornerRadius = artRadius;
         AlbumArtContainer.Width = artWidth;
         AlbumArtContainer.Height = artHeight;
         AlbumArtBorder.Width = artWidth;
