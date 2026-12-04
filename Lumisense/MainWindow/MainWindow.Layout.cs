@@ -7,35 +7,35 @@ namespace Lumisense;
 public partial class MainWindow
 {
     // Новые виды (все, кроме классического): размеры, ряд кнопок и высота окна общие, отличия — в MainWindow.Layouts.cs.
-    private bool IsModernLayout => _settings.MainWindowLayout is "Modern" or "Glass" or "Vinyl" or "Compact" or "Poster" or "Center";
+    private bool IsClassicLayout => _settings.MainWindowLayout is "Classic" or "Glass" or "Vinyl" or "Compact" or "Poster" or "Center";
 
     private string LayoutName => _settings.MainWindowLayout;
 
     // Кнопки, которые можно ставить по бокам от «Назад / Пуск / Вперёд». Первые четыре живут в этом ряду всегда, остальные
     // переезжают из своих мест (шапка плейлиста, строка громкости, заголовок трека) и возвращаются, когда их убирают из слотов.
-    internal static readonly IReadOnlyList<string> ModernSlotActions =
+    internal static readonly IReadOnlyList<string> ClassicSlotActions =
         ["Shuffle", "Repeat", "Stop", "Mini", "Favorite", "Mute", "Speed", "Settings", "More", "Statistics", "Playlist", "Queue", "Lyrics"];
 
     private static readonly string[] TransportSlotActions = ["Shuffle", "Repeat", "Stop", "Mini"];
 
-    internal const int ModernSlotCount = 4;
+    internal const int ClassicSlotCount = 4;
 
     // Приводит список слотов к четырём допустимым значениям без повторов: повторная кнопка не может стоять в двух местах.
-    internal static List<string> NormalizeModernSlots(IEnumerable<string>? slots)
+    internal static List<string> NormalizeClassicSlots(IEnumerable<string>? slots)
     {
-        var result = new List<string>(ModernSlotCount);
+        var result = new List<string>(ClassicSlotCount);
         var used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (string? slot in (slots ?? []).Take(ModernSlotCount))
+        foreach (string? slot in (slots ?? []).Take(ClassicSlotCount))
         {
-            string value = slot is not null && ModernSlotActions.Contains(slot) && used.Add(slot) ? slot : string.Empty;
+            string value = slot is not null && ClassicSlotActions.Contains(slot) && used.Add(slot) ? slot : string.Empty;
             result.Add(value);
         }
 
-        while (result.Count < ModernSlotCount) result.Add(string.Empty);
+        while (result.Count < ClassicSlotCount) result.Add(string.Empty);
         return result;
     }
 
-    private Wpf.Ui.Controls.Button? ModernSlotButton(string action) => action switch
+    private Wpf.Ui.Controls.Button? ClassicSlotButton(string action) => action switch
     {
         "Shuffle" => ShuffleButton,
         "Repeat" => RepeatButton,
@@ -64,9 +64,9 @@ public partial class MainWindow
     {
         if (_slotButtonHomes.Count > 0) return;
 
-        foreach (string action in ModernSlotActions)
+        foreach (string action in ClassicSlotActions)
         {
-            if (TransportSlotActions.Contains(action) || ModernSlotButton(action) is not { } button) continue;
+            if (TransportSlotActions.Contains(action) || ClassicSlotButton(action) is not { } button) continue;
             if (button.Parent is not System.Windows.Controls.Panel parent) continue;
 
             _slotButtonHomes[action] = new SlotButtonHome(

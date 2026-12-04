@@ -15,10 +15,10 @@ namespace Lumisense;
 public partial class MainWindow
 {
     // В новом виде главного окна обложка крупнее, и боковые карточки карусели растут вместе с ней; в классическом — прежние 150/112.
-    private double CarouselSpacing => IsModernLayout ? AlbumArtBorder.Width * 112 / 150 : 112;
-    private double CarouselCoverSize => IsModernLayout ? AlbumArtBorder.Width : 150;
-    private double CarouselCornerRadius => IsModernLayout ? _artCornerRadius : 16;
-    private double CarouselCoverHeight => IsModernLayout ? AlbumArtBorder.Height : 150; // в виде «Постер» обложка не квадратная
+    private double CarouselSpacing => IsClassicLayout ? AlbumArtBorder.Width * 112 / 150 : 112;
+    private double CarouselCoverSize => IsClassicLayout ? AlbumArtBorder.Width : 150;
+    private double CarouselCornerRadius => IsClassicLayout ? _artCornerRadius : 16;
+    private double CarouselCoverHeight => IsClassicLayout ? AlbumArtBorder.Height : 150; // в виде «Постер» обложка не квадратная
     private const int NeighborArtReach = 2;
     private const int NeighborArtDecodeWidth = 256;
     private const int NeighborArtCacheLimit = 16;

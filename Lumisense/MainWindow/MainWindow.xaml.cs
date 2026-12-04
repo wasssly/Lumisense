@@ -1360,11 +1360,11 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private double _heightBeforeHidingPlaylist;
 
     // 680 — как задан MinHeight окна в XAML; новому виду (крупнее обложка) нужен запас, иначе плейлист сжимается.
-    private double MinHeightWithPlaylist => IsModernLayout ? 720 : 680;
+    private double MinHeightWithPlaylist => IsClassicLayout ? 720 : 680;
 
     // Квадратный вид использует крупный стиль (ApplyContentScale): без запаса сверх MinHeightWithPlaylist всё, что не влезло
     // в 680px, отнимало бы место у плейлиста вплоть до его исчезновения; запас оставляет видимыми несколько треков.
-    private double SquareMinHeightWithPlaylist => IsModernLayout ? 900 : 860;
+    private double SquareMinHeightWithPlaylist => IsClassicLayout ? 900 : 860;
 
     public bool IsTrackContextMenuActionDisabled(string actionId) =>
         TrackContextMenuActions.Instance.IsDisabled(actionId);

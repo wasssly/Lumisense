@@ -287,7 +287,9 @@ public static class LumiProfileIO
         target.NeverAutoPlayLastTrackOnStartup = source.NeverAutoPlayLastTrackOnStartup;
         target.IsPlaylistVisible = source.IsPlaylistVisible;
         target.PlayerViewMode = source.PlayerViewMode;
-        if (source.MainWindowLayout is "Modern" or "Glass" or "Vinyl" or "Compact" or "Poster" or "Center") target.MainWindowLayout = source.MainWindowLayout;
+        // Профили, сохранённые до переименования, называют этот вид "Modern".
+        string layout = source.MainWindowLayout == "Modern" ? "Classic" : source.MainWindowLayout;
+        if (layout is "Classic" or "Glass" or "Vinyl" or "Compact" or "Poster" or "Center") target.MainWindowLayout = layout;
         if (source.CompactCoverAlignment is "Left" or "Center") target.CompactCoverAlignment = source.CompactCoverAlignment;
         target.GlassControlsBackground = source.GlassControlsBackground;
         target.CenterTintedBackground = source.CenterTintedBackground;
@@ -297,7 +299,7 @@ public static class LumiProfileIO
         target.PlayButtonRound = source.PlayButtonRound;
         target.MoreMenuSpring = source.MoreMenuSpring;
         target.ModernShowSideButtons = source.ModernShowSideButtons;
-        target.ModernControlSlots = MainWindow.NormalizeModernSlots(source.ModernControlSlots);
+        target.ModernControlSlots = MainWindow.NormalizeClassicSlots(source.ModernControlSlots);
         target.IsShuffleEnabled = source.IsShuffleEnabled;
         target.RepeatMode = source.RepeatMode;
         target.AlbumArtTransitionEnabled = source.AlbumArtTransitionEnabled;

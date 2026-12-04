@@ -270,7 +270,7 @@ public partial class SettingsWindow
         AddLazy("Масштаб интерфейса", "Оформление", "Appearance", "InterfaceScaleSlider", "размер текст scale interface size");
         AddLazy("Все анимации", "Оформление", "Appearance", "AnimationsMasterCheckBox", "движение анимация слайдеры переходы обложка текст песни полоса мини-плеер бегущая строка остров меню трея сердечко индикаторы загрузки motion animations reduce");
         AddLazy("Now Playing: фон и переходы", "Оформление", "Appearance", "AnimationNowPlayingCheckBox", "анимация фон now playing animation background");
-        AddLazy("Показывать дополнительные кнопки по бокам от кнопок управления", "Окно и запуск", "Window", "ModernShowSideButtonsCheckBox", "кнопки слоты управление extra buttons slots");
+        AddLazy("Показывать дополнительные кнопки по бокам от кнопок управления", "Окно и запуск", "Window", "ClassicShowSideButtonsCheckBox", "кнопки слоты управление extra buttons slots");
         AddLazy("Цветной фон окна в цвет обложки (вид «Центр»)", "Окно и запуск", "Window", "CenterTintedBackgroundCheckBox", "плавающий float фон подложка цвет обложки tint background");
         AddLazy("Подложка у кнопок управления (вид «Центр»)", "Окно и запуск", "Window", "CenterControlsBackgroundCheckBox", "плавающий float подложка капсула кнопки controls background");
         AddLazy("Подложка у кнопок управления (вид «Стекло»)", "Окно и запуск", "Window", "GlassControlsBackgroundCheckBox", "стекло glass подложка controls background");

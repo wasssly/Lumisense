@@ -29,13 +29,13 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         LaunchOnStartupCheckBox.IsChecked = StartupManager.IsEnabled();
         StartHiddenInTrayCheckBox.IsChecked = _settings.StartHiddenInTray;
         RefreshViewModeRadios();
-        MainWindowLayoutModernRadio.IsChecked = _settings.MainWindowLayout == "Modern";
+        MainWindowLayoutClassicRadio.IsChecked = _settings.MainWindowLayout == "Classic";
         MainWindowLayoutGlassRadio.IsChecked = _settings.MainWindowLayout == "Glass";
         MainWindowLayoutVinylRadio.IsChecked = _settings.MainWindowLayout == "Vinyl";
         MainWindowLayoutCompactRadio.IsChecked = _settings.MainWindowLayout == "Compact";
         MainWindowLayoutPosterRadio.IsChecked = _settings.MainWindowLayout == "Poster";
         MainWindowLayoutCenterRadio.IsChecked = _settings.MainWindowLayout == "Center";
-        ModernShowSideButtonsCheckBox.IsChecked = _settings.ModernShowSideButtons;
+        ClassicShowSideButtonsCheckBox.IsChecked = _settings.ModernShowSideButtons;
         GlassControlsBackgroundCheckBox.IsChecked = _settings.GlassControlsBackground;
         CenterTintedBackgroundCheckBox.IsChecked = _settings.CenterTintedBackground;
         CenterControlsBackgroundCheckBox.IsChecked = _settings.CenterControlsBackground;
@@ -47,8 +47,8 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         MoreMenuSpringRadio.IsChecked = _settings.MoreMenuSpring;
         MoreMenuClassicRadio.IsChecked = !_settings.MoreMenuSpring;
         SettingsWindow.SelectComboByTag(CompactCoverAlignmentCombo, _settings.CompactCoverAlignment);
-        ModernSlotsGrid.IsEnabled = _settings.ModernShowSideButtons;
-        SelectModernSlotCombos(MainWindow.NormalizeModernSlots(_settings.ModernControlSlots));
+        ClassicSlotsGrid.IsEnabled = _settings.ModernShowSideButtons;
+        SelectClassicSlotCombos(MainWindow.NormalizeClassicSlots(_settings.ModernControlSlots));
 
         // Выпадающие списки радиогрупп читают отмеченные радиокнопки, поэтому связываются после загрузки настроек.
         RadioComboLinks.Initialize(this, FindName);
@@ -59,26 +59,26 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
 
     public FrameworkElement? FindElement(string name) => FindName(name) as FrameworkElement;
 
-    private System.Windows.Controls.ComboBox[] ModernSlotCombos() =>
-        [ModernSlot0Combo, ModernSlot1Combo, ModernSlot2Combo, ModernSlot3Combo];
+    private System.Windows.Controls.ComboBox[] ClassicSlotCombos() =>
+        [ClassicSlot0Combo, ClassicSlot1Combo, ClassicSlot2Combo, ClassicSlot3Combo];
 
-    private void SelectModernSlotCombos(IReadOnlyList<string> slots)
+    private void SelectClassicSlotCombos(IReadOnlyList<string> slots)
     {
-        var combos = ModernSlotCombos();
+        var combos = ClassicSlotCombos();
         for (int i = 0; i < combos.Length; i++) SettingsWindow.SelectComboByTag(combos[i], slots[i]);
     }
 
     // Кнопки по бокам от «Назад / Пуск / Вперёд» в новом виде: включение и выбор четырёх мест.
-    private void ModernLayoutOptions_Changed(object sender, RoutedEventArgs e)
+    private void ClassicLayoutOptions_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
 
         // Список без выбранного пункта значит «ещё не заполнен» (окно в процессе загрузки), а не «Нет»: иначе слоты затираются пустыми.
-        if (ModernSlotCombos().Any(combo => combo.SelectedItem is null)) return;
+        if (ClassicSlotCombos().Any(combo => combo.SelectedItem is null)) return;
 
-        _settings.ModernShowSideButtons = ModernShowSideButtonsCheckBox.IsChecked == true;
-        ModernSlotsGrid.IsEnabled = _settings.ModernShowSideButtons;
-        List<string> slots = MainWindow.NormalizeModernSlots(ModernSlotCombos().Select(combo => SettingsWindow.SelectedTag(combo, string.Empty)));
+        _settings.ModernShowSideButtons = ClassicShowSideButtonsCheckBox.IsChecked == true;
+        ClassicSlotsGrid.IsEnabled = _settings.ModernShowSideButtons;
+        List<string> slots = MainWindow.NormalizeClassicSlots(ClassicSlotCombos().Select(combo => SettingsWindow.SelectedTag(combo, string.Empty)));
         _settings.ModernControlSlots = slots;
 
         // Повторно выбранная кнопка сбрасывается в «Нет»: показываем это в списках сразу.
@@ -86,7 +86,7 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         _isInitializing = true;
         try
         {
-            SelectModernSlotCombos(slots);
+            SelectClassicSlotCombos(slots);
         }
         finally
         {

@@ -476,7 +476,7 @@ public static class LocalizationService
         ["В источнике {0} совпадений не найдено. Выберите другой источник или измените запрос."] = "No matches in {0}. Choose another source or change the query.",
         ["Вид главного окна"] = "Main window layout",
         ["Оформление главного окна. Режим окна (квадратный, прямоугольный, мини) выбирается ниже и работает с любым видом."] = "Main window appearance. The window mode (square, rectangular, mini) is chosen below and works with either layout.",
-        ["Новый: крупная обложка, управление снизу"] = "New: large cover, controls below",
+        ["Классика: крупная обложка, управление снизу"] = "Classic: large cover, controls below",
         ["В новом виде обложка крупнее, кнопки управления идут симметричным рядом (перемешать, назад, пуск, вперёд, повтор), а «Стоп» и «Мини-плеер» убраны из ряда: мини-плеер открывается из меню вида по клику на заголовок окна."] = "In the new layout the cover is larger and the controls form a symmetric row (shuffle, previous, play, next, repeat); Stop and Mini player are removed from the row: the mini player opens from the view menu when you click the window title.",
         ["Размытая обложка"] = "Blurred cover",
         ["Один цвет"] = "Solid color",

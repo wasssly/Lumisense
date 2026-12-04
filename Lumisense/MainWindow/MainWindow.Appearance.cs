@@ -48,7 +48,7 @@ public partial class MainWindow
     {
         bool wasStudio = _designUndo.Count > 0;
         ResetStudioDesign();
-        bool modern = IsModernLayout;
+        bool modern = IsClassicLayout;
         string layout = LayoutName;
         double artSize = IsStudioDesign ? DesignArtSize(big)
             : !modern ? (big ? 260.0 : 150.0)
@@ -72,7 +72,7 @@ public partial class MainWindow
             "Vinyl" => artSize / 2,
             "Glass" => 28,
             "Compact" => 18,
-            "Modern" => 24,
+            "Classic" => 24,
             "Poster" => 0,
             "Center" => _isPlaylistVisible ? 10 : 28,
             _ => 16,
@@ -147,10 +147,10 @@ public partial class MainWindow
         CaptureSlotButtonHomes();
 
         // Слоты слева направо: дальний левый, ближний левый | Назад, Пуск, Вперёд | ближний правый, дальний правый.
-        List<string> slots = NormalizeModernSlots(_settings.ModernControlSlots);
+        List<string> slots = NormalizeClassicSlots(_settings.ModernControlSlots);
         bool sides = _settings.ModernShowSideButtons && !IsStudioDesign;
         var chosen = new List<Wpf.Ui.Controls.Button?>();
-        for (int i = 0; i < ModernSlotCount; i++) chosen.Add(sides ? ModernSlotButton(slots[i]) : null);
+        for (int i = 0; i < ClassicSlotCount; i++) chosen.Add(sides ? ClassicSlotButton(slots[i]) : null);
 
         var order = new List<UIElement>();
         if (chosen[0] is { } farLeft) order.Add(farLeft);
@@ -171,7 +171,7 @@ public partial class MainWindow
         // Не выбранные кнопки из других мест возвращаются на прежние места в прежнем порядке.
         foreach (var home in _slotButtonHomes.OrderBy(pair => pair.Value.Index))
         {
-            if (ModernSlotButton(home.Key) is not { } button || button.Parent is not null || order.Contains(button)) continue;
+            if (ClassicSlotButton(home.Key) is not { } button || button.Parent is not null || order.Contains(button)) continue;
 
             RestoreSlotButtonStyle(button, home.Value);
             home.Value.Parent.Children.Insert(Math.Min(home.Value.Index, home.Value.Parent.Children.Count), button);
@@ -203,7 +203,7 @@ public partial class MainWindow
     }
 
     private string SlotActionOf(Wpf.Ui.Controls.Button button) =>
-        ModernSlotActions.FirstOrDefault(action => ReferenceEquals(ModernSlotButton(action), button)) ?? string.Empty;
+        ClassicSlotActions.FirstOrDefault(action => ReferenceEquals(ClassicSlotButton(action), button)) ?? string.Empty;
 
     private static void RestoreSlotButtonStyle(Wpf.Ui.Controls.Button button, SlotButtonHome home)
     {

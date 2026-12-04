@@ -430,8 +430,8 @@ public class AppSettings
     // (открываем квадратный вид, см. SettingsManager.HasSavedSettingsFile).
     public string? PlayerViewMode { get; set; }
 
-    // Вид главного окна: "Modern", "Glass", "Vinyl", "Compact", "Poster" или "Center" (старое "Classic" переходит в "Modern").
-    public string MainWindowLayout { get; set; } = "Modern";
+    // Вид главного окна: "Classic", "Glass", "Vinyl", "Compact", "Poster" или "Center".
+    public string MainWindowLayout { get; set; } = "Classic";
 
     // Вид «Компакт»: обложка с текстом слева ("Left") или по центру ("Center").
     public string CompactCoverAlignment { get; set; } = "Left";
@@ -456,7 +456,7 @@ public class AppSettings
     // Меню «Ещё» (три точки) в главном окне: пружинное (растёт из кнопки, Dynamic menu) или обычное всплывающее окно.
     public bool MoreMenuSpring { get; set; } = true;
 
-    // Новый вид: показывать ли дополнительные кнопки по бокам от «Назад / Пуск / Вперёд» и какие именно. Слоты слева направо:
+    // Вид «Классика»: показывать ли дополнительные кнопки по бокам от «Назад / Пуск / Вперёд» и какие именно. Слоты слева направо:
     // дальний левый, ближний левый, ближний правый, дальний правый; значения "", "Shuffle", "Repeat", "Stop", "Mini".
     public bool ModernShowSideButtons { get; set; } = true;
 
