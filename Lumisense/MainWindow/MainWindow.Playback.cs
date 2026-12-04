@@ -444,6 +444,7 @@ public partial class MainWindow
     {
         TrackTitleText.Text = title;
         TrackArtistText.Text = artist;
+        QueueDesignRefresh();
     }
 
     private void SetTrackUserState(TrackUserState state)
@@ -485,6 +486,9 @@ public partial class MainWindow
         // В режимах с информацией о файле состояние остаётся доступным во всплывающей подсказке.
         TrackStateText.ToolTip = infoText == null ? stateHint : $"{stateText}. {stateHint}";
         TrackStateBadge.Opacity = _trackUserState == TrackUserState.Error ? 1.0 : 0.82;
+        // В новых видах подписи состояния нет, но ошибку открытия трека всё равно нужно показать.
+        if (IsStudioDesign)
+            TrackStateBadge.Visibility = _trackUserState == TrackUserState.Error ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void CacheTrackBadgeInfo(string filePath, int sampleRateHz, int bitrateKbps)
@@ -761,8 +765,15 @@ public partial class MainWindow
     {
         FadeInOutSampleProvider? activeFade = _activeFade;
         IWavePlayer? activeOutput = _outputDevice;
-        if (activeFade is not null && _isPlaying)
+        if (activeFade is not null && _isPlaying && ReferenceEquals(activeFade, _fadingOutProvider))
         {
+            // Повторный BeginFadeOut начинает затухание с полной громкости: при зажатом Next на уже затихшем треке это громкий щелчок.
+            token.ThrowIfCancellationRequested();
+            await Task.Delay(Math.Max(GetTrackChangeDrainDelayMilliseconds(activeOutput), TrackChangeDrainSafetyMilliseconds), token);
+        }
+        else if (activeFade is not null && _isPlaying)
+        {
+            _fadingOutProvider = activeFade;
             // BeginFadeOut применяется на следующем Read audio thread: фиксированная пауза 30 ms могла вызвать Stop до записи нулевого
             // хвоста в WASAPI buffer (щелчок на части endpoint). Ждём сигнал тишины и даём буферу доиграть silent tail.
             var fadeOutCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
