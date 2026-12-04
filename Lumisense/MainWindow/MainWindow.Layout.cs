@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace Lumisense;
 
-// Вид главного окна (AppSettings.MainWindowLayout): Modern, Glass, Vinyl, Compact, Poster, Center.
+// Вид главного окна (AppSettings.MainWindowLayout): Classic, Glass, Vinyl, Compact, Poster, Center.
 // Это один набор элементов с разными размерами и расстановкой (последние три вида — в MainWindow.Designs.cs).
 public partial class MainWindow
 {

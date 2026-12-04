@@ -458,9 +458,9 @@ public class AppSettings
 
     // Вид «Классика»: показывать ли дополнительные кнопки по бокам от «Назад / Пуск / Вперёд» и какие именно. Слоты слева направо:
     // дальний левый, ближний левый, ближний правый, дальний правый; значения "", "Shuffle", "Repeat", "Stop", "Mini".
-    public bool ModernShowSideButtons { get; set; } = true;
+    public bool ClassicShowSideButtons { get; set; } = true;
 
-    public List<string> ModernControlSlots { get; set; } = new() { "", "Shuffle", "Repeat", "" };
+    public List<string> ClassicControlSlots { get; set; } = new() { "", "Shuffle", "Repeat", "" };
 
     // Плейлист, сохраняемый между запусками, теперь разбит на группы (папки/отдельные файлы)
     public List<SavedPlaylistFolder> SavedPlaylistFolders { get; set; } = new();

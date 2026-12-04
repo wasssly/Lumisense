@@ -291,9 +291,7 @@ internal static class SettingsIntegrityService
         settings.PlayerViewMode = AllowedOrNull(settings.PlayerViewMode, "Square", "Rectangular", "Mini");
         settings.LyricsManualSearchSource = Allowed(settings.LyricsManualSearchSource, defaults.LyricsManualSearchSource,
             "All", "LRCLIB", "NetEase", "QQ Music", "Kugou", "Paxsenix", "Better Lyrics", "Binimum", "LyricsPlus", "Deezer", "LRCMUX");
-        settings.ModernControlSlots = MainWindow.NormalizeClassicSlots(settings.ModernControlSlots);
-        // До переименования вид «Классика» хранился как "Modern".
-        if (settings.MainWindowLayout == "Modern") settings.MainWindowLayout = "Classic";
+        settings.ClassicControlSlots = MainWindow.NormalizeClassicSlots(settings.ClassicControlSlots);
         settings.MainWindowLayout = Allowed(settings.MainWindowLayout, defaults.MainWindowLayout, "Classic", "Glass", "Vinyl", "Compact", "Poster", "Center");
         settings.CompactCoverAlignment = Allowed(settings.CompactCoverAlignment, defaults.CompactCoverAlignment, "Left", "Center");
         settings.RepeatMode = Allowed(settings.RepeatMode, defaults.RepeatMode, "Off", "All", "One");

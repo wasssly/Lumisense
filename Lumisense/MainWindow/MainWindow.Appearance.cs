@@ -48,10 +48,10 @@ public partial class MainWindow
     {
         bool wasStudio = _designUndo.Count > 0;
         ResetStudioDesign();
-        bool modern = IsClassicLayout;
+        bool classic = IsClassicLayout;
         string layout = LayoutName;
         double artSize = IsStudioDesign ? DesignArtSize(big)
-            : !modern ? (big ? 260.0 : 150.0)
+            : !classic ? (big ? 260.0 : 150.0)
             : layout == "Compact" ? (big ? 190.0 : 132.0)
             : layout == "Glass" ? (big ? 300.0 : 196.0)
             : (big ? 300.0 : 184.0);
@@ -91,22 +91,22 @@ public partial class MainWindow
         AlbumArtImage.Clip = artClip;
         AlbumArtGhostImage.Clip = artGhostClip;
         AlbumArtBorder.CornerRadius = AlbumArtGhostBorder.CornerRadius = new CornerRadius(artRadius);
-        AlbumArtCarouselHost.Width = modern ? artWidth : 150;
-        AlbumArtCarouselHost.Height = modern ? artHeight : 150;
-        AlbumArtIcon.Size = modern ? (big ? 72 : 48) : (big ? 64 : 36);
+        AlbumArtCarouselHost.Width = classic ? artWidth : 150;
+        AlbumArtCarouselHost.Height = classic ? artHeight : 150;
+        AlbumArtIcon.Size = classic ? (big ? 72 : 48) : (big ? 64 : 36);
         AlbumArtPanel.Margin = layout == "Poster" ? new Thickness(0, 0, 0, 6)
-            : modern
+            : classic
                 ? (big ? new Thickness(0, 28, 0, 14) : new Thickness(0, 12, 0, 4))
                 : (big ? new Thickness(0, 32, 0, 20) : new Thickness(0, 8, 0, 8));
 
-        TrackTitleText.FontSize = layout == "Poster" ? (big ? 32 : 26) : modern ? (big ? 26 : 20) : (big ? 24 : 17);
+        TrackTitleText.FontSize = layout == "Poster" ? (big ? 32 : 26) : classic ? (big ? 26 : 20) : (big ? 24 : 17);
         TrackTitleText.MaxWidth = layout == "Poster" ? Math.Max(200, artWidth - 44) : big ? 560 : 360;
-        TrackArtistText.FontSize = layout == "Poster" ? (big ? 17 : 15) : modern ? (big ? 16 : 13) : (big ? 15 : 12);
+        TrackArtistText.FontSize = layout == "Poster" ? (big ? 17 : 15) : classic ? (big ? 16 : 13) : (big ? 15 : 12);
 
         var controlsScale = big ? 1.25 : 1.0;
-        double sideButton = modern ? 38 : 40;
-        double stepButton = modern ? 46 : 44;
-        double playButton = modern ? 62 : 54;
+        double sideButton = classic ? 38 : 40;
+        double stepButton = classic ? 46 : 44;
+        double playButton = classic ? 62 : 54;
         ShuffleButton.Width = ShuffleButton.Height = sideButton * controlsScale;
         RepeatButton.Width = RepeatButton.Height = sideButton * controlsScale;
         PrevButton.Width = PrevButton.Height = stepButton * controlsScale;
@@ -116,14 +116,14 @@ public partial class MainWindow
         PlayPauseButton.Width = PlayPauseButton.Height = playButton * controlsScale;
         ApplyPlayButtonShape();
 
-        ControlsCapsule.Margin = modern
+        ControlsCapsule.Margin = classic
             ? (big ? new Thickness(0, 20, 0, 12) : new Thickness(0, 12, 0, 8))
             : (big ? new Thickness(0, 22, 0, 10) : new Thickness(0, 14, 0, 6));
         // Кнопки управления без внутренних отступов: у Wpf.Ui.Button они (11 px по бокам) оставляют значку внутри кнопки меньше места,
         // чем он занимает, и значок обрезался по краям.
         foreach (Wpf.Ui.Controls.Button button in new[] { ShuffleButton, RepeatButton, PrevButton, PlayPauseButton, NextButton, StopButton, MiniModeButton })
             button.Padding = new Thickness(0);
-        ApplyControlsLayout(modern, sideButton * controlsScale);
+        ApplyControlsLayout(classic, sideButton * controlsScale);
         ApplyLayoutVariant(artSize);
         _appliedLayout = layout;
         ApplyDesignRowStyle();
@@ -142,13 +142,13 @@ public partial class MainWindow
 
     // Ряд кнопок управления: «Назад / Пуск / Вперёд» в центре и до двух кнопок по сторонам (слоты в настройках).
     // Результат зависит только от настроек, поэтому метод можно вызывать повторно.
-    private void ApplyControlsLayout(bool modern, double sideSize)
+    private void ApplyControlsLayout(bool classic, double sideSize)
     {
         CaptureSlotButtonHomes();
 
         // Слоты слева направо: дальний левый, ближний левый | Назад, Пуск, Вперёд | ближний правый, дальний правый.
-        List<string> slots = NormalizeClassicSlots(_settings.ModernControlSlots);
-        bool sides = _settings.ModernShowSideButtons && !IsStudioDesign;
+        List<string> slots = NormalizeClassicSlots(_settings.ClassicControlSlots);
+        bool sides = _settings.ClassicShowSideButtons && !IsStudioDesign;
         var chosen = new List<Wpf.Ui.Controls.Button?>();
         for (int i = 0; i < ClassicSlotCount; i++) chosen.Add(sides ? ClassicSlotButton(slots[i]) : null);
 

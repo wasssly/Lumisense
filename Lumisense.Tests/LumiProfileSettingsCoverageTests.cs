@@ -98,7 +98,7 @@ public sealed class LumiProfileSettingsCoverageTests
             case nameof(AppSettings.IslandRingSide): return current as string == "Off" ? "Right" : "Off";
             case nameof(AppSettings.IslandMoveKey): return current as string == "Control" ? "Alt" : "Control";
             case nameof(AppSettings.LyricsManualSearchSource): return current as string == "All" ? "Kugou" : "All";
-            case nameof(AppSettings.ModernControlSlots): return new List<string> { "Stop", "", "", "Mini" };
+            case nameof(AppSettings.ClassicControlSlots): return new List<string> { "Stop", "", "", "Mini" };
             case nameof(AppSettings.MainWindowLayout): return current as string == "Classic" ? "Glass" : "Classic";
             case nameof(AppSettings.CompactCoverAlignment): return current as string == "Left" ? "Center" : "Left";
             case nameof(AppSettings.IslandShape): return current as string == "Capsule" ? "Circle" : "Capsule";

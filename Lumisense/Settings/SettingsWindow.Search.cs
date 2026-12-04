@@ -38,7 +38,7 @@ public partial class SettingsWindow
         AddLazy("Анимация смены обложки", "Обложка и Now Playing", "Cover", "AlbumArtTransitionOnRadio", "анимация обложка переход трек itunes слайд карусель соседние предыдущая следующая fly transition carousel album art cover");
         AddLazy("Подпись под названием трека", "Обложка и Now Playing", "Cover", "TrackStateBadgeModeRadioGroup", "подпись состояние трека расширение формат качество битрейт размер файла badge extension format bitrate size flac mp3 и частота свой набор отметить что показывать");
         AddLazy("Жесты на обложке", "Обложка и Now Playing", "Cover", "AlbumArtGesturesCheckBox", "жесты обложка касание свайп пуск пауза громкость следующий предыдущий gesture swipe cover");
-        AddLazy("Вид главного окна", "Окно и запуск", "Window", "MainWindowLayoutCard", "оформление новый классический крупная обложка кнопки управление layout modern classic float плавающий капсула");
+        AddLazy("Вид главного окна", "Окно и запуск", "Window", "MainWindowLayoutCard", "оформление классика классический крупная обложка кнопки управление layout classic float плавающий капсула");
         AddLazy("Вид плеера", "Окно и запуск", "Window", "PlayerViewModeCard", "квадратный прямоугольный мини плеер вид размер окна square rectangular mini");
         AddLazy("Поверх всех окон", "Окно и запуск", "Window", "AlwaysOnTopCheckBox", "topmost всегда сверху главное окно");
         AddLazy("Сворачивать в трей при закрытии", "Окно и запуск", "Window", "MinimizeToTrayCheckBox", "трей закрытие свернуть tray");
