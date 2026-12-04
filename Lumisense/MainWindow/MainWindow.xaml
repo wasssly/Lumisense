@@ -780,6 +780,12 @@
         <!-- Фон вида «Центр» лежит вне ContentHost, чтобы в квадратном виде доходить до краёв окна, а не до краёв колонки. -->
         <Border x:Name="DesignBackdrop" Grid.Row="1" IsHitTestVisible="False" Visibility="Collapsed" />
 
+        <!-- Уходящий лист плейлиста в виде «Центр»: на время закрытия втягивается в панель «Дальше» под содержимым окна (MainWindow.DesignTransition.cs). -->
+        <Grid x:Name="DesignTransitionHost" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False"
+              HorizontalAlignment="Center" VerticalAlignment="Stretch">
+            <Image x:Name="DesignTransitionOverlay" Stretch="Fill" HorizontalAlignment="Stretch" VerticalAlignment="Top" />
+        </Grid>
+
         <!-- ContentHost: при полном экране интерфейс не растягивается на весь монитор, а центрируется и увеличивается — размеры считают
              ApplyFullscreenLayout()/UpdateContentMaxWidth() по StateChanged; в обычном окне ведёт себя как раньше. -->
         <Border Grid.Row="1" x:Name="ContentHost" HorizontalAlignment="Stretch" MaxWidth="440">

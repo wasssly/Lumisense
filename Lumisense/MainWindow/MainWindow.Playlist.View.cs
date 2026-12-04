@@ -37,6 +37,9 @@ public partial class MainWindow
     // то же при восстановлении состояния на старте.
     private void SetPlaylistVisibility(bool visible)
     {
+        DesignFlipState? flip = IsStudioDesign && visible != _isPlaylistVisible && CanPlayDesignTransition()
+            ? BeginDesignTransition(visible)
+            : null;
         _isPlaylistVisible = visible;
 
         // «Обложка» не меняет высоту окна: плейлист и крупная обложка делят одно и то же место.
@@ -46,6 +49,7 @@ public partial class MainWindow
             MinHeight = Math.Max(MinHeight, MinHeightWithPlaylist);
             if (Height < MinHeight) Height = MinHeight;
             ApplyContentScale(_isFullscreenLayout || _viewMode == PlayerViewMode.Square);
+            PlayDesignTransition(flip, visible);
             return;
         }
 
