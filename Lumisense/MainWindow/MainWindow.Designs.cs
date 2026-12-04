@@ -109,6 +109,9 @@ public partial class MainWindow
             textWidth = width - side * 2 - 96;
             SetMargin(CompactInfoHost, 0, 18, 0, 0);
             SetDesign(CompactInfoHost, FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            // MoveTrackTextTo прижимает текст влево, а по центру он встаёт только на всю ширину блока.
+            foreach (FrameworkElement text in new FrameworkElement[] { TrackTitleText, TrackArtistText })
+                SetDesign(text, FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
             SetDesign(TrackTitleText, System.Windows.Controls.TextBlock.TextAlignmentProperty, TextAlignment.Center);
             SetDesign(TrackArtistText, System.Windows.Controls.TextBlock.TextAlignmentProperty, TextAlignment.Center);
         }
@@ -199,8 +202,8 @@ public partial class MainWindow
         SetDesign(ControlsCapsule, System.Windows.Controls.Border.PaddingProperty, new Thickness(12, 6, 12, 6));
         if (!_settings.CenterControlsBackground) return;
 
-        SetDesign(ControlsCapsule, System.Windows.Controls.Border.BackgroundProperty, new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)));
-        SetDesign(ControlsCapsule, System.Windows.Controls.Border.BorderBrushProperty, new SolidColorBrush(Color.FromArgb(0x2B, 0xFF, 0xFF, 0xFF)));
+        SetDesign(ControlsCapsule, System.Windows.Controls.Border.BackgroundProperty, new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)));
+        SetDesign(ControlsCapsule, System.Windows.Controls.Border.BorderBrushProperty, new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)));
         SetDesign(ControlsCapsule, System.Windows.Controls.Border.BorderThicknessProperty, new Thickness(1));
     }
 
