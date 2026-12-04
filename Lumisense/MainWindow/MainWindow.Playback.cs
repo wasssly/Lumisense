@@ -424,6 +424,19 @@ public partial class MainWindow
         // вне видимой области вернул бы null).
         listView.ScrollIntoView(row);
         listView.SelectedItem = row;
+        if (IsStudioDesign) CenterRowInList(listView, row);
+    }
+
+    // ScrollIntoView ставит строку к краю списка, и при перемешивании список прыгает то вверх, то вниз: ставим её по центру.
+    private static void CenterRowInList(System.Windows.Controls.ListView listView, object row)
+    {
+        listView.UpdateLayout();
+        if (listView.ItemContainerGenerator.ContainerFromItem(row) is not FrameworkElement container) return;
+        if (FindVisualChild<System.Windows.Controls.ScrollViewer>(listView) is not { ViewportHeight: > 0 } scroller) return;
+
+        double top = container.TranslatePoint(new Point(0, 0), scroller).Y;
+        double shift = top - (scroller.ViewportHeight - container.ActualHeight) / 2;
+        if (Math.Abs(shift) > 1) scroller.ScrollToVerticalOffset(scroller.VerticalOffset + shift);
     }
 
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
