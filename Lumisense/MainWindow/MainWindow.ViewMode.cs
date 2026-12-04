@@ -26,6 +26,8 @@ namespace Lumisense;
 // MainWindow.xaml.cs только ради навигации, логика и порядок вызовов не менялись.
 public partial class MainWindow
 {
+    private double _rectangularHeight;
+
     private PlayerViewMode ResolveStartupViewMode(out bool? legacyPlaylistVisible)
     {
         PlayerViewMode startupMode;
@@ -87,6 +89,9 @@ public partial class MainWindow
         {
             if (_isMiniMode) ExitMiniMode();
 
+            // Высота прямоугольного вида запоминается перед квадратом: у вида «Центр» плейлист высоту не меняет, и иначе окно
+            // остаётся высотой с квадрат.
+            if (_viewMode == PlayerViewMode.Rectangular && mode == PlayerViewMode.Square && Height > 0) _rectangularHeight = Height;
             _viewMode = mode;
 
             bool square = mode == PlayerViewMode.Square;
@@ -115,6 +120,11 @@ public partial class MainWindow
             else
             {
                 RestoreRectangularWidth();
+                if (IsStudioDesign)
+                {
+                    MinHeight = MinHeightWithPlaylist;
+                    Height = Math.Max(MinHeightWithPlaylist, _rectangularHeight);
+                }
             }
 
             // MakeWindowSquare/RestoreRectangularWidth растят окно вправо-вниз от угла и могли вытолкнуть его за экран: обычный клэмп
