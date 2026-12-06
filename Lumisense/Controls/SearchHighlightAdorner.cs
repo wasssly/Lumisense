@@ -17,8 +17,10 @@ public sealed class SearchHighlightAdorner : Adorner
         IsHitTestVisible = false;
         _visual = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(90, 96, 165, 250)),
-            CornerRadius = new CornerRadius(6)
+            Background = new SolidColorBrush(Color.FromArgb(80, 96, 165, 250)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(230, 96, 165, 250)),
+            BorderThickness = new Thickness(2),
+            CornerRadius = new CornerRadius(8)
         };
         AddVisualChild(_visual);
     }
@@ -41,7 +43,7 @@ public sealed class SearchHighlightAdorner : Adorner
         return finalSize;
     }
 
-    // Подсвечивает target и плавно убирает подсветку через ~секунду.
+    // Подсвечивает target: два коротких всплеска и плавное затухание (~2 с).
     // Если у элемента ещё нет AdornerLayer (не отображён на экране) — просто ничего не делает.
     public static void Flash(FrameworkElement target)
     {
@@ -51,11 +53,13 @@ public sealed class SearchHighlightAdorner : Adorner
         var adorner = new SearchHighlightAdorner(target);
         layer.Add(adorner);
 
-        var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(900))
-        {
-            BeginTime = TimeSpan.FromMilliseconds(350)
-        };
-        fade.Completed += (_, _) => layer.Remove(adorner);
-        adorner.BeginAnimation(OpacityProperty, fade);
+        var pulse = new DoubleAnimationUsingKeyFrames();
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(0.3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(520))));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(760))));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(2000))));
+        pulse.Completed += (_, _) => layer.Remove(adorner);
+        adorner.BeginAnimation(OpacityProperty, pulse);
     }
 }

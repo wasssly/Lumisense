@@ -334,7 +334,10 @@ public partial class SettingsWindow
             "About" => NavAbout,
             _ => NavAppearance
         };
-        navButton.IsChecked = true;
+        // Поочерёдное проявление элементов страницы здесь мешает: цель была бы полупрозрачной и сдвинутой, пока к ней едет прокрутка.
+        _suppressPageAnimation = true;
+        try { navButton.IsChecked = true; }
+        finally { _suppressPageAnimation = false; }
         EnsurePageBuilt(entry.PageKey);
         FrameworkElement? target = entry.Target ?? ResolveLazyTarget(entry);
         if (target is null) return;
@@ -355,10 +358,37 @@ public partial class SettingsWindow
             Dispatcher.InvokeAsync(() =>
             {
                 FrameworkElement shown = NearestVisible(target);
-                shown.BringIntoView();
-                SearchHighlightAdorner.Flash(shown);
+                bool scrolled = ScrollToCenter(shown);
+
+                // Подсветка включается, когда прокрутка остановилась: иначе она мигала бы на уезжающем элементе.
+                TimeSpan delay = scrolled ? NavScrollDuration + TimeSpan.FromMilliseconds(40) : TimeSpan.FromMilliseconds(60);
+                var timer = new DispatcherTimer { Interval = delay };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    if (_isWindowClosed || !shown.IsVisible) return;
+                    SearchHighlightAdorner.Flash(shown);
+                };
+                timer.Start();
             }, DispatcherPriority.Loaded);
         }, DispatcherPriority.Loaded);
+    }
+
+    // Прокручивает общий ScrollViewer так, чтобы элемент оказался по центру видимой области (у краёв списка — насколько позволяет прокрутка).
+    // Возвращает true, если прокрутка действительно понадобилась.
+    private bool ScrollToCenter(FrameworkElement element)
+    {
+        PART_ContentScroll.UpdateLayout();
+        if (PART_ContentScroll.ViewportHeight <= 0) return false;
+
+        // Положение относительно области просмотра уже учитывает текущую прокрутку, поэтому добавляем VerticalOffset.
+        double top = element.TransformToAncestor(PART_ContentScroll).Transform(new Point(0, 0)).Y;
+        double desired = PART_ContentScroll.VerticalOffset + top + element.ActualHeight / 2 - PART_ContentScroll.ViewportHeight / 2;
+        desired = Math.Clamp(desired, 0, PART_ContentScroll.ScrollableHeight);
+        if (Math.Abs(desired - PART_ContentScroll.VerticalOffset) < 1) return false;
+
+        AnimateContentScroll(desired);
+        return true;
     }
 
     // Часть настроек видна только при определённом выборе (параметры волны при стиле «Волна»): у скрытого элемента

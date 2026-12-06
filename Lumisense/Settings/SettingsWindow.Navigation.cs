@@ -98,7 +98,7 @@ public partial class SettingsWindow
             // Элементы страницы проявляются по очереди во всех видах навигации; в горизонтальных видах сама страница
             // дополнительно въезжает на той же пружине, что и панель.
             AnimateSettingsPage(activePage);
-            if (direction != 0) StartPageSpring(activePage, direction);
+            if (direction != 0 && !_suppressPageAnimation) StartPageSpring(activePage, direction);
         }
 
         if (_navigationStyle != "Sidebar")
@@ -657,9 +657,12 @@ public partial class SettingsWindow
     private const int StaggerStepMs = 50;
 
     // Элементы страницы проявляются по очереди; прежняя целостная анимация страницы остаётся для сдвига пружиной в горизонтальных видах.
+    private bool _suppressPageAnimation;
+
     private void AnimateSettingsPage(FrameworkElement page)
     {
         FinishPageSpring();
+        if (_suppressPageAnimation) return;
 
         if (page is not System.Windows.Controls.Panel panel || AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.SettingsWindow) || !IsLoaded) return;
 
