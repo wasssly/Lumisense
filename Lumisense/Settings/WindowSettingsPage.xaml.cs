@@ -109,6 +109,9 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
     private void CenterOptions_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        if (ReferenceEquals(sender, CenterTintedBackgroundCheckBox)) NewFeatureBadges.Dismiss("CenterTinted");
+        else if (ReferenceEquals(sender, CenterControlsBackgroundCheckBox)) NewFeatureBadges.Dismiss("CenterControls");
+
 
         _settings.CenterTintedBackground = CenterTintedBackgroundCheckBox.IsChecked == true;
         _settings.CenterControlsBackground = CenterControlsBackgroundCheckBox.IsChecked == true;
@@ -137,6 +140,7 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
     private void MoreMenuStyle_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        NewFeatureBadges.Dismiss("MoreMenuSpring");
 
         _settings.MoreMenuSpring = MoreMenuSpringRadio.IsChecked == true;
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
@@ -165,6 +169,7 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         if (_isInitializing || sender is not System.Windows.Controls.RadioButton { Tag: string layout }) return;
 
         _settings.MainWindowLayout = layout;
+        NewFeatureBadges.Dismiss("MainWindowLayoutCenter");
         _owner.ApplyMainWindowLayoutLive();
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }

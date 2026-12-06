@@ -431,7 +431,7 @@ public class AppSettings
     public string? PlayerViewMode { get; set; }
 
     // Вид главного окна: "Classic", "Glass", "Vinyl", "Compact", "Poster" или "Center".
-    public string MainWindowLayout { get; set; } = "Classic";
+    public string MainWindowLayout { get; set; } = "Center";
 
     // Вид «Компакт»: обложка с текстом слева ("Left") или по центру ("Center").
     public string CompactCoverAlignment { get; set; } = "Left";

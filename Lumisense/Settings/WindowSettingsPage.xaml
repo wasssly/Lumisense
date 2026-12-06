@@ -17,28 +17,33 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Вид главного окна">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=MainWindowLayoutRadioCombo}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Вид главного окна">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=MainWindowLayoutRadioCombo}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:SettingBadge Kind="New" Key="MainWindowLayoutCenter" Margin="8,0,0,0" />
+                                </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="MainWindowLayoutRadioGroup" Grid.Column="1" VerticalAlignment="Center">
                                 <ComboBox x:Name="MainWindowLayoutRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Вид главного окна" MinWidth="420" HorizontalAlignment="Right">
+                                    <ComboBoxItem Content="Центр: обложка по центру, управление в капсуле" Tag="MainWindowLayoutCenterRadio" />
                                     <ComboBoxItem Content="Классика: крупная обложка, управление снизу" Tag="MainWindowLayoutClassicRadio" />
                                     <ComboBoxItem Content="Стекло: размытая обложка на фоне, кнопки в капсуле" Tag="MainWindowLayoutGlassRadio" />
                                     <ComboBoxItem Content="Винил: круглая обложка, которая вращается при воспроизведении" Tag="MainWindowLayoutVinylRadio" />
                                     <ComboBoxItem Content="Компакт: обложка слева, название справа" Tag="MainWindowLayoutCompactRadio" />
                                     <ComboBoxItem Content="Постер: обложка-баннер во всю ширину, название поверх" Tag="MainWindowLayoutPosterRadio" />
-                                    <ComboBoxItem Content="Центр: обложка по центру, управление в капсуле" Tag="MainWindowLayoutCenterRadio" />
                                 </ComboBox>
                                 <StackPanel Visibility="Collapsed">
+                                    <RadioButton x:Name="MainWindowLayoutCenterRadio" Content="Центр: обложка по центру, управление в капсуле"
+                                    GroupName="MainWindowLayout" Tag="Center" Checked="MainWindowLayoutRadio_Checked" />
                                     <RadioButton x:Name="MainWindowLayoutClassicRadio" Content="Классика: крупная обложка, управление снизу"
                                     GroupName="MainWindowLayout" Tag="Classic" Checked="MainWindowLayoutRadio_Checked" />
                                     <RadioButton x:Name="MainWindowLayoutGlassRadio" Content="Стекло: размытая обложка на фоне, кнопки в капсуле"
@@ -49,8 +54,6 @@
                                     GroupName="MainWindowLayout" Tag="Compact" Checked="MainWindowLayoutRadio_Checked" />
                                     <RadioButton x:Name="MainWindowLayoutPosterRadio" Content="Постер: обложка-баннер во всю ширину, название поверх"
                                     GroupName="MainWindowLayout" Tag="Poster" Checked="MainWindowLayoutRadio_Checked" />
-                                    <RadioButton x:Name="MainWindowLayoutCenterRadio" Content="Центр: обложка по центру, управление в капсуле"
-                                    GroupName="MainWindowLayout" Tag="Center" Checked="MainWindowLayoutRadio_Checked" />
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
@@ -276,17 +279,20 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Цветной фон окна в цвет обложки (вид «Центр»)">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=CenterTintedBackgroundCheckBox}" Value="False">
-                                                        <Setter Property="Opacity" Value="0.45" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Цветной фон окна в цвет обложки (вид «Центр»)">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEnabled, ElementName=CenterTintedBackgroundCheckBox}" Value="False">
+                                                            <Setter Property="Opacity" Value="0.45" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <local:SettingBadge Kind="New" Key="CenterTinted" Margin="8,0,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CenterTintedBackgroundCheckBox"
                                 AutomationProperties.Name="Цветной фон окна в цвет обложки (вид «Центр»)"
@@ -300,17 +306,20 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Подложка у кнопок управления (вид «Центр»)">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=CenterControlsBackgroundCheckBox}" Value="False">
-                                                        <Setter Property="Opacity" Value="0.45" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Подложка у кнопок управления (вид «Центр»)">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEnabled, ElementName=CenterControlsBackgroundCheckBox}" Value="False">
+                                                            <Setter Property="Opacity" Value="0.45" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <local:SettingBadge Kind="New" Key="CenterControls" Margin="8,0,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CenterControlsBackgroundCheckBox"
                                 AutomationProperties.Name="Подложка у кнопок управления (вид «Центр»)"
@@ -413,17 +422,20 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Меню «Ещё» (три точки)">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=MoreMenuStyleRadioCombo}" Value="False">
-                                                        <Setter Property="Opacity" Value="0.45" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Меню «Ещё» (три точки)">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEnabled, ElementName=MoreMenuStyleRadioCombo}" Value="False">
+                                                            <Setter Property="Opacity" Value="0.45" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <local:SettingBadge Kind="New" Key="MoreMenuSpring" Margin="8,0,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <StackPanel x:Name="MoreMenuStyleRadioGroup" Grid.Column="1" VerticalAlignment="Center">
                                     <ComboBox x:Name="MoreMenuStyleRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Меню «Ещё» (три точки)" MinWidth="260" HorizontalAlignment="Right">
