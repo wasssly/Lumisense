@@ -41,6 +41,9 @@ public partial class App : Application
         // SustainedLowLatency просит среду выполнения обходиться фоновыми сборками и не делать полных блокирующих без нужды.
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
 
+        // Метка и кнопка сброса на ползунках настроек: значения по умолчанию берутся из AppSettings.
+        SliderDefault.Initialize(SettingsSliderDefaults.Build());
+
         // Все окна получают текущий язык после построения визуального дерева — без копирования вызова во все конструкторы.
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((sender, _) =>

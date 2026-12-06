@@ -356,9 +356,16 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Margin="0,5" SnapsToDevicePixels="True">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition x:Name="PART_DefaultColumn" Width="0" />
+                            </Grid.ColumnDefinitions>
                             <Border x:Name="PART_MilestoneRail" Height="5" CornerRadius="2.5" Background="{DynamicResource ControlFillColorTertiaryBrush}"
                                     HorizontalAlignment="Stretch" VerticalAlignment="Center" IsHitTestVisible="False"
                                     SnapsToDevicePixels="True" UseLayoutRounding="True" />
+                            <!-- Метка значения по умолчанию (SliderDefault): под дорожкой и под бегунком, чтобы не мешать ему. -->
+                            <local:SliderDefaultMarker x:Name="PART_DefaultMarker" IsHitTestVisible="False"
+                                                       MarkerBrush="{DynamicResource TextFillColorSecondaryBrush}" />
                                 <Track x:Name="PART_Track" VerticalAlignment="Center" Orientation="{TemplateBinding Orientation}"
                                        SnapsToDevicePixels="True" UseLayoutRounding="True">
                                 <Track.DecreaseRepeatButton>
@@ -399,6 +406,24 @@
                                                           MarkerBrush="{DynamicResource TextFillColorSecondaryBrush}"
                                                           Opacity="0.88" IsHitTestVisible="False"
                                                           SnapsToDevicePixels="True" />
+                            <Button x:Name="PART_DefaultReset" Grid.Column="1" Width="22" Height="22" Margin="8,0,0,0" Padding="0"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center" Cursor="Hand" Opacity="0" IsHitTestVisible="False"
+                                    Focusable="False" Visibility="Collapsed">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Chip" CornerRadius="11" Background="Transparent">
+                                            <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <DataTrigger Value="True">

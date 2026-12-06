@@ -514,6 +514,7 @@ public static class LocalizationService
         ["Классика: крупная обложка, управление снизу"] = "Classic: large cover, controls below",
         ["В новом виде обложка крупнее, кнопки управления идут симметричным рядом (перемешать, назад, пуск, вперёд, повтор), а «Стоп» и «Мини-плеер» убраны из ряда: мини-плеер открывается из меню вида по клику на заголовок окна."] = "In the new layout the cover is larger and the controls form a symmetric row (shuffle, previous, play, next, repeat); Stop and Mini player are removed from the row: the mini player opens from the view menu when you click the window title.",
         ["Размытая обложка"] = "Blurred cover",
+        ["Вернуть значение по умолчанию"] = "Reset to default",
         ["Один цвет"] = "Solid color",
         ["Без фона (простой тёмный)"] = "No background (plain dark)",
         ["«Размытая обложка», «Один цвет» и «Без фона» неподвижны и почти не нагружают систему."] = "\"Blurred cover\", \"Solid color\" and \"No background\" are static and barely load the system.",
