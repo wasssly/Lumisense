@@ -1537,7 +1537,7 @@
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="8" />
                 </Grid.ColumnDefinitions>
 
                 <!-- Поиск фильтрует имя файла без расширения (как в строке): отдельный ItemsSource после debounce, _folders не меняется —
@@ -1612,7 +1612,7 @@
 
                 <!-- Плоский ItemsSource (PlaylistFolder + PlaylistTrackRow, шаблон — PlaylistDisplayItemTemplateSelector); scrollbar Hidden (свой PlaylistScrollTrack).
                      VirtualizationMode="Standard", не Recycling: при смене типа элемента контейнер сохранял чужой шаблон, и у папки пропадало название. -->
-                <ListView x:Name="PlaylistFoldersControl" Grid.Row="2" Grid.Column="0" Margin="4"
+                <ListView x:Name="PlaylistFoldersControl" Grid.Row="2" Grid.Column="0" Margin="8,4,0,4"
                           Background="Transparent" BorderThickness="0"
                           AlternationCount="100000"
                           SelectionMode="Extended"
@@ -1632,7 +1632,7 @@
 
                 <!-- Виртуальное "Избранное": плоский список тех же PlaylistTrackRow (RefreshFavoritesTrackList) без группировки, поэтому обычный ItemTemplate,
                      а не селектор; VirtualizingPanel.* лишь делают явной виртуализацию, которая и так включена. -->
-                <ListView x:Name="FavoritesTrackListView" Grid.Row="2" Grid.Column="0" Margin="4"
+                <ListView x:Name="FavoritesTrackListView" Grid.Row="2" Grid.Column="0" Margin="8,4,0,4"
                           Background="Transparent" BorderThickness="0"
                           AlternationCount="100000"
                           Visibility="Collapsed"
