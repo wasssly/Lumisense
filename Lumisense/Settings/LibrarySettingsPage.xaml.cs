@@ -50,6 +50,8 @@ public sealed partial class LibrarySettingsPage : System.Windows.Controls.UserCo
     private void AutoMetadata_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        if (ReferenceEquals(sender, AutoMetadataEnabledToggle)) NewFeatureBadges.Dismiss("AutoMetadata");
+
 
         _settings.AutoMetadataEnabled = AutoMetadataEnabledToggle.IsChecked == true;
         _settings.AutoMetadataFingerprint = AutoMetadataFingerprintToggle.IsChecked == true;

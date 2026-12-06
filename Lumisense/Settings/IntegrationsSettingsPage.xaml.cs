@@ -87,6 +87,8 @@ public sealed partial class IntegrationsSettingsPage : System.Windows.Controls.U
     private void DiscordRichPresencePrivacyCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        if (ReferenceEquals(sender, DiscordRichPresenceShowWhenPausedCheckBox)) NewFeatureBadges.Dismiss("DiscordShowWhenPaused");
+
 
         _settings.DiscordRichPresenceShowTrackInfo = DiscordRichPresenceShowTrackInfoCheckBox.IsChecked == true;
         _settings.DiscordRichPresenceShowTimeline = DiscordRichPresenceShowTimelineCheckBox.IsChecked == true;

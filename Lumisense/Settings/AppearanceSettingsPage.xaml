@@ -208,7 +208,10 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Вид переключателей" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Вид переключателей" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="ToggleStyleMiuix" Margin="8,0,0,0" />
+                                </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="ToggleStyleRadioGroup" Grid.Column="1" VerticalAlignment="Center">
                                 <ComboBox x:Name="ToggleStyleRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Вид переключателей" MinWidth="320" HorizontalAlignment="Right">
@@ -234,6 +237,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Вид карточек настроек" Style="{StaticResource SettingsRowTitleStyle}" />
                                     <local:SettingBadge x:Name="CardStyleBetaBadge" Kind="Beta" Margin="8,0,0,0" Visibility="Collapsed" />
+                                    <local:SettingBadge Kind="New" Key="CardStyle" Margin="8,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="CardStyleRadioGroup" Grid.Column="1" VerticalAlignment="Center">

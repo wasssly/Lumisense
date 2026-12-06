@@ -236,7 +236,10 @@
             </Border>
         </StackPanel>
 
-        <TextBlock Text="Профиль AutoEq" Style="{StaticResource SettingsFieldLabelStyle}" />
+        <StackPanel Orientation="Horizontal" Margin="0,24,0,8">
+            <TextBlock Text="Профиль AutoEq" Style="{StaticResource SettingsFieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
+            <local:SettingBadge Kind="New" Key="EqualizerAutoEq" Margin="8,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
         <StackPanel Margin="0,0,0,24">
             <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
                 <StackPanel>

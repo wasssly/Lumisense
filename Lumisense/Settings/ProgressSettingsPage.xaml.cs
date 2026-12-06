@@ -463,6 +463,7 @@ public sealed partial class ProgressSettingsPage : UserControl, ILazySettingsPag
     private void SliderStyleRadio_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        NewFeatureBadges.Dismiss("SliderStyleMiuix");
 
         _settings.SliderStyle = SliderStyleMiuixRadio.IsChecked == true ? "Miuix"
             : SliderStyleMaterialRadio.IsChecked == true ? "Material" : "Default";

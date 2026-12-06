@@ -42,9 +42,12 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Автоподбор тегов и обложки" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Автоподбор тегов и обложки" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="AutoMetadata" Margin="8,0,0,0" />
+                                </StackPanel>
                                 <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                           Text="В окне «Изменить теги» появится кнопка «Автоопределение…». Она ищет трек в MusicBrainz и показывает, что изменится. В файл ничего не пишется, пока вы сами не нажмёте «Сохранить»." />
+                                           Text="В окне «Изменить теги» появится кнопка «Автоопределение…», а в меню папки плейлиста (правый клик по заголовку) — «Подобрать теги и обложки…» для всей папки сразу. Поиск идёт в MusicBrainz и показывает, что изменится. В файлы ничего не пишется, пока вы сами не нажмёте «Сохранить» или «Применить»." />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="AutoMetadataEnabledToggle"
                                              AutomationProperties.Name="Автоподбор тегов и обложки"

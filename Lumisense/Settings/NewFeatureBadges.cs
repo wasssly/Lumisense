@@ -4,16 +4,29 @@ namespace Lumisense;
 // и сама перестаёт показываться через VisibleMinorVersions версий после той, в которой настройка появилась.
 internal static class NewFeatureBadges
 {
-    // Сколько минорных версий после появления настройки метка ещё видна (появилась в 1.24 — видна в 1.24 и 1.25).
+    // Сколько минорных версий после появления настройки метка ещё видна (появилась в 1.25 — видна в 1.25 и 1.26).
     internal const int VisibleMinorVersions = 1;
 
     // Ключ метки → версия появления настройки. Новая настройка добавляется сюда и в разметку (<local:SettingBadge Key="…" />).
     private static readonly Dictionary<string, string> Introduced = new(StringComparer.Ordinal)
     {
-        ["IslandMoveKey"] = "1.24.0",
-        ["LyricsDeezer"] = "1.24.0",
-        ["LyricsLrcMux"] = "1.24.0",
-        ["NowPlayingMesh"] = "1.24.0",
+        ["IslandMoveKey"] = "1.25.0",
+        ["LyricsDeezer"] = "1.25.0",
+        ["LyricsLrcMux"] = "1.25.0",
+        ["NowPlayingMesh"] = "1.25.0",
+        ["IslandRingSide"] = "1.25.0",
+        ["IslandWordRoll"] = "1.25.0",
+        ["IslandLyricsWordRoll"] = "1.25.0",
+        ["ToggleStyleMiuix"] = "1.25.0",
+        ["CardStyle"] = "1.25.0",
+        ["SliderStyleMiuix"] = "1.25.0",
+        ["MainWindowLayoutCenter"] = "1.25.0",
+        ["CenterTinted"] = "1.25.0",
+        ["CenterControls"] = "1.25.0",
+        ["MoreMenuSpring"] = "1.25.0",
+        ["DiscordShowWhenPaused"] = "1.25.0",
+        ["AutoMetadata"] = "1.25.0",
+        ["EqualizerAutoEq"] = "1.25.0",
     };
 
     private static AppSettings? _settings;

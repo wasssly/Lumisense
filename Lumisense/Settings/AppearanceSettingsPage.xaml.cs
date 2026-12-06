@@ -112,6 +112,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
     private void ToggleStyleRadio_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        NewFeatureBadges.Dismiss("ToggleStyleMiuix");
 
         _settings.ToggleStyle = ToggleStyleMiuixRadio.IsChecked == true ? "Miuix" : "Default";
         _owner.ApplyToggleStyle();
@@ -121,6 +122,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
     private void CardStyleRadio_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        NewFeatureBadges.Dismiss("CardStyle");
 
         _settings.CardStyle = CardStyleGlassRadio.IsChecked == true ? "Glass"
             : CardStyleDepthRadio.IsChecked == true ? "Depth" : "Default";

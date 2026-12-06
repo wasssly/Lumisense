@@ -282,6 +282,7 @@ public sealed partial class EqualizerSettingsPage : System.Windows.Controls.User
 
     private void AutoEqImportButton_Click(object sender, RoutedEventArgs e)
     {
+        NewFeatureBadges.Dismiss("EqualizerAutoEq");
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = LocalizationService.Translate("Загрузить профиль AutoEq"),
