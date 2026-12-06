@@ -35,6 +35,62 @@ public sealed class SettingsIntegrityServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData(5, 30)]
+    [InlineData(100, 100)]
+    [InlineData(150, 150)]
+    [InlineData(400, 150)]
+    public void TryLoad_ClampsCoverGlowBrightness(int stored, int expected)
+    {
+        Assert.True(TryLoad($"{{\"IslandCoverGlowPercent\": {stored}}}", out var settings, out _));
+        Assert.Equal(expected, settings!.IslandCoverGlowPercent);
+    }
+
+    [Theory]
+    [InlineData("Plain", "Plain")]
+    [InlineData("Vinyl", "Vinyl")]
+    [InlineData("Glow", "Glow")]
+    [InlineData("Stack", "Stack")]
+    [InlineData("Cube", "Plain")]
+    public void TryLoad_KeepsKnownOpenCoverStylesAndFallsBackToPlain(string stored, string expected)
+    {
+        Assert.True(TryLoad($"{{\"IslandOpenCoverStyle\": \"{stored}\"}}", out var settings, out _));
+        Assert.Equal(expected, settings!.IslandOpenCoverStyle);
+    }
+
+    [Theory]
+    [InlineData(10, 50)]
+    [InlineData(50, 50)]
+    [InlineData(100, 100)]
+    [InlineData(115, 115)]
+    [InlineData(130, 115)]
+    [InlineData(500, 115)]
+    public void TryLoad_ClampsIslandCornerRadius(int stored, int expected)
+    {
+        Assert.True(TryLoad($"{{\"IslandCornerRadiusPercent\": {stored}}}", out var settings, out _));
+        Assert.Equal(expected, settings!.IslandCornerRadiusPercent);
+    }
+
+    [Theory]
+    [InlineData("Deck", "Deck")]
+    [InlineData("Ribbon", "Ribbon")]
+    [InlineData("Carousel", "Deck")]
+    public void TryLoad_KeepsKnownCoverTransitionsAndFallsBackToDeck(string stored, string expected)
+    {
+        Assert.True(TryLoad($"{{\"IslandCoverTransition\": \"{stored}\"}}", out var settings, out _));
+        Assert.Equal(expected, settings!.IslandCoverTransition);
+    }
+
+    [Theory]
+    [InlineData("Cascade", "Cascade")]
+    [InlineData("Classic", "Classic")]
+    [InlineData("Fancy", "Cascade")]
+    public void TryLoad_KeepsKnownLyricsOpenAnimationsAndFallsBackToCascade(string stored, string expected)
+    {
+        Assert.True(TryLoad($"{{\"IslandLyricsOpenAnimation\": \"{stored}\"}}", out var settings, out _));
+        Assert.Equal(expected, settings!.IslandLyricsOpenAnimation);
+    }
+
+    [Theory]
     [InlineData("Better Lyrics")]
     [InlineData("Binimum")]
     [InlineData("LyricsPlus")]

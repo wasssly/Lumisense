@@ -1,41 +1,46 @@
 using System.Windows;
-using Lumisense;
 using Xunit;
+using Point = System.Windows.Point;
 
 namespace Lumisense.Tests;
 
-// Контур Notch Nook: ровная верхняя сторона на краю экрана и «уши» наружу от прямоугольника.
 public sealed class IslandOutlineTests
 {
-    [Fact]
-    public void CreateNotch_ExtendsByEarOnBothSides_AndStartsAtTheTopEdge()
+    [Theory]
+    [InlineData(200, 48, 24)]
+    [InlineData(420, 184, 38)]
+    [InlineData(210, 34, 17)]
+    public void Outline_FillsTheRectangleAndKeepsCornersRounded(double width, double height, double radius)
     {
-        var rect = new Rect(100, 0, 200, 34);
+        var rect = new Rect(0, 0, width, height);
 
-        Rect bounds = IslandOutline.CreateNotch(rect, 14, 12).Bounds;
+        var outline = IslandOutline.Create(rect, radius);
 
-        Assert.Equal(88, bounds.Left, 0.5);
-        Assert.Equal(312, bounds.Right, 0.5);
-        Assert.Equal(0, bounds.Top, 0.5);
-        Assert.Equal(34, bounds.Bottom, 0.5);
+        Assert.Equal(width, outline.Bounds.Width, 1);
+        Assert.Equal(height, outline.Bounds.Height, 1);
+        Assert.True(outline.FillContains(new Point(width / 2, height / 2)));
+        Assert.False(outline.FillContains(new Point(0.5, 0.5)));
+        Assert.False(outline.FillContains(new Point(width - 0.5, height - 0.5)));
     }
 
     [Fact]
-    public void CreateNotch_WithoutEarOrRadius_IsPlainRectangle()
+    public void Outline_StartingAtTopCenterIsTheSameShape()
     {
-        Rect bounds = IslandOutline.CreateNotch(new Rect(10, 0, 100, 40), 0, 0).Bounds;
+        var rect = new Rect(0, 0, 300, 60);
 
-        Assert.Equal(new Rect(10, 0, 100, 40), bounds);
+        var plain = IslandOutline.Create(rect, 30);
+        var fromCenter = IslandOutline.Create(rect, 30, fromTopCenter: true);
+
+        Assert.Equal(plain.Bounds.Width, fromCenter.Bounds.Width, 3);
+        Assert.Equal(plain.Bounds.Height, fromCenter.Bounds.Height, 3);
+        Assert.Equal(plain.GetArea(), fromCenter.GetArea(), 3);
     }
 
     [Fact]
-    public void CreateNotch_ShrinksEarWhenShapeIsLowerThanRadiusPlusEar()
+    public void Outline_WithoutRoundingIsAPlainRectangle()
     {
-        // Высота 20: радиус сжимается до 10, и для уха остаётся тоже 10 (а не 12): ухо не заходит ниже начала нижнего скругления.
-        Rect bounds = IslandOutline.CreateNotch(new Rect(100, 0, 200, 20), 20, 12).Bounds;
+        var outline = IslandOutline.Create(new Rect(0, 0, 100, 40), 0);
 
-        Assert.Equal(90, bounds.Left, 0.5);
-        Assert.Equal(310, bounds.Right, 0.5);
-        Assert.Equal(20, bounds.Bottom, 0.5);
+        Assert.True(outline.FillContains(new Point(0.5, 0.5)));
     }
 }

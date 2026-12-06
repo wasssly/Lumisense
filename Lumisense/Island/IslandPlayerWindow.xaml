@@ -27,24 +27,15 @@
             <Setter Property="Height" Value="46" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
+            <!-- Нажатие на пружине (IslandMotion.cs): проседает быстро, возвращается с лёгким отскоком; двигается Root. -->
+            <Setter Property="local:PressSpring.Enabled" Value="True" />
+            <Setter Property="local:PressSpring.Depth" Value="0.88" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Root" Property="RenderTransform">
-                                    <Setter.Value>
-                                        <ScaleTransform ScaleX="0.86" ScaleY="0.86" />
-                                    </Setter.Value>
-                                </Setter>
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="False">
-                                <Setter Property="Opacity" Value="0.92" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -61,19 +52,46 @@
             <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <!-- Пункт меню: скруглённая плашка, которая плавно светлеет под курсором и слегка проседает при нажатии (PressSpring). -->
         <Style x:Key="IslandMenuRowStyle" TargetType="Button">
-            <Setter Property="Height" Value="38" />
+            <Setter Property="Height" Value="42" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="local:PressSpring.Enabled" Value="True" />
+            <Setter Property="local:PressSpring.Depth" Value="0.975" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Row" Background="Transparent" CornerRadius="12">
-                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        <Border x:Name="Root" CornerRadius="14" Margin="0,1" RenderTransformOrigin="0.5,0.5">
+                            <Border.Background>
+                                <SolidColorBrush x:Name="RowFill" Color="#00FFFFFF" />
+                            </Border.Background>
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="#26FFFFFF" />
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ColorAnimation Storyboard.TargetName="RowFill" Storyboard.TargetProperty="Color" To="#18FFFFFF" Duration="0:0:0.18">
+                                                <ColorAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </ColorAnimation.EasingFunction>
+                                            </ColorAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <ColorAnimation Storyboard.TargetName="RowFill" Storyboard.TargetProperty="Color" To="#00FFFFFF" Duration="0:0:0.28">
+                                                <ColorAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </ColorAnimation.EasingFunction>
+                                            </ColorAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -107,7 +125,9 @@
         <Path x:Name="ShadowNear" Fill="Black" Stroke="Black" StrokeThickness="16" StrokeLineJoin="Round" Opacity="0" IsHitTestVisible="False" />
 
         <Grid x:Name="Host">
-            <Path x:Name="Body" Fill="#FF000000" Stroke="#40FFFFFF" StrokeThickness="1.5" />
+            <Path x:Name="Body" Fill="#FF000000" />
+        <!-- Контур острова: линия целиком внутри силуэта (геометрия сдвинута внутрь на половину толщины), а не наполовину под обрезкой. -->
+        <Path x:Name="RimLine" Fill="{x:Null}" Stroke="#40FFFFFF" StrokeThickness="1.5" StrokeLineJoin="Round" IsHitTestVisible="False" />
 
             <Grid x:Name="CompactView" Width="210" Height="34" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <!-- Окно обрезки: длинная строка текста прокручивается внутри него. -->
@@ -126,8 +146,8 @@
                         </TextBlock>
                     </Canvas>
                 </Grid>
-                <local:IslandEqualizer x:Name="IslandBars" Width="21" Height="16" HorizontalAlignment="Right"
-                                       VerticalAlignment="Center" Margin="0,0,13,0" IsHitTestVisible="False" />
+                <local:IslandIndicator x:Name="CompactIndicator" Width="24" Height="16" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False" />
                 <local:SvgPathIcon x:Name="DeviceIcon" Icon="IconAudioWave" Size="16" Foreground="White"
                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"
                                    Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
@@ -216,105 +236,116 @@
             </Grid>
 
             <!-- Как у OpenView: меню открывает рост формы, а не масштаб, и без привязки к пикселям значки в строках стояли бы на дробных
-                 позициях (вид по центру растущей формы) и мерцали бы при каждом кадре раскрытия. -->
-            <Grid x:Name="MenuView" UseLayoutRounding="True" SnapsToDevicePixels="True" Width="270" Height="252" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
-                <!-- Подсветка пункта перетекает от одной строки к другой вслед за курсором (MoveMenuHighlight). -->
-                <Border x:Name="MenuHighlight" Margin="10,0,10,0" Height="38" VerticalAlignment="Top" CornerRadius="12" Background="#1FFFFFFF"
-                        Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-                    <Border.RenderTransform>
-                        <TransformGroup>
-                            <ScaleTransform x:Name="MenuHighlightStretch" />
-                            <TranslateTransform x:Name="MenuHighlightMove" />
-                        </TransformGroup>
-                    </Border.RenderTransform>
-                </Border>
-                <StackPanel x:Name="MenuStack" Margin="10,12,10,0" VerticalAlignment="Top">
+                 позициях (вид по центру растущей формы) и мерцали бы при каждом кадре раскрытия. Высоту задаёт ApplyMenuRows: строки разной высоты. -->
+            <Grid x:Name="MenuView" UseLayoutRounding="True" SnapsToDevicePixels="True" Width="284" Height="260" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                <StackPanel x:Name="MenuStack" Margin="10,10,10,0" VerticalAlignment="Top">
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="PlayPause" Click="MenuPlayPause_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon x:Name="MenuPlayIcon" Icon="IconPlay" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuPlayText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon x:Name="MenuPlayIcon" Icon="IconPlay" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuPlayText" Foreground="White" FontSize="13.5" Margin="48,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Button>
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="Next" Click="MenuNext_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconNext" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuNextText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon Icon="IconNext" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuNextText" Foreground="White" FontSize="13.5" Margin="48,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Button>
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="Previous" Click="MenuPrevious_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconPrevious" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuPreviousText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon Icon="IconPrevious" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuPreviousText" Foreground="White" FontSize="13.5" Margin="48,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Button>
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="Hide" Click="MenuHide_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconMinimizePlayer" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuHideText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon Icon="IconMinimizePlayer" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuHideText" Foreground="White" FontSize="13.5" Margin="48,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Button>
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="Expand" Click="MenuExpand_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconWindow" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuExpandText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon Icon="IconWindow" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuExpandText" Foreground="White" FontSize="13.5" Margin="48,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Button>
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="NowPlaying" Click="MenuNowPlaying_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconExpand" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuNowPlayingText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon Icon="IconExpand" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuNowPlayingText" Foreground="White" FontSize="13.5" Margin="48,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Button>
-                    <Grid Tag="Speed" Height="38" Background="Transparent">
-                        <local:SvgPathIcon Icon="IconSpeed" Size="16" Foreground="White" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                        <TextBlock x:Name="MenuSpeedText" Foreground="White" FontSize="13" Margin="40,0,0,0" Width="108" HorizontalAlignment="Left" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <local:IslandSlider x:Name="MenuSpeedSlider" Height="24" Margin="154,0,14,0" VerticalAlignment="Center" />
+                    <Grid Tag="Speed" Height="64" Background="Transparent">
+                        <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,7,0,0">
+                            <local:SvgPathIcon Icon="IconSpeed" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock x:Name="MenuSpeedText" Foreground="White" FontSize="13" Margin="48,13,12,0" VerticalAlignment="Top" TextTrimming="CharacterEllipsis" />
+                        <local:IslandSlider x:Name="MenuSpeedSlider" Height="24" Margin="14,0,14,6" VerticalAlignment="Bottom" />
                     </Grid>
-                    <Grid Tag="Pitch" Height="38" Background="Transparent">
-                        <local:SvgPathIcon Icon="IconMusicNote" Size="16" Foreground="White" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                        <TextBlock x:Name="MenuPitchText" Foreground="White" FontSize="13" Margin="40,0,0,0" Width="108" HorizontalAlignment="Left" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <local:IslandSlider x:Name="MenuPitchSlider" Height="24" Margin="154,0,14,0" VerticalAlignment="Center" />
+                    <Grid Tag="Pitch" Height="64" Background="Transparent">
+                        <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,7,0,0">
+                            <local:SvgPathIcon Icon="IconMusicNote" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock x:Name="MenuPitchText" Foreground="White" FontSize="13" Margin="48,13,12,0" VerticalAlignment="Top" TextTrimming="CharacterEllipsis" />
+                        <local:IslandSlider x:Name="MenuPitchSlider" Height="24" Margin="14,0,14,6" VerticalAlignment="Bottom" />
                     </Grid>
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="Overlay" Click="MenuOverlay_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconWrench" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuOverlayText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                            <local:SvgPathIcon x:Name="MenuOverlayCheck" Icon="IconCheckmark" Size="14" Foreground="White" Margin="8,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon Icon="IconWrench" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuOverlayText" Foreground="White" FontSize="13.5" Margin="48,0,36,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <!-- Точка справа: горит, пока режим совместимости включён (RefreshMenuTuning). -->
+                            <Ellipse x:Name="MenuOverlayCheck" Width="8" Height="8" Fill="White" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        </Grid>
                     </Button>
                     <Button Style="{StaticResource IslandMenuRowStyle}" Tag="Settings" Click="MenuSettings_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconSettings" Size="16" Foreground="White" Margin="12,0,12,0" VerticalAlignment="Center" />
-                            <TextBlock x:Name="MenuSettingsText" Foreground="White" FontSize="13.5" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="8,0,0,0">
+                                <local:SvgPathIcon Icon="IconSettings" Size="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="MenuSettingsText" Foreground="White" FontSize="13.5" Margin="48,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Grid>
                     </Button>
                 </StackPanel>
             </Grid>
 
-            <Grid x:Name="OpenView" UseLayoutRounding="True" SnapsToDevicePixels="True" Width="400" Height="176" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
-                <!-- Фон раскрытого острова (свечение, звёзды, матрица): сам решает, что рисовать, по настройке «Фон острова». -->
+            <Grid x:Name="OpenView" UseLayoutRounding="True" SnapsToDevicePixels="True" Width="420" Height="184" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                <!-- Фон раскрытого острова (свечение, волна, матрица): сам решает, что рисовать, по настройке «Фон острова». -->
                 <local:IslandBackdrop x:Name="IslandBackdropLayer" Visibility="Collapsed" />
-                <!-- Эквалайзер раскрытого острова: 8 колонок справа сверху; свёрнутый остров показывает свой. -->
-                <local:IslandEqualizer x:Name="OpenBars" Bars="8" Width="38" Height="26" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                       Margin="0,25,30,0" IsHitTestVisible="False" />
-                <StackPanel x:Name="OpenTitleStack" Margin="98,20,74,0" Height="64" VerticalAlignment="Top" IsHitTestVisible="False">
-                    <!-- Название: TextBlock задаёт размер и шрифт и показывает длинные названия, а слой Word roll катает буквы коротких. -->
-                    <Grid Margin="0,11,0,0">
-                        <TextBlock x:Name="OpenTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="16" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" />
-                        <local:WordRollLayer x:Name="OpenTitleRoll" />
-                    </Grid>
-                    <TextBlock x:Name="OpenArtist" local:LocalizationService.SkipTranslation="True" Foreground="#99FFFFFF" FontSize="13" Margin="0,2,0,0"
-                               TextTrimming="CharacterEllipsis" />
-                </StackPanel>
 
-                <Grid x:Name="LyricsPanel" Margin="24,92,24,90" Visibility="Collapsed" Opacity="0">
+                <Grid x:Name="LyricsPanel" Margin="20,122,20,70" Visibility="Collapsed" Opacity="0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <!-- Строки синхронного текста по две строки высотой: длинная строка переносится, а не обрезается. -->
                     <Grid ClipToBounds="True">
+                        <!-- «Прожектор»: мягкое пятно света за строками, появляется при открытии текста (PlayLyricsSpotlight). -->
+                        <Ellipse x:Name="LyricsSpotlight" Width="340" Height="170" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 IsHitTestVisible="False" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="#33FFFFFF" Offset="0" />
+                                    <GradientStop Color="#00FFFFFF" Offset="1" />
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                            <Ellipse.RenderTransform>
+                                <ScaleTransform ScaleX="0.5" ScaleY="0.5" />
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
                         <StackPanel x:Name="LyricsLines" VerticalAlignment="Center">
                             <Grid Height="40"><TextBlock x:Name="LyricLine0" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
                             <Grid Height="40"><TextBlock x:Name="LyricLine1" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
@@ -347,15 +378,36 @@
                     </Button>
                 </Grid>
 
-                <Grid x:Name="OpenSeekRow" Height="20" Margin="20,0,20,59" VerticalAlignment="Bottom">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="40" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="40" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ElapsedText" Foreground="#B3FFFFFF" FontSize="12" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale" VerticalAlignment="Center" Text="0:00" />
-                    <!-- Прозрачный фон: мышь ловит вся высота 20 px, а не только тонкая полоса. -->
-                    <Grid x:Name="SeekHost" Grid.Column="1" Background="Transparent" Cursor="Hand"
+                <!-- Содержимое раскрытого острова стоит по центру фиксированной ширины (ShapeOf(Open) без текста), поэтому когда остров расширяется под
+                     текст песни, шапка и кнопки не прыгают: форма расширяется вокруг них, а обложка сдвигается на ту же долю (SpotOf). -->
+                <Grid x:Name="OpenContent" Width="420" HorizontalAlignment="Center">
+                <!-- Шапка: слева крупная обложка (её ведёт код, см. OpenCover), справа название, исполнитель и перемотка; индикатор звука и громкость в правом верхнем углу. -->
+                <local:IslandIndicator x:Name="OpenIndicator" BarCount="8" Width="38" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                   Margin="0,20,32,0" IsHitTestVisible="False" />
+                <StackPanel x:Name="OpenTitleStack" Margin="128,18,76,0" Height="46" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <!-- Название: TextBlock задаёт размер и шрифт и показывает длинные названия, а слой Word roll катает буквы коротких. -->
+                    <Grid>
+                        <TextBlock x:Name="OpenTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="17" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <local:WordRollLayer x:Name="OpenTitleRoll" />
+                    </Grid>
+                    <TextBlock x:Name="OpenArtist" local:LocalizationService.SkipTranslation="True" Foreground="#99FFFFFF" FontSize="13" Margin="0,3,0,0"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel x:Name="OpenVolume" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="0,46,32,0" IsHitTestVisible="False">
+                    <local:SvgPathIcon x:Name="OpenVolumeIcon" Icon="IconSpeaker2" Size="13" VerticalAlignment="Center" />
+                    <local:RollingDigits x:Name="OpenVolumeText" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Перемотка: полоса на всю ширину правой колонки, под ней время (прошло слева, осталось справа). -->
+                <Grid x:Name="OpenSeekRow" Height="38" Margin="128,72,18,0" VerticalAlignment="Top">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="22" />
+                        <RowDefinition Height="16" />
+                    </Grid.RowDefinitions>
+                    <!-- Прозрачный фон: мышь ловит вся высота 22 px, а не только тонкая полоса. -->
+                    <Grid x:Name="SeekHost" Background="Transparent" Cursor="Hand"
                           MouseLeftButtonDown="SeekHost_MouseLeftButtonDown" MouseMove="SeekHost_MouseMove"
                           MouseLeftButtonUp="SeekHost_MouseLeftButtonUp" MouseLeave="SeekHost_MouseLeave" SizeChanged="SeekHost_SizeChanged">
                         <local:IslandSeekBar x:Name="SeekSegments" Visibility="Collapsed" />
@@ -364,85 +416,83 @@
                         <Border x:Name="SeekFill" Height="5" CornerRadius="2.5" Background="White" Width="0"
                                 HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
                     </Grid>
-                    <TextBlock x:Name="RemainingText" Grid.Column="2" Foreground="#B3FFFFFF" FontSize="12" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
+                    <TextBlock x:Name="ElapsedText" Grid.Row="1" Foreground="#99FFFFFF" FontSize="11" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
+                               HorizontalAlignment="Left" VerticalAlignment="Center" Text="0:00" />
+                    <TextBlock x:Name="RemainingText" Grid.Row="1" Foreground="#99FFFFFF" FontSize="11" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
                                HorizontalAlignment="Right" VerticalAlignment="Center" Text="–0:00" />
                 </Grid>
 
-                <StackPanel x:Name="OpenVolume" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
-                            Margin="0,55,30,0" IsHitTestVisible="False">
-                    <local:SvgPathIcon x:Name="OpenVolumeIcon" Icon="IconSpeaker2" Size="13" VerticalAlignment="Center" />
-                    <local:RollingDigits x:Name="OpenVolumeText" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-
-                <!-- Боковые кнопки: функцию каждой (избранное, повтор, текст песни) выбирают в настройках. У повтора
-                     перемешивание включается ПКМ или вытягиванием кнопки вверх/вниз. -->
-                <Button x:Name="LeftSideButton" Style="{StaticResource IslandIconButtonStyle}" Width="42" Height="42"
-                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="34,0,0,13" Click="SideButton_Click"
+                <!-- Нижний ряд: переключение треков и «играть» по центру, боковые кнопки (избранное, повтор, текст песни — функции выбирают в настройках)
+                     у краёв карточки. У повтора перемешивание включается ПКМ или вытягиванием кнопки вверх/вниз. -->
+                <Button x:Name="LeftSideButton" Style="{StaticResource IslandIconButtonStyle}" Width="42" Height="42" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Margin="30,0,0,16" Click="SideButton_Click"
                         MouseRightButtonUp="SideButton_MouseRightButtonUp"
                         PreviewMouseLeftButtonDown="SideButton_PreviewMouseLeftButtonDown" PreviewMouseMove="SideButton_PreviewMouseMove">
-                    <Grid>
+                    <Grid UseLayoutRounding="False" SnapsToDevicePixels="False">
                         <local:SvgPathIcon x:Name="LeftSideIcon" Icon="IconHeart" Size="18" Foreground="#CCFFFFFF" />
                         <Ellipse x:Name="LeftSideDot" Width="4" Height="4" Fill="White" HorizontalAlignment="Center"
                                  VerticalAlignment="Bottom" Margin="0,0,0,-7" Opacity="0" />
                     </Grid>
                 </Button>
-                <Button x:Name="RightSideButton" Style="{StaticResource IslandIconButtonStyle}" Width="42" Height="42"
-                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,34,13" Click="SideButton_Click"
+                <Button x:Name="RightSideButton" Style="{StaticResource IslandIconButtonStyle}" Width="42" Height="42" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Margin="0,0,30,16" Click="SideButton_Click"
                         MouseRightButtonUp="SideButton_MouseRightButtonUp"
                         PreviewMouseLeftButtonDown="SideButton_PreviewMouseLeftButtonDown" PreviewMouseMove="SideButton_PreviewMouseMove">
-                    <Grid>
+                    <Grid UseLayoutRounding="False" SnapsToDevicePixels="False">
                         <local:SvgPathIcon x:Name="RightSideIcon" Icon="IconLyrics" Size="18" Foreground="#CCFFFFFF" />
                         <Ellipse x:Name="RightSideDot" Width="4" Height="4" Fill="White" HorizontalAlignment="Center"
                                  VerticalAlignment="Bottom" Margin="0,0,0,-7" Opacity="0" />
                     </Grid>
                 </Button>
-
-                <StackPanel x:Name="OpenTransport" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8">
-                    <Button Style="{StaticResource IslandIconButtonStyle}" Click="PrevButton_Click">
-                        <Grid>
+                <StackPanel x:Name="OpenTransport" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10">
+                    <Button Style="{StaticResource IslandIconButtonStyle}" Width="44" Height="44" VerticalAlignment="Center" Click="PrevButton_Click">
+                        <Grid UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="PrevNudge" />
                             </Grid.RenderTransform>
-                            <Path Data="M0,1 L10,10 L0,19 Z M10,1 L20,10 L10,19 Z" Fill="White" Stroke="White" StrokeThickness="2"
-                                  StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
-                                <Path.RenderTransform>
-                                    <ScaleTransform ScaleX="-1" />
-                                </Path.RenderTransform>
-                            </Path>
+                            <local:SvgPathIcon Icon="IconPrevious" Size="24" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                     </Button>
-                    <Button Style="{StaticResource IslandIconButtonStyle}" Width="52" Height="52" Margin="16,0" Click="PlayPauseButton_Click">
-                        <Grid>
-                            <Path x:Name="PlayIcon" Data="M2,1 L16,10 L2,19 Z" Fill="White" Stroke="White" StrokeThickness="2.5"
-                                  StrokeLineJoin="Round" Margin="4,0,0,0" RenderTransformOrigin="0.5,0.5">
-                                <Path.RenderTransform>
-                                    <ScaleTransform />
-                                </Path.RenderTransform>
-                            </Path>
-                            <Path x:Name="PauseIcon" Data="M1,1 H6 V19 H1 Z M12,1 H17 V19 H12 Z" Fill="White" Stroke="White"
-                                  StrokeThickness="2" StrokeLineJoin="Round" Opacity="0" RenderTransformOrigin="0.5,0.5">
-                                <Path.RenderTransform>
-                                    <ScaleTransform />
-                                </Path.RenderTransform>
-                            </Path>
+                    <!-- Главная кнопка: белый диск фиксированного размера; значок перетекает между «играть» и «паузой» (PlayPauseGlyph). -->
+                    <Button Style="{StaticResource IslandIconButtonStyle}" Width="54" Height="54" Margin="8,0" VerticalAlignment="Center" Click="PlayPauseButton_Click"
+                            local:PressSpring.Depth="0.94" local:PressSpring.ReleaseDamping="1">
+                        <Grid Width="54" Height="54" UseLayoutRounding="False" SnapsToDevicePixels="False">
+                            <Ellipse Fill="White" />
+                            <local:PlayPauseGlyph x:Name="PlayGlyph" Width="26" Height="26" Foreground="#FF0A0A0A" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                     </Button>
-                    <Button Style="{StaticResource IslandIconButtonStyle}" Click="NextButton_Click">
-                        <Grid>
+                    <Button Style="{StaticResource IslandIconButtonStyle}" Width="44" Height="44" VerticalAlignment="Center" Click="NextButton_Click">
+                        <Grid UseLayoutRounding="False" SnapsToDevicePixels="False">
                             <Grid.RenderTransform>
                                 <TranslateTransform x:Name="NextNudge" />
                             </Grid.RenderTransform>
-                            <Path Data="M0,1 L10,10 L0,19 Z M10,1 L20,10 L10,19 Z" Fill="White" Stroke="White" StrokeThickness="2"
-                                  StrokeLineJoin="Round" />
+                            <local:SvgPathIcon Icon="IconNext" Size="24" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                     </Button>
                 </StackPanel>
+                </Grid>
             </Grid>
 
             <Canvas IsHitTestVisible="False">
+                <!-- Варианты обложки раскрытого острова (настройка «Вид обложки в раскрытом острове»): стопка карточек и свечение лежат под обложкой,
+                     пластинка (бороздки и ось) накладывается поверх неё из кода (CoverHost.Children). Двигает и размеряет их ApplyCoverStyle. -->
+                <Border x:Name="CoverStackBack2" Opacity="0" Visibility="Collapsed" />
+                <Border x:Name="CoverStackBack1" Opacity="0" Visibility="Collapsed" />
+                <Ellipse x:Name="CoverGlow" Opacity="0" Visibility="Collapsed">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop x:Name="CoverGlowCore" Color="#B0FFFFFF" Offset="0" />
+                            <GradientStop x:Name="CoverGlowMid" Color="#50FFFFFF" Offset="0.45" />
+                            <GradientStop x:Name="CoverGlowEdge" Color="#00FFFFFF" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
                 <Grid x:Name="CoverHost" RenderTransformOrigin="0.5,0.5">
                     <Grid.RenderTransform>
-                        <ScaleTransform x:Name="CoverScale" />
+                        <TransformGroup>
+                            <ScaleTransform x:Name="CoverScale" />
+                            <RotateTransform x:Name="CoverSpin" />
+                        </TransformGroup>
                     </Grid.RenderTransform>
                 </Grid>
             </Canvas>
@@ -472,7 +522,7 @@
 
         <!-- Полоса прогресса трека по контуру свёрнутого острова (IslandPlayerWindow.UpdateProgressRimShape). Вне Host: его обрезка
              по контуру съела бы внешнюю половину линии. -->
-        <Path x:Name="ProgressRim" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round"
+        <Path x:Name="ProgressRim" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round"
               StrokeLineJoin="Round" Fill="Transparent" IsHitTestVisible="False" Visibility="Collapsed" />
     </Grid>
 </Window>

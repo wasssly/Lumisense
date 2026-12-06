@@ -93,7 +93,9 @@ public sealed class LumiProfileSettingsCoverageTests
             case nameof(AppSettings.MiniPlayerStyle): return current as string == "Classic" ? "Island" : "Classic";
             case nameof(AppSettings.IslandLeftButton): return current as string == "Repeat" ? "Lyrics" : "Repeat";
             case nameof(AppSettings.IslandRightButton): return current as string == "Repeat" ? "Favorite" : "Repeat";
-            case nameof(AppSettings.IslandEqualizerStyle): return current as string == "Bars" ? "Dots" : "Bars";
+            case nameof(AppSettings.IslandOpenCoverStyle): return current as string == "Plain" ? "Vinyl" : "Plain";
+            case nameof(AppSettings.IslandCoverTransition): return current as string == "Deck" ? "Ribbon" : "Deck";
+            case nameof(AppSettings.IslandLyricsOpenAnimation): return current as string == "Cascade" ? "Classic" : "Cascade";
             case nameof(AppSettings.IslandBackdrop): return current as string == "None" ? "Wave" : "None";
             case nameof(AppSettings.IslandSeekStyle): return current as string == "Plain" ? "Segments" : "Plain";
             case nameof(AppSettings.IslandRingSide): return current as string == "Off" ? "Right" : "Off";

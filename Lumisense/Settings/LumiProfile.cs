@@ -121,7 +121,7 @@ public static class LumiProfileIO
             (settings.SettingsNavigationStyle?.Length ?? 0) > 32 ||
             (settings.SettingsNavigationLabelMode?.Length ?? 0) > 32)
             return false;
-        if (settings.IslandScalePercent is < 80 or > 120 || settings.IslandWidthPercent is < 80 or > 130 || settings.IslandTopGap is < 0 or > 40
+        if (settings.IslandScalePercent is < 80 or > 120 || settings.IslandWidthPercent is < 80 or > 130 || settings.IslandCornerRadiusPercent is < 50 or > 115 || settings.IslandCoverGlowPercent is < 30 or > 150 || settings.IslandTopGap is < 0 or > 40
             || settings.IslandHideSeconds is < 3 or > 60 || settings.IslandCollapseSeconds is < 1 or > 15)
             return false;
         if (!double.IsFinite(settings.PlaybackSpeed) || settings.PlaybackSpeed < 0.5 || settings.PlaybackSpeed > 2.0)
@@ -439,10 +439,14 @@ public static class LumiProfileIO
             target.IslandRightButton = target.IslandLeftButton == "Lyrics" ? "Favorite" : "Lyrics";
         target.IslandRoundCover = source.IslandRoundCover;
         target.IslandAcceptDrops = source.IslandAcceptDrops;
-        if (source.IslandEqualizerStyle is "Bars" or "Dots") target.IslandEqualizerStyle = source.IslandEqualizerStyle;
+        target.IslandCornerRadiusPercent = source.IslandCornerRadiusPercent;
+        target.IslandCoverGlowPercent = source.IslandCoverGlowPercent;
+        if (source.IslandOpenCoverStyle is "Plain" or "Vinyl" or "Glow" or "Stack") target.IslandOpenCoverStyle = source.IslandOpenCoverStyle;
+        if (source.IslandCoverTransition is "Deck" or "Ribbon") target.IslandCoverTransition = source.IslandCoverTransition;
+        if (source.IslandLyricsOpenAnimation is "Cascade" or "Classic") target.IslandLyricsOpenAnimation = source.IslandLyricsOpenAnimation;
         if (source.IslandShape is "Capsule" or "Circle" or "Notch") target.IslandShape = source.IslandShape;
         target.IslandNotchHoverOpen = source.IslandNotchHoverOpen;
-        if (source.IslandBackdrop is "None" or "Glow" or "Matrix" or "Wave") target.IslandBackdrop = source.IslandBackdrop;
+        if (source.IslandBackdrop is "None" or "Glow" or "Matrix" or "Wave" or "Aura") target.IslandBackdrop = source.IslandBackdrop;
         if (source.IslandSeekStyle is "Plain" or "Segments") target.IslandSeekStyle = source.IslandSeekStyle;
         if (source.IslandRingSide is "Off" or "Left" or "Right") target.IslandRingSide = source.IslandRingSide;
         if (source.IslandMoveKey is "Control" or "Alt" or "Shift") target.IslandMoveKey = source.IslandMoveKey;

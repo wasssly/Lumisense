@@ -51,15 +51,15 @@ internal partial class IslandPlayerWindow : Window
     private const double NotchEar = 12;
     private static readonly TimeSpan NotchHoverDelay = TimeSpan.FromMilliseconds(280);
     private static readonly Shape ToastShape = new(340, 68, 30);
-    private static readonly Shape OpenShape = new(400, 176, 40);
-    private static readonly Shape OpenLyricsShape = new(440, 412, 40);
-    private const double MenuRowHeight = 38, MenuPadding = 24;
+    private static readonly Shape OpenShape = new(420, 184, 38);
+    private static readonly Shape OpenLyricsShape = new(464, 424, 38);
+    private const double MenuWidth = 284, MenuPadding = 22;
     private static readonly Shape VolumeShape = new(250, 34, 17);
     private static readonly Shape DropShape = new(320, 78, 34);
     private static readonly CoverSpot CompactCover = new(7, 6, 22);
     private static readonly CoverSpot CircleCover = new(2, 2, 30);
     private static readonly CoverSpot ToastCover = new(12, 12, 44);
-    private static readonly CoverSpot OpenCover = new(20, 20, 64);
+    private static readonly CoverSpot OpenCover = new(16, 16, 96);
     private static readonly TimeSpan SettingsOpenDelay = TimeSpan.FromMilliseconds(280);
     private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(3.2);
 
@@ -67,11 +67,11 @@ internal partial class IslandPlayerWindow : Window
     // но не раньше ToastLyricMinMs, чтобы название успело прочитаться.
     private static readonly TimeSpan ToastDurationWithLyrics = TimeSpan.FromSeconds(2.2);
     private const long ToastLyricMinMs = 1000;
-    private static readonly TimeSpan CoverSlide = TimeSpan.FromMilliseconds(460);
+    private static readonly TimeSpan CoverSlide = TimeSpan.FromMilliseconds(560);
     private static readonly TimeSpan FadeInDelay = TimeSpan.FromMilliseconds(70);
     private static readonly double[] LyricOpacity = [0.25, 0.5, 1, 0.5, 0.25];
     private static readonly double[] LyricScale = [0.88, 0.92, 1.08, 0.92, 0.88];
-    private static readonly TimeSpan LyricSlide = TimeSpan.FromMilliseconds(420);
+    private static readonly TimeSpan LyricSlide = TimeSpan.FromMilliseconds(460), LyricSpring = TimeSpan.FromMilliseconds(640);
     private static readonly Color DefaultRim = Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF);
     private static readonly Brush DimBrush = CreateDimBrush();
 
@@ -135,6 +135,8 @@ internal partial class IslandPlayerWindow : Window
     private Brush _accentBrush = Brushes.White;
     private string _lastTitle = "";
     private Brush? _shownArt;
+    private readonly System.Windows.Controls.Viewbox _vinyl = BuildVinyl();
+    private bool _spinning;
     private System.Windows.Controls.Border? _coverLayer;
     private double _clipSize = -1, _clipRadius = -1;
     private TimeSpan _lastFrame = TimeSpan.MinValue;
@@ -154,6 +156,7 @@ internal partial class IslandPlayerWindow : Window
             line.RenderTransform = new ScaleTransform();
         }
         ReadAlongHost.RenderTransform = (ScaleTransform)LyricLine2.RenderTransform;
+        CoverHost.Children.Add(_vinyl);
         ApplyLyricStyles();
         // Текст при смене трека гаснет и появляется со сдвигом; сдвиг лежит на самом TextBlock.
         foreach (var block in new[] { CompactTitle, ToastTitle, ToastArtist, OpenTitle, OpenArtist })
@@ -166,23 +169,16 @@ internal partial class IslandPlayerWindow : Window
                 Children = { new ScaleTransform(1, 1), new ScaleTransform(1, 1), new TranslateTransform() }
             };
         }
-        Body.Stroke = _rimBrush;
+        RimLine.Stroke = _rimBrush;
         RenderOptions.SetBitmapScalingMode(CoverHost, BitmapScalingMode.HighQuality);
 
-        IslandBars.Level = () => _host.AudioLevelMeter?.NormalizedLevel ?? 0;
-        IslandBars.Spectrum = bands => _host.AudioLevelMeter?.ReadSpectrum(bands) ?? false;
-        OpenBars.Level = IslandBars.Level;
-        OpenBars.Spectrum = IslandBars.Spectrum;
-        IslandBackdropLayer.Spectrum = IslandBars.Spectrum;
+        CompactIndicator.Level = () => _host.AudioLevelMeter?.NormalizedLevel ?? 0;
+        CompactIndicator.Spectrum = bands => _host.AudioLevelMeter?.ReadSpectrum(bands) ?? false;
+        OpenIndicator.Level = CompactIndicator.Level;
+        OpenIndicator.Spectrum = CompactIndicator.Spectrum;
+        IslandBackdropLayer.Spectrum = CompactIndicator.Spectrum;
         IslandBackdropLayer.Rounding = OpenShape.Radius;
         SetupMenuSliders();
-        foreach (FrameworkElement row in MenuStack.Children.OfType<FrameworkElement>())
-        {
-            var target = row;
-            row.MouseEnter += (_, _) => MoveMenuHighlight(target);
-        }
-
-        MenuView.MouseLeave += (_, _) => HideMenuHighlight();
         _hoverOpenTimer.Tick += (_, _) =>
         {
             _hoverOpenTimer.Stop();
@@ -239,6 +235,7 @@ internal partial class IslandPlayerWindow : Window
         };
 
         _host.TrackInfoChanged += OnTrackInfoChanged;
+        _host.UpcomingArtChanged += OnUpcomingArtChanged;
         _host.OutputDeviceChanged += OnOutputDeviceChanged;
         DeviceIcon.Icon = AudioOutputKindClassifier.IconKey(_host.CurrentOutputKind);
         _host.PlaybackState.Changed += OnPlaybackChanged;
@@ -276,6 +273,8 @@ internal partial class IslandPlayerWindow : Window
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         _host.TrackInfoChanged -= OnTrackInfoChanged;
+        _host.UpcomingArtChanged -= OnUpcomingArtChanged;
+        _host.SetIslandUpcomingArtWanted(false);
         _host.OutputDeviceChanged -= OnOutputDeviceChanged;
         _host.PlaybackState.Changed -= OnPlaybackChanged;
         _host.VolumeChanged -= OnHostVolumeChanged;
@@ -400,11 +399,15 @@ internal partial class IslandPlayerWindow : Window
     {
         var brush = new SolidColorBrush(_host.GetResolvedAccentColor());
         brush.Freeze();
-        IslandBars.Fill = OpenBars.Fill = brush.Color;
+        CompactIndicator.Fill = OpenIndicator.Fill = brush.Color;
         DeviceIcon.Foreground = brush;
         MenuSpeedSlider.Accent = MenuPitchSlider.Accent = brush.Color;
         SeekSegments.Accent = brush.Color;
         IslandBackdropLayer.Tint(brush.Color);
+        Color glow = brush.Color;
+        CoverGlowCore.Color = Color.FromArgb(0xFF, glow.R, glow.G, glow.B);
+        CoverGlowMid.Color = Color.FromArgb(0xA0, glow.R, glow.G, glow.B);
+        CoverGlowEdge.Color = Color.FromArgb(0, glow.R, glow.G, glow.B);
         _accentBrush = brush;
         RefreshControlStates();
         UpdateRim();
@@ -417,18 +420,19 @@ internal partial class IslandPlayerWindow : Window
         UpdateAway(true);
         CompactView.Width = ShapeOf(State.Compact).Width;
         ToastView.Width = ShapeOf(State.Toast).Width;
-        OpenView.Width = ShapeOf(State.Open).Width;
-        OpenBars.Visibility = Settings.IslandShowEqualizer ? Visibility.Visible : Visibility.Collapsed;
+        SizeOpenView();
+        IslandBackdropLayer.Rounding = ShapeOf(State.Open).Radius;
+        OpenIndicator.Visibility = Settings.IslandShowEqualizer ? Visibility.Visible : Visibility.Collapsed;
         MenuSpeedSlider.Zoom = MenuPitchSlider.Zoom = UserScale;
-        IslandBars.Visibility = ShowBarsInCompact ? Visibility.Visible : Visibility.Collapsed;
+        CompactIndicator.Visibility = ShowBarsInCompact ? Visibility.Visible : Visibility.Collapsed;
         DeviceIcon.Visibility = ShowDeviceInCompact ? Visibility.Visible : Visibility.Collapsed;
         CompactTitle.Visibility = CompactTitleRoll.Visibility = IsCircle ? Visibility.Collapsed : Visibility.Visible;
-        IslandBars.Dots = OpenBars.Dots = Settings.IslandEqualizerStyle == "Dots";
         IslandBackdropLayer.Mode = Settings.IslandBackdrop switch
         {
             "Glow" => IslandBackdrop.Layers.Glow,
             "Matrix" => IslandBackdrop.Layers.Matrix,
             "Wave" => IslandBackdrop.Layers.Wave,
+            "Aura" => IslandBackdrop.Layers.Aura,
             _ => IslandBackdrop.Layers.None,
         };
         bool segments = Settings.IslandSeekStyle == "Segments";
@@ -531,7 +535,10 @@ internal partial class IslandPlayerWindow : Window
             return;
         }
 
-        var outline = IslandOutline.Create(_pillRect, _pillRadius, fromTopCenter: true);
+        // Линия целиком лежит внутри силуэта (а не наполовину снаружи), как и обводка тела: у конца прогресса нет выступа за край острова.
+        double inset = ProgressRim.StrokeThickness / 2;
+        var line = new Rect(_pillRect.X + inset, _pillRect.Y + inset, Math.Max(0, _pillRect.Width - 2 * inset), Math.Max(0, _pillRect.Height - 2 * inset));
+        var outline = IslandOutline.Create(line, Math.Max(0, _pillRadius - inset), fromTopCenter: true);
         ProgressRim.Data = outline;
         _rimLength = OutlineLength(outline);
         ProgressRim.Visibility = Visibility.Visible;
@@ -615,11 +622,15 @@ internal partial class IslandPlayerWindow : Window
         if (state == State.Compact && IsCircle) return CircleShape;
 
         var shape = BaseShapeOf(state);
+        if (!IsNotch) shape = shape with { Radius = shape.Radius * CornerScale };
         double width = shape.Width * WidthFactor;
         // Со строкой текста песни свёрнутый остров растёт ровно под неё.
         if (state == State.Compact && _compactLyricsWidth is { } fitted) width = Math.Max(width, fitted);
         return state is State.Compact or State.Toast or State.Open ? shape with { Width = width } : shape;
     }
+
+    // Настройка «Скругление углов острова» (50–130 %): во сколько раз меняется радиус; у капсулы он и так равен половине высоты.
+    private double CornerScale => Settings.IslandCornerRadiusPercent / 100.0;
 
     private Shape BaseShapeOf(State state) => state switch
     {
@@ -627,16 +638,28 @@ internal partial class IslandPlayerWindow : Window
         State.Open => _lyricsShown ? OpenLyricsShape : OpenShape,
         State.Volume => VolumeShape,
         State.Drop => DropShape,
-        State.Menu => new Shape(270, VisibleMenuRows * MenuRowHeight + MenuPadding, 32),
+        State.Menu => new Shape(MenuWidth, _menuHeight, 30),
         _ => IsNotch ? NotchShape : CompactShape
     };
 
     private CoverSpot SpotOf(State state) => state switch
     {
         State.Toast => ToastCover,
-        State.Open => OpenCover,
+        State.Open => OpenSpot(),
         _ => IsCircle ? CircleCover : CompactCover
     };
+
+    // Содержимое раскрытого острова стоит по центру и при расширении под текст песни не едет, поэтому обложка сдвигается на половину прироста ширины.
+    private CoverSpot OpenSpot() => OpenCover with { Left = OpenCover.Left + (ShapeOf(State.Open).Width - OpenShape.Width * WidthFactor) / 2 };
+
+    // Размер раскрытого вида: он сразу нужной ширины и высоты (как в версии 1.24.0), растёт форма острова; содержимое держит ширину без текста.
+    private void SizeOpenView()
+    {
+        var shape = ShapeOf(State.Open);
+        OpenView.Width = shape.Width;
+        OpenView.Height = shape.Height;
+        OpenContent.Width = OpenShape.Width * WidthFactor;
+    }
 
     private FrameworkElement ViewOf(State state) => state switch
     {
@@ -864,7 +887,10 @@ internal partial class IslandPlayerWindow : Window
         Host.Clip = outline;
         // Обводка шла бы светлой линией по верхнему краю экрана, поэтому в Notch Nook её нет.
         double stroke = IsNotch ? 0 : BodyStrokeThickness;
-        if (Body.StrokeThickness != stroke) Body.StrokeThickness = stroke;
+        if (RimLine.StrokeThickness != stroke) RimLine.StrokeThickness = stroke;
+        RimLine.Data = stroke > 0
+            ? IslandOutline.Create(new Rect(pill.X + stroke / 2, pill.Y + stroke / 2, Math.Max(0, pill.Width - stroke), Math.Max(0, pill.Height - stroke)), Math.Max(0, r - stroke / 2))
+            : Geometry.Empty;
         _pillRect = pill;
         _pillRadius = r;
         UpdateProgressRimShape();
@@ -887,6 +913,11 @@ internal partial class IslandPlayerWindow : Window
 
         double size = Math.Max(_coverSize.Value, 1);
         double radiusRatio = Settings.IslandRoundCover ? RoundCoverRadiusRatio : CoverRadiusRatio;
+
+        // Насколько обложка «раскрыта» (0 у свёрнутого острова, 1 у раскрытого): варианты вида обложки нужны только там.
+        double openness = Math.Clamp((size - 56) / 32, 0, 1);
+        string coverStyle = openness > 0 ? Settings.IslandOpenCoverStyle : "Plain";
+        if (coverStyle == "Vinyl") radiusRatio += (RoundCoverRadiusRatio - radiusRatio) * openness;
         // Обложка в круге круглая, а при раскрытии острова плавно возвращается к обычной форме: пока она растёт от 30 до 44 px.
         if (IsCircle) radiusRatio = RoundCoverRadiusRatio + (radiusRatio - RoundCoverRadiusRatio) * Math.Clamp((size - CircleCover.Size) / 14, 0, 1);
         double radius = size * radiusRatio;
@@ -903,6 +934,147 @@ internal partial class IslandPlayerWindow : Window
         CoverScale.ScaleX = CoverScale.ScaleY = Math.Max(_coverScale.Value, MinScale);
         Canvas.SetLeft(CoverHost, pill.Left + _coverLeft.Value);
         Canvas.SetTop(CoverHost, _coverTop.Value);
+        ApplyCoverStyle(coverStyle, openness, size, radius);
+    }
+
+    // Вид обложки в раскрытом острове: «Стопка» — две уменьшенные тусклые копии, выглядывающие сверху; «Свечение» — мягкое пятно цвета обложки под ней;
+    // «Пластинка» — круглая обложка с бороздками и осью, которая крутится, пока играет музыка. Всё проявляется по мере раскрытия острова.
+    private void ApplyCoverStyle(string style, double openness, double size, double radius)
+    {
+        double drawn = size * CoverScale.ScaleX, cx = Canvas.GetLeft(CoverHost) + size / 2, cy = Canvas.GetTop(CoverHost) + size / 2;
+
+        // Копии меньше обложки и поднимаются выше, чем на половину разницы размеров, иначе их верх оказался бы за обложкой: ближняя выглядывает на ~6 %,
+        // дальняя на ~12 % её высоты.
+        bool stack = style == "Stack";
+        if (stack != _upcomingWanted)
+        {
+            _upcomingWanted = stack;
+            _host.SetIslandUpcomingArtWanted(stack);
+            if (stack) RefreshStackArt();
+        }
+
+        PlaceStackLayer(CoverStackBack1, stack && _stackExists[0], drawn * 0.9, cx, cy - drawn * 0.11, radius * 0.9 * drawn / size, 0.6 * openness);
+        PlaceStackLayer(CoverStackBack2, stack && _stackExists[1], drawn * 0.8, cx, cy - drawn * 0.22, radius * 0.8 * drawn / size, 0.35 * openness);
+
+        bool glow = style == "Glow";
+        CoverGlow.Visibility = glow ? Visibility.Visible : Visibility.Collapsed;
+        if (glow)
+        {
+            // Ползунок «Яркость свечения обложки»: сила 0,3–1,5 делает пятно ярче (до предела полной непрозрачности) и шире.
+            double strength = Settings.IslandCoverGlowPercent / 100.0, span = drawn * (2.2 + 0.7 * strength);
+            CoverGlow.Width = CoverGlow.Height = span;
+            Canvas.SetLeft(CoverGlow, cx - span / 2);
+            Canvas.SetTop(CoverGlow, cy - span / 2);
+            CoverGlow.Opacity = Math.Min(1, 0.85 * strength) * openness;
+        }
+
+        _vinyl.Opacity = style == "Vinyl" ? openness : 0;
+        UpdateVinylSpin();
+    }
+
+    // «Стопка» показывает обложки следующих по очереди треков: ближний позади главной обложки, за ним следующий. Нет такого трека
+    // (конец очереди) — слоя нет; у трека нет обложки или она ещё грузится — серая заглушка.
+    private bool _upcomingWanted;
+    private readonly bool[] _stackExists = new bool[2];
+
+    private void OnUpcomingArtChanged()
+    {
+        if (_upcomingWanted) RefreshStackArt();
+    }
+
+    private void RefreshStackArt()
+    {
+        if (!_upcomingWanted) return;
+
+        var upcoming = _host.GetUpcomingArt(2);
+        System.Windows.Controls.Border[] layers = [CoverStackBack1, CoverStackBack2];
+        for (int i = 0; i < layers.Length; i++)
+        {
+            _stackExists[i] = i < upcoming.Count && upcoming[i].Exists;
+            if (!_stackExists[i]) continue;
+
+            if (upcoming[i].Art is { } art)
+            {
+                var brush = new ImageBrush(art) { Stretch = Stretch.UniformToFill };
+                brush.Freeze();
+                layers[i].Background = brush;
+            }
+            else layers[i].Background = new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+        }
+
+        if (!_loopRunning) ApplyShape();
+    }
+
+    private static void PlaceStackLayer(System.Windows.Controls.Border layer, bool shown, double size, double cx, double cy, double radius, double opacity)
+    {
+        layer.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        if (!shown) return;
+
+        layer.Width = layer.Height = size;
+        layer.CornerRadius = new CornerRadius(radius);
+        layer.Opacity = opacity;
+        Canvas.SetLeft(layer, cx - size / 2);
+        Canvas.SetTop(layer, cy - size / 2);
+    }
+
+    // Пластинка вращается, пока остров раскрыт и музыка играет; при паузе замедляется и замирает (докручивает на несколько градусов).
+    // В любом другом виде обложки угол возвращается к нулю сразу, иначе обложка осталась бы повёрнутой.
+    private void UpdateVinylSpin()
+    {
+        bool vinyl = Settings.IslandOpenCoverStyle == "Vinyl";
+        if (!vinyl)
+        {
+            if (_spinning || CoverSpin.Angle != 0)
+            {
+                _spinning = false;
+                CoverSpin.BeginAnimation(RotateTransform.AngleProperty, null);
+                CoverSpin.Angle = 0;
+            }
+
+            return;
+        }
+
+        bool want = _state == State.Open && _isPlaying && !ReduceMotion;
+        if (want == _spinning) return;
+
+        _spinning = want;
+        double angle = CoverSpin.Angle;
+        CoverSpin.BeginAnimation(RotateTransform.AngleProperty, null);
+        CoverSpin.Angle = angle;
+        if (want)
+            CoverSpin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(angle, angle + 360, TimeSpan.FromSeconds(7)) { RepeatBehavior = RepeatBehavior.Forever });
+        else if (!ReduceMotion)
+            CoverSpin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(angle, angle + 36, TimeSpan.FromMilliseconds(900)) { EasingFunction = AppleMotion.Decelerate });
+    }
+
+    // Бороздки (кольца), этикетка с отверстием и ось: рисуются в квадрате 100×100 и растягиваются на обложку.
+    private static System.Windows.Controls.Viewbox BuildVinyl()
+    {
+        var canvas = new System.Windows.Controls.Canvas { Width = 100, Height = 100 };
+        void Ring(double inset, string stroke, double thickness, string? fill = null)
+        {
+            var ellipse = new System.Windows.Shapes.Ellipse
+            {
+                Width = 100 - 2 * inset,
+                Height = 100 - 2 * inset,
+                Stroke = (Brush)new BrushConverter().ConvertFromString(stroke)!,
+                StrokeThickness = thickness,
+                Fill = fill is null ? null : (Brush)new BrushConverter().ConvertFromString(fill)!,
+            };
+            Canvas.SetLeft(ellipse, inset);
+            Canvas.SetTop(ellipse, inset);
+            canvas.Children.Add(ellipse);
+        }
+
+        Ring(6, "#26000000", 0.8);
+        Ring(14, "#1FFFFFFF", 0.6);
+        Ring(22, "#26000000", 0.8);
+        Ring(30, "#1FFFFFFF", 0.6);
+        Ring(41, "#40FFFFFF", 0.8, "#FF0A0A0A");
+        Ring(47.5, "#00000000", 0, "#FF2A2A2A");
+        var overlay = new System.Windows.Controls.Viewbox { Stretch = Stretch.Uniform, Child = canvas, Opacity = 0, IsHitTestVisible = false };
+        System.Windows.Controls.Panel.SetZIndex(overlay, 100);
+        return overlay;
     }
 
     // Пока форма меняется, вид подгоняется под неё: уменьшается и сдвигается, чтобы не вылезать за края.
@@ -1107,7 +1279,7 @@ internal partial class IslandPlayerWindow : Window
             view.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(100)));
             // В меню строки только проявляются: при подъёме на доли пикселя дрожали значки и ползунки скорости и тона.
             if (view == OpenView)
-                Reveal([OpenTitleStack, OpenSeekRow, LeftSideButton, RightSideButton, OpenTransport, OpenBars], lift: true);
+                Reveal([OpenTitleStack, OpenSeekRow, LeftSideButton, RightSideButton, OpenTransport, OpenIndicator], lift: true);
             else
                 Reveal(MenuRows.Cast<UIElement>().ToArray(), lift: false);
             return;
@@ -1116,25 +1288,25 @@ internal partial class IslandPlayerWindow : Window
         view.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(240)) { BeginTime = FadeInDelay });
     }
 
-    private static readonly TimeSpan RevealStagger = TimeSpan.FromMilliseconds(34), RevealRun = TimeSpan.FromMilliseconds(380), RevealShow = TimeSpan.FromMilliseconds(200);
-    private const double RevealRise = 7;
+    private static readonly TimeSpan RevealStagger = TimeSpan.FromMilliseconds(38), RevealRun = TimeSpan.FromMilliseconds(520), RevealShow = TimeSpan.FromMilliseconds(280);
+    private const double RevealRise = 9;
 
     // Элементы появляются по очереди: ждут своей очереди прозрачными, затем растворяются и поднимаются на место.
-    private static void Reveal(IReadOnlyList<UIElement> elements, bool lift)
+    private void Reveal(IReadOnlyList<UIElement> elements, bool lift)
     {
-        var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
+        var ease = AppleMotion.Decelerate;
         var wait = FadeInDelay;
         foreach (var element in elements)
         {
             if (element.Visibility != Visibility.Visible) continue;
 
-            var show = Delayed(0, 1, wait, RevealShow, null);
+            var show = Delayed(0, 1, wait, RevealShow, AppleMotion.Standard);
             show.Completed += (_, _) => element.BeginAnimation(OpacityProperty, null);
             element.BeginAnimation(OpacityProperty, show);
 
             // Мелкие значки и эквалайзер только проявляются: плавный сдвиг на доли пикселя виден как дрожание.
-            var move = !lift || element is System.Windows.Controls.Button or IslandEqualizer ? null : element.RenderTransform as TranslateTransform;
-            if (move is null && lift && element is not System.Windows.Controls.Button and not IslandEqualizer && element.RenderTransform == Transform.Identity)
+            var move = !lift || element is System.Windows.Controls.Button or IslandIndicator || element == OpenSeekRow ? null : element.RenderTransform as TranslateTransform;
+            if (move is null && lift && element is not System.Windows.Controls.Button and not IslandIndicator && element != OpenSeekRow && element.RenderTransform == Transform.Identity)
                 element.RenderTransform = move = new TranslateTransform();
             if (move is { IsFrozen: false })
             {
@@ -1286,31 +1458,51 @@ internal partial class IslandPlayerWindow : Window
         if (Island.IsMouseCaptured) Island.ReleaseMouseCapture();
     }
 
+    // Когда значок подтолкнули нажатием на кнопку: тот же переход трека, пришедший позже, второй раз его не толкает.
+    private long _nudgedAt;
+
     private void Skip(int direction)
     {
+        _nudgedAt = Environment.TickCount64;
         Nudge(direction > 0 ? NextNudge : PrevNudge, direction);
         if (direction > 0) _host.ExternalNext();
         else _host.ExternalPrev();
     }
 
-    // Значок переключения «подталкивается» в сторону движения и возвращается.
+    // Значок переключения «подталкивается» в сторону движения и возвращается пружиной с лёгким отскоком.
     private void Nudge(TranslateTransform transform, int direction)
     {
         if (ReduceMotion) return;
 
-        transform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(direction * 6, TimeSpan.FromMilliseconds(110))
-        {
-            AutoReverse = true,
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-        });
+        var bump = new DoubleAnimationUsingKeyFrames();
+        bump.KeyFrames.Add(new EasingDoubleKeyFrame(direction * 7, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))) { EasingFunction = AppleMotion.Decelerate });
+        bump.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(560))) { EasingFunction = AppleMotion.Lively });
+        transform.BeginAnimation(TranslateTransform.XProperty, bump);
     }
 
     // ----- Данные трека -----
 
     private void OnTrackInfoChanged(string title, string artist, Brush? art) => UpdateTrackInfo(title, artist, art, announce: true);
 
+    // Некорректный Unicode (одиночный суррогат в теге) не должен ронять остров: тогда текст остаётся как есть.
+    private static string ComposeText(string text)
+    {
+        try
+        {
+            return text.Normalize(System.Text.NormalizationForm.FormC);
+        }
+        catch (ArgumentException)
+        {
+            return text;
+        }
+    }
+
     private void UpdateTrackInfo(string title, string artist, Brush? art, bool announce)
     {
+        // Теги бывают в разложенном виде (й = и + знак краткости): приводим к обычному, чтобы буква не распадалась на части при анимации и переносе.
+        title = ComposeText(title);
+        artist = ComposeText(artist);
+
         bool newTrack = title.Length > 0 && title != _lastTitle;
         _lastTitle = title;
 
@@ -1332,11 +1524,19 @@ internal partial class IslandPlayerWindow : Window
         RollText(OpenTitle, OpenTitleRoll, title, live && _state == State.Open, Settings.IslandWordRoll, default, null, OpenTitle.ActualWidth);
         SwapText(OpenArtist, artist, live && _state == State.Open, TimeSpan.FromMilliseconds(45));
 
+        // Трек переключили не кнопкой острова (горячая клавиша, другое окно): значок в раскрытом острове подталкивается так же.
+        int skipped = _host.LastTrackChangeDirection;
+        if (newTrack && live && _state == State.Open && skipped != 0 && Environment.TickCount64 - _nudgedAt > 800)
+            Nudge(skipped > 0 ? NextNudge : PrevNudge, Math.Sign(skipped));
+
         if (!ReferenceEquals(art, _shownArt) || _coverLayer is null)
         {
             _shownArt = art;
             ShowCover(art, _host.LastTrackChangeDirection, animate: announce && !ReduceMotion);
         }
+
+        // Очередь сдвинулась: стопка показывает обложки уже других следующих треков (даже если обложка у альбома та же).
+        if (newTrack) RefreshStackArt();
 
         RefreshControlStates();
         if (_state == State.Open) UpdatePlayback(LiveSnapshot());
@@ -1433,7 +1633,7 @@ internal partial class IslandPlayerWindow : Window
         }
 
         _pendingText[block] = text;
-        var easeIn = new QuadraticEase { EasingMode = EasingMode.EaseIn };
+        var easeIn = AppleMotion.Accelerate;
         move.BeginAnimation(TranslateTransform.YProperty,
             new DoubleAnimation(-5, TimeSpan.FromMilliseconds(outMs)) { BeginTime = delay, EasingFunction = easeIn });
 
@@ -1444,22 +1644,33 @@ internal partial class IslandPlayerWindow : Window
 
             block.Text = latest;
             applied?.Invoke();
-            var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var easeOut = AppleMotion.Decelerate;
             move.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(inMs + 40)) { EasingFunction = easeOut });
+                new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(inMs + 220)) { EasingFunction = easeOut });
             block.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(inMs)) { EasingFunction = easeOut });
         };
         block.BeginAnimation(OpacityProperty, fade);
     }
 
-    // Новая обложка выезжает с той стороны, куда переключили трек, прежняя уезжает в противоположную; первая — просто появляется.
+    // Смена обложки («Колода»: новая накрывает прежнюю, «Лента»: обе едут одной лентой на пружине).
+    // Радиус скругления слоя делится на масштаб, чтобы при сжатии углы выглядели прежними.
+    private static readonly DependencyProperty StackRadiusProperty = DependencyProperty.RegisterAttached(
+        "StackRadius", typeof(double), typeof(IslandPlayerWindow),
+        new PropertyMetadata(0.0, (d, e) =>
+        {
+            if (d is System.Windows.Controls.Border border) border.CornerRadius = new CornerRadius((double)e.NewValue);
+        }));
+
     private void ShowCover(Brush? art, int direction, bool animate)
     {
         var old = _coverLayer;
+        var scale = new ScaleTransform(1, 1);
+        var move = new TranslateTransform();
         var layer = new System.Windows.Controls.Border
         {
             Background = art ?? new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)),
-            RenderTransform = new TranslateTransform()
+            RenderTransformOrigin = new Point(0.5, 0.5),
+            RenderTransform = new TransformGroup { Children = { scale, move } },
         };
         _coverLayer = layer;
 
@@ -1467,18 +1678,105 @@ internal partial class IslandPlayerWindow : Window
         {
             CoverHost.Children.Clear();
             CoverHost.Children.Add(layer);
+            CoverHost.Children.Add(_vinyl);
             return;
         }
 
-        double shift = CoverHost.ActualWidth * (direction < 0 ? -1 : 1);
-        var ease = new QuarticEase { EasingMode = EasingMode.EaseOut };
-        var leave = new DoubleAnimation(-shift, CoverSlide) { EasingFunction = ease };
-        leave.Completed += (_, _) => CoverHost.Children.Remove(old);
-        ((TranslateTransform)old.RenderTransform).BeginAnimation(TranslateTransform.XProperty, leave);
+        var oldGroup = (TransformGroup)old.RenderTransform;
+        var oldScale = (ScaleTransform)oldGroup.Children[0];
+        var oldMove = (TranslateTransform)oldGroup.Children[1];
+        double width = CoverHost.ActualWidth, side = direction < 0 ? -1 : 1;
+        static TimeSpan Ms(double ms) => TimeSpan.FromMilliseconds(ms);
+
+        // «Стопка»: вперёд текущая уходит вниз поверх следующей, та поднимается из стопки; назад зеркально.
+        // Время и кривые одинаковы в обе стороны; скругление не меняется (радиус делится на масштаб, см. StackRadius).
+        if (_state == State.Open && Settings.IslandOpenCoverStyle == "Stack")
+        {
+            double height = CoverHost.ActualHeight, radius = _clipRadius;
+            bool forward = direction >= 0;
+            const double StackPeek = 0.11, StackScale = 0.9, TuckScale = 0.96;
+            const double MoveMs = 620, FadeDelayMs = 280, FadeMs = 300;
+            // Уходящая вниз обложка должна полностью выйти за границу окна обложки (с запасом на сжатие), иначе у края остаётся торчащая полоска.
+            const double ExitDepth = 1.2;
+            var moveEase = AppleMotion.Snappy;
+            layer.CornerRadius = old.CornerRadius = new CornerRadius(radius);
+
+            void Resize(System.Windows.Controls.Border target, ScaleTransform transform, double from, double to)
+            {
+                var animation = new DoubleAnimation(from, to, Ms(MoveMs)) { EasingFunction = moveEase };
+                transform.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
+                transform.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
+                var corners = new DoubleAnimation(radius / from, radius / to, Ms(MoveMs)) { EasingFunction = moveEase };
+                // В покое скругление даёт обрезка CoverHost; свой радиус слоя после анимации снимаем, чтобы он не расходился с ней при смене размера.
+                corners.Completed += (_, _) =>
+                {
+                    target.BeginAnimation(StackRadiusProperty, null);
+                    target.CornerRadius = new CornerRadius(0);
+                };
+                target.BeginAnimation(StackRadiusProperty, corners);
+            }
+
+            void Leave()
+            {
+                var fadeOut = new DoubleAnimation(0, Ms(FadeMs)) { BeginTime = Ms(FadeDelayMs), EasingFunction = AppleMotion.Accelerate };
+                fadeOut.Completed += (_, _) => CoverHost.Children.Remove(old);
+                old.BeginAnimation(OpacityProperty, fadeOut);
+            }
+
+            if (forward)
+            {
+                // Новая лежит под уходящей: уходящая закрывает её, пока не сдвинется.
+                CoverHost.Children.Insert(Math.Max(0, CoverHost.Children.IndexOf(old)), layer);
+
+                oldMove.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(oldMove.Y, height * ExitDepth, Ms(MoveMs)) { EasingFunction = moveEase });
+                Resize(old, oldScale, 1, TuckScale);
+                Leave();
+
+                move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-height * StackPeek, 0, Ms(MoveMs)) { EasingFunction = moveEase });
+                Resize(layer, scale, StackScale, 1);
+                layer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.6, 1, Ms(FadeMs + FadeDelayMs / 2)) { EasingFunction = AppleMotion.Decelerate });
+            }
+            else
+            {
+                oldMove.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(oldMove.Y, -height * StackPeek, Ms(MoveMs)) { EasingFunction = moveEase });
+                Resize(old, oldScale, 1, StackScale);
+                Leave();
+
+                CoverHost.Children.Add(layer);
+                move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(height * 0.85, 0, Ms(MoveMs)) { EasingFunction = moveEase });
+                layer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(FadeDelayMs)) { EasingFunction = AppleMotion.Decelerate });
+            }
+
+            return;
+        }
+
+        if (Settings.IslandCoverTransition == "Ribbon")
+        {
+            double shift = width * 1.06 * side;
+            var leave = new DoubleAnimation(oldMove.X, -shift, Ms(560)) { EasingFunction = AppleMotion.Snappy };
+            leave.Completed += (_, _) => CoverHost.Children.Remove(old);
+            oldMove.BeginAnimation(TranslateTransform.XProperty, leave);
+            var shrink = new DoubleAnimation(0.94, Ms(560)) { EasingFunction = AppleMotion.Snappy };
+            oldScale.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
+            oldScale.BeginAnimation(ScaleTransform.ScaleYProperty, shrink);
+
+            CoverHost.Children.Add(layer);
+            move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(shift, 0, Ms(560)) { EasingFunction = AppleMotion.Snappy });
+            var grow = new DoubleAnimation(0.94, 1, Ms(560)) { EasingFunction = AppleMotion.Snappy };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            return;
+        }
+
+        var sink = new DoubleAnimation(0.9, Ms(520)) { EasingFunction = AppleMotion.Decelerate };
+        oldScale.BeginAnimation(ScaleTransform.ScaleXProperty, sink);
+        oldScale.BeginAnimation(ScaleTransform.ScaleYProperty, sink);
+        var fade = new DoubleAnimation(0, Ms(520)) { EasingFunction = AppleMotion.Standard };
+        fade.Completed += (_, _) => CoverHost.Children.Remove(old);
+        old.BeginAnimation(OpacityProperty, fade);
 
         CoverHost.Children.Add(layer);
-        ((TranslateTransform)layer.RenderTransform).BeginAnimation(TranslateTransform.XProperty,
-            new DoubleAnimation(shift, 0, CoverSlide) { EasingFunction = ease });
+        move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(width * side, 0, Ms(540)) { EasingFunction = AppleMotion.Snappy });
     }
 
     private void OnPlaybackChanged(PlaybackSnapshot snapshot) => UpdatePlayback(snapshot);
@@ -1519,7 +1817,8 @@ internal partial class IslandPlayerWindow : Window
             bool animate = _playbackShown && _state == State.Open && !ReduceMotion;
             _isPlaying = snapshot.IsPlaying;
             _playbackShown = true;
-            SwapIcons(_isPlaying ? PlayIcon : PauseIcon, _isPlaying ? PauseIcon : PlayIcon, animate);
+            PlayGlyph.SetPlaying(_isPlaying, animate);
+            UpdateVinylSpin();
             UpdateEqualizerState();
             UpdateCoverScaleTarget();
             UpdateRim();
@@ -1548,25 +1847,6 @@ internal partial class IslandPlayerWindow : Window
         ElapsedText.Text = FormatTime(snapshot.PositionSeconds);
         RemainingText.Text = "–" + FormatTime(Math.Max(0, snapshot.DurationSeconds - snapshot.PositionSeconds));
         UpdateSeekFill(_lastRatio);
-    }
-
-    // Уходящий значок сжимается и гаснет, входящий вырастает с лёгким «отскоком».
-    private static void SwapIcons(FrameworkElement leave, FrameworkElement enter, bool animate)
-    {
-        var leaveScale = (ScaleTransform)leave.RenderTransform;
-        var enterScale = (ScaleTransform)enter.RenderTransform;
-        var quick = TimeSpan.FromMilliseconds(animate ? 150 : 0);
-        var slow = TimeSpan.FromMilliseconds(animate ? 360 : 0);
-
-        var shrink = new DoubleAnimation(0.5, quick) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
-        leaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
-        leaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, shrink);
-        leave.BeginAnimation(OpacityProperty, new DoubleAnimation(0, quick));
-
-        var grow = new DoubleAnimation(0.5, 1, slow) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.6 } };
-        enterScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        enterScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-        enter.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(animate ? 200 : 0)));
     }
 
     private static string FormatTime(double seconds)
@@ -1804,8 +2084,7 @@ internal partial class IslandPlayerWindow : Window
     }
 
     private int _visibleMenuRows = 10;
-
-    private int VisibleMenuRows => _visibleMenuRows;
+    private double _menuHeight = 280;
 
     private IEnumerable<FrameworkElement> MenuRows => MenuStack.Children.OfType<FrameworkElement>();
 
@@ -1815,15 +2094,21 @@ internal partial class IslandPlayerWindow : Window
         ContextMenuOrdering.Apply(MenuStack, ContextMenuOrdering.Effective(Settings, ContextMenuOrdering.Island));
         var hidden = Settings.DisabledIslandMenuActions ?? [];
         int visible = 0;
+        double rowsHeight = 0;
         foreach (var row in MenuRows)
         {
             bool show = row.Tag is not string id || !hidden.Contains(id);
             row.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            if (show) visible++;
+            if (!show) continue;
+
+            visible++;
+            rowsHeight += row.Height;
         }
 
+        // Строки бывают разной высоты (пункты и двустрочные ползунки), поэтому высота меню — сумма видимых строк.
         _visibleMenuRows = visible;
-        MenuView.Height = Math.Max(visible, 1) * MenuRowHeight + MenuPadding;
+        _menuHeight = Math.Max(rowsHeight, 42) + MenuPadding;
+        MenuView.Height = _menuHeight;
     }
 
     private void RefreshMenuText()
@@ -1896,31 +2181,6 @@ internal partial class IslandPlayerWindow : Window
     private void MenuHide_Click(object sender, RoutedEventArgs e) => HideTemporarily();
 
     private void MenuExpand_Click(object sender, RoutedEventArgs e) => _host.ExitMiniMode();
-
-    // Подсветка перетекает к строке под курсором и в движении слегка вытягивается; первая подсветка просто проявляется на месте.
-    private void MoveMenuHighlight(FrameworkElement row)
-    {
-        double y = row.TranslatePoint(new Point(0, 0), MenuView).Y;
-        var fadeIn = new DoubleAnimation(1, TimeSpan.FromMilliseconds(140));
-        bool fresh = MenuHighlight.Opacity < 0.05 || ReduceMotion;
-        MenuHighlight.BeginAnimation(OpacityProperty, fadeIn);
-        if (fresh)
-        {
-            MenuHighlightMove.BeginAnimation(TranslateTransform.YProperty, null);
-            MenuHighlightMove.Y = y;
-            return;
-        }
-
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        MenuHighlightMove.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(y, TimeSpan.FromMilliseconds(260)) { EasingFunction = ease });
-        var stretch = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(260) };
-        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(1.22, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90)), ease));
-        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260)), ease));
-        MenuHighlightStretch.BeginAnimation(ScaleTransform.ScaleYProperty, stretch);
-    }
-
-    private void HideMenuHighlight() =>
-        MenuHighlight.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(180)));
 
     private void MenuSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -2056,26 +2316,67 @@ internal partial class IslandPlayerWindow : Window
         if (_lyricsShown == shown) return;
 
         _lyricsShown = shown;
-        var shape = ShapeOf(State.Open);
-        OpenView.Width = shape.Width;
-        OpenView.Height = shape.Height;
+
+        // Остров раскрывается под текст как в версии 1.24.0: вид сразу нужного размера, а растёт форма: и вширь, и вниз (пружины того перехода, что был до этого).
+        SizeOpenView();
         _collapseTimer.Stop();
         RefreshControlStates();
-        LyricsPanel.BeginAnimation(OpacityProperty, null);
 
-        if (shown)
+        // Сам текст проявляется одним из двух способов (настройка «Анимация открытия текста песни»): простым (как в 1.24.0) или каскадом.
+        bool simple = ClassicLyricsOpen;
+        double shownOpacity = LyricsPanel.Opacity;
+        LyricsPanel.BeginAnimation(OpacityProperty, null);
+        if (LyricsPanel.RenderTransform is not TranslateTransform rise) LyricsPanel.RenderTransform = rise = new TranslateTransform();
+        rise.BeginAnimation(TranslateTransform.YProperty, null);
+        rise.Y = 0;
+
+        if (shown && simple)
         {
             LyricsPanel.Visibility = Visibility.Visible;
+            LyricsSpotlight.BeginAnimation(OpacityProperty, null);
+            LyricsSpotlight.Opacity = 0;
             if (ReduceMotion) LyricsPanel.Opacity = 1;
             else
                 LyricsPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { BeginTime = TimeSpan.FromMilliseconds(160) });
             StartLyricsLoad();
         }
+        else if (shown)
+        {
+            LyricsPanel.Visibility = Visibility.Visible;
+            PlayLyricsSpotlight();
+            if (ReduceMotion) LyricsPanel.Opacity = 1;
+            else
+            {
+                // Текст проявляется чуть позже роста формы и слегка поднимается снизу.
+                var delay = TimeSpan.FromMilliseconds(120);
+                LyricsPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(340)) { BeginTime = delay, EasingFunction = AppleMotion.Standard });
+                rise.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(600)) { BeginTime = delay, EasingFunction = AppleMotion.Decelerate });
+            }
+            StartLyricsLoad();
+        }
         else
         {
             if (!keepLoading) CancelLyricsLoad();
-            LyricsPanel.Visibility = Visibility.Collapsed;
-            LyricsPanel.Opacity = 0;
+            if (simple || ReduceMotion || shownOpacity < 0.05)
+            {
+                LyricsPanel.Visibility = Visibility.Collapsed;
+                LyricsPanel.Opacity = 0;
+            }
+            else
+            {
+                // Текст гаснет, пока форма ещё сжимается, а не исчезает за один кадр.
+                LyricsPanel.Opacity = shownOpacity;
+                var fadeOut = new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = AppleMotion.Accelerate };
+                fadeOut.Completed += (_, _) =>
+                {
+                    if (_lyricsShown) return;
+
+                    LyricsPanel.BeginAnimation(OpacityProperty, null);
+                    LyricsPanel.Visibility = Visibility.Collapsed;
+                    LyricsPanel.Opacity = 0;
+                };
+                LyricsPanel.BeginAnimation(OpacityProperty, fadeOut);
+            }
         }
 
         if (_state != State.Open) return;
@@ -2084,6 +2385,67 @@ internal partial class IslandPlayerWindow : Window
         if (!shown && !_hovered && Settings.IslandAutoCollapse) StartCollapseTimer();
         BeginMorph();
         UpdateTargets();
+    }
+
+
+    // Открытие текста песни, в три такта. Форма растёт; следом за ней за строками разгорается «прожектор» (мягкое пятно света);
+    // затем строки выплывают каскадом от активной к краям: каждая поднимается снизу на пружине и из размытия переходит в резкость.
+    private void PlayLyricsSpotlight()
+    {
+        var scale = (ScaleTransform)LyricsSpotlight.RenderTransform;
+        LyricsSpotlight.BeginAnimation(OpacityProperty, null);
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        if (ReduceMotion)
+        {
+            LyricsSpotlight.Opacity = 1;
+            scale.ScaleX = scale.ScaleY = 1;
+            return;
+        }
+
+        var delay = TimeSpan.FromMilliseconds(160);
+        LyricsSpotlight.Opacity = 0;
+        scale.ScaleX = scale.ScaleY = 0.5;
+        LyricsSpotlight.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(700)) { BeginTime = delay, EasingFunction = AppleMotion.Standard });
+        var grow = new DoubleAnimation(0.5, 1, TimeSpan.FromMilliseconds(900)) { BeginTime = delay, EasingFunction = AppleMotion.Snappy };
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+    }
+
+    private bool ClassicLyricsOpen => Settings.IslandLyricsOpenAnimation == "Classic";
+
+    private void PlayLyricsCascade()
+    {
+        if (ClassicLyricsOpen || ReduceMotion || _state != State.Open || LyricsPanel.Visibility != Visibility.Visible) return;
+
+        int[] order = [2, 1, 3, 0, 4];
+        for (int step = 0; step < order.Length; step++)
+        {
+            var row = (FrameworkElement)_lyricLines[order[step]].Parent;
+            var delay = TimeSpan.FromMilliseconds(220 + step * 70);
+            if (row.RenderTransform is not TranslateTransform lift) row.RenderTransform = lift = new TranslateTransform();
+
+            // До своей очереди строка скрыта и размыта: без этого анимация с задержкой показывала бы её на месте.
+            var haze = new BlurEffect { Radius = 8, RenderingBias = RenderingBias.Performance };
+            row.BeginAnimation(OpacityProperty, null);
+            lift.BeginAnimation(TranslateTransform.YProperty, null);
+            row.Opacity = 0;
+            lift.Y = 22;
+            row.Effect = haze;
+
+            var appear = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)) { BeginTime = delay, EasingFunction = AppleMotion.Standard };
+            appear.Completed += (_, _) =>
+            {
+                row.BeginAnimation(OpacityProperty, null);
+                row.Opacity = 1;
+            };
+            row.BeginAnimation(OpacityProperty, appear);
+            lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(22, 0, TimeSpan.FromMilliseconds(640)) { BeginTime = delay, EasingFunction = AppleMotion.Snappy });
+
+            var sharpen = new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(520)) { BeginTime = delay, EasingFunction = AppleMotion.Decelerate };
+            sharpen.Completed += (_, _) => row.Effect = null;
+            haze.BeginAnimation(BlurEffect.RadiusProperty, sharpen);
+        }
     }
 
     private void StartLyricsLoad()
@@ -2249,7 +2611,11 @@ internal partial class IslandPlayerWindow : Window
             LyricsPlain.Text = document.PlainText.Trim();
             LyricsScroll.ScrollToTop();
         }
-        else UpdateLyricLine(_host.PlaybackState.Current.PositionSeconds);
+        else
+        {
+            UpdateLyricLine(_host.PlaybackState.Current.PositionSeconds);
+            PlayLyricsCascade();
+        }
 
         if (_compactLyricsOn && _state == State.Compact) UpdateCompactLyric(_host.CurrentPlaybackSeconds);
         else if (_state == State.Toast) TryEndToastForLyric(_host.CurrentPlaybackSeconds);
@@ -2560,17 +2926,19 @@ internal partial class IslandPlayerWindow : Window
             _lyricLines[i].Text = index >= 0 && index < _lyrics.Lines.Count ? _lyrics.Lines[index].Text : "";
         }
 
+        // Если прежний сдвиг ещё не доехал, новый начинается с того места, где строки сейчас, а не с нуля: движение не дёргается.
+        double carry = _lyricsShift.Y;
         ApplyLyricStyles();
-        if (previous != int.MinValue && animate && !ReduceMotion) AnimateLyricSlide(active - previous);
+        if (previous != int.MinValue && animate && !ReduceMotion) AnimateLyricSlide(active - previous, carry);
         SetupReadAlong(active);
     }
 
     // Строки стоят на месте, меняется только текст в них: сдвиг на строку возвращает прежнюю картинку, и она плавно едет к новой.
-    private void AnimateLyricSlide(int delta)
+    private void AnimateLyricSlide(int delta, double carry)
     {
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ease = AppleMotion.Decelerate;
         if (Math.Abs(delta) <= 2)
-            _lyricsShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(delta * LyricRowHeight, 0, LyricSlide) { EasingFunction = ease });
+            _lyricsShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(delta * LyricRowHeight + carry, 0, LyricSpring) { EasingFunction = AppleMotion.Smooth });
 
         for (int i = 0; i < _lyricLines.Length; i++)
         {
@@ -2630,17 +2998,17 @@ internal partial class IslandPlayerWindow : Window
     // Полоски движутся только пока остров свёрнут и трек играет; в других видах их не видно.
     private void UpdateEqualizerState()
     {
-        IslandBars.Active = _isPlaying && _state == State.Compact && ShowBarsInCompact && !ReduceMotion;
-        OpenBars.Active = _isPlaying && _state == State.Open && Settings.IslandShowEqualizer && !ReduceMotion;
+        CompactIndicator.Active = _isPlaying && _state == State.Compact && ShowBarsInCompact && !ReduceMotion;
+        OpenIndicator.Active = _isPlaying && _state == State.Open && Settings.IslandShowEqualizer && !ReduceMotion;
         if (ReduceMotion)
         {
-            IslandBars.Reset();
-            OpenBars.Reset();
+            CompactIndicator.Reset();
+            OpenIndicator.Reset();
         }
 
         IslandBackdropLayer.Active = _state == State.Open && !ReduceMotion;
 
-        _host.SetIslandAudioLevelWanted(IslandBars.Active || OpenBars.Active || IslandBackdropLayer.Active);
+        _host.SetIslandAudioLevelWanted(CompactIndicator.Active || OpenIndicator.Active || IslandBackdropLayer.Active);
     }
 
     // ----- Win32 -----

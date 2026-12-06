@@ -5,6 +5,9 @@ namespace Lumisense;
 
 internal readonly record struct DroppedAddResult(int Added, bool FoundSupported);
 
+// Очередной трек для вида обложки «Стопка» в острове: есть ли он вообще и его обложка (null — у трека нет обложки или она ещё грузится).
+public readonly record struct UpcomingArt(bool Exists, ImageSource? Art);
+
 // Всё, что MiniPlayerWindow берёт у MainWindow: окно зависит от этого интерфейса, а не от всего MainWindow.
 internal interface IMiniPlayerHost
 {
@@ -34,6 +37,11 @@ internal interface IMiniPlayerHost
     event Action<AudioOutputDeviceInfo>? OutputDeviceChanged;
     string CurrentOutputDeviceName { get; }
     AudioOutputKind CurrentOutputKind { get; }
+
+    // Обложки следующих по очереди треков (первая — ближайший следующий) для вида «Стопка»; пока остров их не просит, они не загружаются.
+    IReadOnlyList<UpcomingArt> GetUpcomingArt(int count);
+    event Action? UpcomingArtChanged;
+    void SetIslandUpcomingArtWanted(bool wanted);
 
     // Остров просит считать уровень и спектр, пока у него идут эквалайзер или фон; Now Playing просит отдельно, измеритель считает, пока нужен хоть одному.
     void SetIslandAudioLevelWanted(bool wanted);

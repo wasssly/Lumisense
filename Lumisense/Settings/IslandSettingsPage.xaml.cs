@@ -54,9 +54,15 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         IslandAcceptDropsCheckBox.IsChecked = _settings.IslandAcceptDrops;
         SettingsWindow.SelectComboByTag(IslandLeftButtonCombo, _settings.IslandLeftButton);
         SettingsWindow.SelectComboByTag(IslandRightButtonCombo, _settings.IslandRightButton);
-        SettingsWindow.SelectComboByTag(IslandEqualizerStyleCombo, _settings.IslandEqualizerStyle);
+        IslandCornerRadiusSlider.Value = _settings.IslandCornerRadiusPercent;
+        IslandCoverGlowSlider.Value = _settings.IslandCoverGlowPercent;
+        IslandCoverGlowValueText.Text = $"{_settings.IslandCoverGlowPercent}%";
+        IslandCornerRadiusValueText.Text = $"{_settings.IslandCornerRadiusPercent}%";
+        SettingsWindow.SelectComboByTag(IslandCoverTransitionCombo, _settings.IslandCoverTransition);
+        SettingsWindow.SelectComboByTag(IslandLyricsOpenCombo, _settings.IslandLyricsOpenAnimation);
         SettingsWindow.SelectComboByTag(IslandShapeCombo, _settings.IslandShape);
         SettingsWindow.SelectComboByTag(IslandBackdropCombo, _settings.IslandBackdrop);
+        SettingsWindow.SelectComboByTag(IslandOpenCoverStyleCombo, _settings.IslandOpenCoverStyle);
         SettingsWindow.SelectComboByTag(IslandSeekStyleCombo, _settings.IslandSeekStyle);
         SettingsWindow.SelectComboByTag(IslandRingSideCombo, _settings.IslandRingSide);
         SettingsWindow.SelectComboByTag(IslandMoveKeyCombo, _settings.IslandMoveKey);
@@ -103,6 +109,24 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         SaveIslandSettings();
     }
 
+    private void IslandCoverGlowSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isInitializing || IslandCoverGlowValueText is null) return;
+
+        _settings.IslandCoverGlowPercent = (int)Math.Round(e.NewValue);
+        IslandCoverGlowValueText.Text = $"{_settings.IslandCoverGlowPercent}%";
+        SaveIslandSettings();
+    }
+
+    private void IslandCornerRadiusSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isInitializing || IslandCornerRadiusValueText is null) return;
+
+        _settings.IslandCornerRadiusPercent = (int)Math.Round(e.NewValue);
+        IslandCornerRadiusValueText.Text = $"{_settings.IslandCornerRadiusPercent}%";
+        SaveIslandSettings();
+    }
+
     private void IslandTopGapSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_isInitializing || IslandTopGapValueText is null) return;
@@ -133,6 +157,9 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
     private void IslandOption_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        if (ReferenceEquals(sender, IslandWordRollCheckBox)) NewFeatureBadges.Dismiss("IslandWordRoll");
+        else if (ReferenceEquals(sender, IslandLyricsWordRollCheckBox)) NewFeatureBadges.Dismiss("IslandLyricsWordRoll");
+
 
         _settings.IslandTrackToast = IslandTrackToastCheckBox.IsChecked == true;
         _settings.IslandAutoCollapse = IslandAutoCollapseCheckBox.IsChecked == true;
@@ -174,13 +201,16 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
     {
         if (_isInitializing) return;
 
-        _settings.IslandEqualizerStyle = SettingsWindow.SelectedTag(IslandEqualizerStyleCombo, "Bars");
+        _settings.IslandCoverTransition = SettingsWindow.SelectedTag(IslandCoverTransitionCombo, "Deck");
+        _settings.IslandLyricsOpenAnimation = SettingsWindow.SelectedTag(IslandLyricsOpenCombo, "Cascade");
         _settings.IslandShape = SettingsWindow.SelectedTag(IslandShapeCombo, "Capsule");
         _settings.IslandBackdrop = SettingsWindow.SelectedTag(IslandBackdropCombo, "Glow");
+        _settings.IslandOpenCoverStyle = SettingsWindow.SelectedTag(IslandOpenCoverStyleCombo, "Plain");
         _settings.IslandSeekStyle = SettingsWindow.SelectedTag(IslandSeekStyleCombo, "Plain");
         _settings.IslandRingSide = SettingsWindow.SelectedTag(IslandRingSideCombo, "Off");
         _settings.IslandMoveKey = SettingsWindow.SelectedTag(IslandMoveKeyCombo, "Control");
         if (ReferenceEquals(sender, IslandMoveKeyCombo)) NewFeatureBadges.Dismiss("IslandMoveKey");
+        if (ReferenceEquals(sender, IslandRingSideCombo)) NewFeatureBadges.Dismiss("IslandRingSide");
         SaveIslandSettings();
     }
 

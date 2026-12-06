@@ -6,20 +6,24 @@ namespace Lumisense;
 
 // Полоса перемотки раскрытого острова: если у трека есть синхронный текст, она делится на сегменты
 // по строкам (паузы без слов дают длинные «пустые» сегменты), иначе это сплошная полоса. Под курсором полоса утолщается волной.
+// Границы сегментов считаются один раз на ширину и держатся отсортированными, поэтому текущий сегмент, сегмент под курсором
+// и ближайшая граница для притяжения находятся бинарным поиском.
 internal sealed class IslandSeekBar : FrameworkElement
 {
     private const double MarkGap = 2, MinSegmentWidth = 6, SnapReach = 5, SampleStep = 4;
-    private const double PassedOpacity = 0.85, AheadOpacity = 0.3, UnplayedOpacity = 0.2, LitAheadOpacity = 0.45;
-    private const double MinThickness = 2, RestThickness = 5, BulgeThickness = 6, BulgeReach = 28;
+    private const double PassedOpacity = 0.85, CurrentOpacity = 0.3, FutureOpacity = 0.2, PointedOpacity = 0.45;
+    private const double MinThickness = 2, RestThickness = 5, SwellThickness = 6, SwellReach = 34;
+    private const int CapSteps = 6;
 
     private static readonly DependencyProperty HoverProperty = DependencyProperty.Register(
         nameof(Hover), typeof(double), typeof(IslandSeekBar),
         new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    private readonly Dictionary<(uint Rgb, int Percent), Brush> _brushes = [];
     private double[] _starts = [];
-    private double _duration, _ratio, _hoverX;
-    private double _hoverTarget;
-    private int _pointed = -1;
+    private double[]? _edges;
+    private double _edgesWidth;
+    private double _duration, _ratio, _hoverX, _hoverTarget;
 
     public IslandSeekBar() => IsHitTestVisible = false;
 
@@ -52,6 +56,7 @@ internal sealed class IslandSeekBar : FrameworkElement
     public void SetLines(IReadOnlyList<double> seconds)
     {
         _starts = [.. seconds];
+        _edges = null;
         InvalidateVisual();
     }
 
@@ -60,19 +65,20 @@ internal sealed class IslandSeekBar : FrameworkElement
         if (seconds == _duration) return;
 
         _duration = seconds;
+        _edges = null;
         InvalidateVisual();
     }
 
     // Положение курсора по горизонтали; null — курсор ушёл. Утолщение появляется и гаснет плавно.
     public void SetPointer(double? x)
     {
-        double target = x.HasValue ? 1 : 0;
         if (x is { } value)
         {
             _hoverX = value;
             InvalidateVisual();
         }
 
+        double target = x.HasValue ? 1 : 0;
         if (target == _hoverTarget) return;
 
         _hoverTarget = target;
@@ -84,143 +90,164 @@ internal sealed class IslandSeekBar : FrameworkElement
     {
         if (!HasMarks) return x;
 
-        List<double> edges = Edges(ActualWidth);
-        double nearest = x;
-        for (int i = 1; i < edges.Count - 1; i++)
-            if (Math.Abs(edges[i] - x) <= SnapReach && Math.Abs(edges[i] - x) < Math.Abs(nearest - x)) nearest = edges[i];
-        return nearest;
+        double[] edges = EdgesFor(ActualWidth);
+        int after = Array.BinarySearch(edges, x);
+        if (after < 0) after = ~after;
+
+        double result = x, best = SnapReach;
+        for (int candidate = after - 1; candidate <= after; candidate++)
+        {
+            if (candidate < 1 || candidate > edges.Length - 2) continue;
+
+            double gap = Math.Abs(edges[candidate] - x);
+            if (gap > best) continue;
+
+            best = gap;
+            result = edges[candidate];
+        }
+
+        return result;
     }
 
-    private List<double> Edges(double width)
+    // Границы сегментов от 0 до ширины; строки, оставляющие меньше MinSegmentWidth с любой стороны, границ не создают.
+    private double[] EdgesFor(double width)
     {
-        var edges = new List<double> { 0 };
+        if (_edges is not null && _edgesWidth == width) return _edges;
+
+        var edges = new List<double>(_starts.Length + 2) { 0 };
         if (_duration > 1)
+        {
             foreach (double start in _starts)
             {
                 double x = start / _duration * width;
                 if (x - edges[^1] >= MinSegmentWidth && width - x >= MinSegmentWidth) edges.Add(x);
             }
+        }
 
         edges.Add(width);
-        return edges;
+        _edgesWidth = width;
+        return _edges = [.. edges];
     }
 
-    private double ThicknessAt(double center, double left, double right)
+    // Номер сегмента, в который попадает x; за краями — ближайший крайний.
+    private static int SegmentAt(double[] edges, double x)
+    {
+        int index = Array.BinarySearch(edges, x);
+        return Math.Clamp(index >= 0 ? index : ~index - 1, 0, edges.Length - 2);
+    }
+
+    // Утолщение плавной «горкой» (косинус) вокруг курсора; distance — расстояние от курсора до участка полосы.
+    private double ThicknessAt(double distance)
     {
         double hover = Hover;
-        if (hover <= 0.001) return RestThickness;
+        if (hover <= 0.001 || distance >= SwellReach) return RestThickness;
 
-        double distance = Math.Max(0, Math.Max(left - _hoverX, _hoverX - right));
-        if (left == right) distance = Math.Abs(center - _hoverX);
-        return RestThickness + BulgeThickness * hover * Math.Exp(-Math.Pow(distance / BulgeReach, 2));
+        return RestThickness + SwellThickness * hover * 0.5 * (1 + Math.Cos(Math.PI * distance / SwellReach));
     }
+
+    private double ThicknessOver(double left, double right) =>
+        ThicknessAt(Math.Max(0, Math.Max(left - _hoverX, _hoverX - right)));
 
     protected override void OnRender(DrawingContext dc)
     {
         double width = ActualWidth, height = ActualHeight;
         if (width <= 0 || height <= 0) return;
 
-        double middle = height / 2, fill = Math.Clamp(_ratio * width, 0, width);
+        double middle = height / 2, fill = _ratio * width;
         if (HasMarks) RenderLines(dc, width, middle, fill);
         else RenderSolid(dc, width, middle, fill);
     }
 
     private void RenderLines(DrawingContext dc, double width, double middle, double fill)
     {
-        List<double> edges = Edges(width);
-        int last = edges.Count - 2, current = 0;
-        while (current < last && edges[current + 1] <= fill) current++;
-
-        _pointed = -1;
-        for (int i = 0; i <= last; i++)
-            if (Hover > 0.001 && _hoverX >= edges[i] && _hoverX < edges[i + 1] + (i == last ? 1 : 0)) _pointed = i;
+        double[] edges = EdgesFor(width);
+        int last = edges.Length - 2, current = SegmentAt(edges, fill);
+        int pointed = Hover > 0.001 && _hoverX >= 0 && _hoverX <= width ? SegmentAt(edges, _hoverX) : -1;
 
         for (int i = 0; i <= last; i++)
         {
             double left = edges[i] + (i > 0 ? MarkGap / 2 : 0), right = edges[i + 1] - (i < last ? MarkGap / 2 : 0);
             if (right <= left) continue;
 
-            double thick = Math.Max(MinThickness, ThicknessAt((left + right) / 2, left, right));
+            double thick = Math.Max(MinThickness, ThicknessOver(left, right));
             var segment = new Rect(left, middle - thick / 2, right - left, thick);
             double radius = Math.Min(thick, segment.Width) / 2;
-            if (i < current)
+
+            if (i < current) dc.DrawRoundedRectangle(BrushOf(Colors.White, PassedOpacity), null, segment, radius, radius);
+            else if (i > current)
             {
-                dc.DrawRoundedRectangle(White(PassedOpacity), null, segment, radius, radius);
-                continue;
+                double opacity = i == pointed ? FutureOpacity + (PointedOpacity - FutureOpacity) * Hover : FutureOpacity;
+                dc.DrawRoundedRectangle(BrushOf(Colors.White, opacity), null, segment, radius, radius);
             }
-
-            if (i > current)
+            else
             {
-                double ahead = i == _pointed ? UnplayedOpacity + (LitAheadOpacity - UnplayedOpacity) * Hover : UnplayedOpacity;
-                dc.DrawRoundedRectangle(White(ahead), null, segment, radius, radius);
-                continue;
+                dc.DrawRoundedRectangle(BrushOf(Accent, CurrentOpacity), null, segment, radius, radius);
+                if (fill <= left) continue;
+
+                dc.PushClip(new RectangleGeometry(new Rect(0, 0, fill, ActualHeight)));
+                dc.DrawRoundedRectangle(BrushOf(Accent, 1), null, segment, radius, radius);
+                dc.Pop();
             }
-
-            dc.DrawRoundedRectangle(Tinted(AheadOpacity), null, segment, radius, radius);
-            if (fill <= left) continue;
-
-            dc.PushClip(new RectangleGeometry(new Rect(0, 0, fill, ActualHeight)));
-            dc.DrawRoundedRectangle(Tinted(1), null, segment, radius, radius);
-            dc.Pop();
         }
     }
 
-    // Сплошная полоса — один контур, толщина которого меняется по ширине; пройденная часть заливается белым.
+    // Сплошная полоса — один многоугольник с профилем толщины вдоль ширины; концы скруглены самим профилем (четверть окружности).
     private void RenderSolid(DrawingContext dc, double width, double middle, double fill)
     {
-        int count = Math.Max(1, (int)Math.Ceiling(width / SampleStep));
-        var thickness = new double[count];
-        var centers = new double[count];
-        for (int i = 0; i < count; i++)
+        double Half(double x) => Math.Max(MinThickness, ThicknessAt(Math.Abs(x - _hoverX))) / 2;
+
+        double leftRadius = Math.Min(Half(0), width / 2), rightRadius = Math.Min(Half(width), width / 2);
+        var xs = new List<double>((int)(width / SampleStep) + 2 * CapSteps + 2) { 0 };
+        for (int step = 1; step < CapSteps; step++) xs.Add(leftRadius * (1 - Math.Cos(Math.PI / 2 * step / CapSteps)));
+        for (double x = SampleStep; x < width; x += SampleStep)
+            if (x > leftRadius && x < width - rightRadius) xs.Add(x);
+        for (int step = CapSteps - 1; step >= 1; step--) xs.Add(width - rightRadius * (1 - Math.Cos(Math.PI / 2 * step / CapSteps)));
+        xs.Add(width);
+
+        double HalfAt(double x)
         {
-            centers[i] = width * (i + 0.5) / count;
-            thickness[i] = Math.Max(MinThickness, ThicknessAt(centers[i], centers[i], centers[i]));
+            double half = Half(x);
+            if (x < leftRadius) half = Math.Min(half, Math.Sqrt(Math.Max(0, leftRadius * leftRadius - (leftRadius - x) * (leftRadius - x))));
+            double fromRight = width - x;
+            if (fromRight < rightRadius) half = Math.Min(half, Math.Sqrt(Math.Max(0, rightRadius * rightRadius - (rightRadius - fromRight) * (rightRadius - fromRight))));
+            return half;
         }
 
-        double left = Math.Min(thickness[0] / 2, width / 2), right = Math.Min(thickness[^1] / 2, width / 2);
-        var shape = new StreamGeometry();
-        using (StreamGeometryContext outline = shape.Open())
+        var outline = new Point[xs.Count * 2];
+        for (int i = 0; i < xs.Count; i++)
         {
-            outline.BeginFigure(new Point(left, middle - left), true, true);
-            for (int i = 0; i < count; i++)
-                if (centers[i] > left && centers[i] < width - right)
-                    outline.LineTo(new Point(centers[i], middle - thickness[i] / 2), true, true);
-            outline.LineTo(new Point(width - right, middle - right), true, true);
-            outline.ArcTo(new Point(width - right, middle + right), new Size(right, right), 0, false, SweepDirection.Clockwise, true, true);
-            for (int i = count - 1; i >= 0; i--)
-                if (centers[i] > left && centers[i] < width - right)
-                    outline.LineTo(new Point(centers[i], middle + thickness[i] / 2), true, true);
-            outline.LineTo(new Point(left, middle + left), true, true);
-            outline.ArcTo(new Point(left, middle - left), new Size(left, left), 0, false, SweepDirection.Clockwise, true, true);
+            double half = HalfAt(xs[i]);
+            outline[i] = new Point(xs[i], middle - half);
+            outline[outline.Length - 1 - i] = new Point(xs[i], middle + half);
+        }
+
+        var shape = new StreamGeometry();
+        using (StreamGeometryContext context = shape.Open())
+        {
+            context.BeginFigure(outline[0], true, true);
+            context.PolyLineTo(outline[1..], true, true);
         }
 
         shape.Freeze();
-        dc.DrawGeometry(White(UnplayedOpacity), null, shape);
+        dc.DrawGeometry(BrushOf(Colors.White, FutureOpacity), null, shape);
         if (fill <= 0) return;
 
-        int at = Math.Clamp((int)(fill / width * count), 0, count - 1);
-        double radius = Math.Min(thickness[at] / 2, fill / 2);
-        var reach = new CombinedGeometry(GeometryCombineMode.Union,
-            new RectangleGeometry(new Rect(0, 0, Math.Max(0, fill - radius), ActualHeight)),
-            new RectangleGeometry(new Rect(fill - radius * 2, middle - radius, radius * 2, radius * 2), radius, radius));
-        dc.PushClip(reach);
+        // Пройденная часть: прямоугольник до скруглённого конца плюс сам конец-круг.
+        double reach = Math.Min(Half(fill), fill / 2);
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, Math.Max(0, fill - reach), ActualHeight)));
         dc.DrawGeometry(Brushes.White, null, shape);
         dc.Pop();
+        dc.DrawEllipse(Brushes.White, null, new Point(fill - reach, middle), reach, reach);
     }
 
-    private readonly Dictionary<int, Brush> _whites = [], _tints = [];
-
-    private Brush White(double opacity) => Cached(_whites, opacity, Colors.White);
-
-    private Brush Tinted(double opacity) => Cached(_tints, opacity, Accent);
-
-    private static Brush Cached(Dictionary<int, Brush> cache, double opacity, Color color)
+    private Brush BrushOf(Color color, double opacity)
     {
-        int key = (int)Math.Round(Math.Clamp(opacity, 0, 1) * 100) * 16777216 + (color.R << 16 | color.G << 8 | color.B);
-        if (cache.TryGetValue(key, out var known)) return known;
+        int percent = (int)Math.Round(Math.Clamp(opacity, 0, 1) * 100);
+        var key = ((uint)(color.R << 16 | color.G << 8 | color.B), percent);
+        if (_brushes.TryGetValue(key, out var known)) return known;
 
-        var brush = new SolidColorBrush(Color.FromArgb((byte)Math.Round(255 * Math.Clamp(opacity, 0, 1)), color.R, color.G, color.B));
+        var brush = new SolidColorBrush(Color.FromArgb((byte)Math.Round(255 * percent / 100.0), color.R, color.G, color.B));
         brush.Freeze();
-        return cache[key] = brush;
+        return _brushes[key] = brush;
     }
 }

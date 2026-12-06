@@ -1,49 +1,51 @@
 namespace Lumisense;
 
-// Переводит мощность полос спектра в высоту 0..1: каждая полоса сравнивается с собственным медленным «базовым» уровнем,
-// поэтому полоски шевелятся и на тихой, и на громкой музыке, а не упираются в потолок.
+// Переводит энергию полос в высоту 0..1 относительно «привычного уровня» столбика (медленное среднее в дБ):
+// 0,5 на привычном уровне, ±1 на каждые 10 дБ. Уровень не ниже, чем на 12 дБ под самым сильным столбиком, чтобы
+// слабые полосы не раздувались до шума.
 internal sealed class BandMeter
 {
-    private const double RangeDb = 10, RestingHeight = 0.5, SpreadDb = 12, FloorDb = -70;
-    private const double BaselineRiseSeconds = 0.8, BaselineSinkSeconds = 2.5;
+    private const double SilenceDb = -70, WindowDb = 10, RestHeight = 0.5, LeadDb = 12;
+    private const double RiseSeconds = 0.8, SinkSeconds = 2.5;
 
-    private readonly double[] _db, _baseline;
+    private readonly double[] _db, _usual;
 
     public BandMeter(int bars)
     {
         Heights = new double[bars];
         _db = new double[bars];
-        _baseline = new double[bars];
-        Array.Fill(_baseline, FloorDb);
+        _usual = new double[bars];
+        Array.Fill(_usual, SilenceDb);
     }
 
     public double[] Heights { get; }
 
+    // spectrum — энергия полос от низких к высоким; на каждый столбик приходится своя доля полос, берётся их среднее.
     public void Measure(float[] spectrum, double dt)
     {
         int bars = Heights.Length;
-        double headroom = RangeDb * (1 - RestingHeight), top = FloorDb;
-        for (int i = 0; i < bars; i++)
+        double trailing = WindowDb * (1 - RestHeight), strongest = SilenceDb;
+        for (int bar = 0; bar < bars; bar++)
         {
-            int from = i * spectrum.Length / bars, to = Math.Max((i + 1) * spectrum.Length / bars, from + 1);
-            double power = 0;
-            for (int bin = from; bin < to; bin++) power += spectrum[bin];
-            double db = _db[i] = 10 * Math.Log10(power / (to - from) + 1e-14);
+            int first = bar * spectrum.Length / bars, end = Math.Max((bar + 1) * spectrum.Length / bars, first + 1);
+            double total = 0;
+            for (int band = first; band < end; band++) total += spectrum[band];
+            double level = _db[bar] = 10 * Math.Log10(total / (end - first) + 1e-14);
 
-            if (db > FloorDb)
+            if (level > SilenceDb)
             {
-                double baseline = _baseline[i];
-                baseline += (db - baseline) * (1 - Math.Exp(-dt / (db > baseline ? BaselineRiseSeconds : BaselineSinkSeconds)));
-                _baseline[i] = Math.Max(baseline, db - headroom);
+                double usual = _usual[bar];
+                usual += (level - usual) * (1 - Math.Exp(-dt / (level > usual ? RiseSeconds : SinkSeconds)));
+                _usual[bar] = Math.Max(usual, level - trailing);
             }
 
-            top = Math.Max(top, _baseline[i]);
+            strongest = Math.Max(strongest, _usual[bar]);
         }
 
-        for (int i = 0; i < bars; i++)
+        for (int bar = 0; bar < bars; bar++)
         {
-            double reference = Math.Max(_baseline[i], top - SpreadDb);
-            Heights[i] = Math.Clamp(RestingHeight + (_db[i] - reference) / RangeDb, 0, 1);
+            double reference = Math.Max(_usual[bar], strongest - LeadDb);
+            Heights[bar] = Math.Clamp(RestHeight + (_db[bar] - reference) / WindowDb, 0, 1);
         }
     }
 }

@@ -38,7 +38,7 @@ public sealed class AudioLevelSampleProvider : ISampleProvider
     // устаревшего значения без блокировки/выделений памяти в горячем Read-пути.
     public double NormalizedLevel => Volatile.Read(ref _normalizedLevel);
 
-    // Спектр из 40 полос для острова. false, если звука давно не было: полоски тогда опускаются.
+    // Спектр из SpectrumAnalyzer.Bands полос для острова. false, если звука давно не было: полоски тогда опускаются.
     // Анализ делается не чаще раза в несколько миллисекунд, остальным вызовам достаётся готовый результат.
     internal bool ReadSpectrum(float[] bands)
     {

@@ -69,7 +69,7 @@ public partial class SettingsWindow
         AddLazy("Убрать профиль AutoEq", "Эквалайзер", "Equalizer", "AutoEqClearButton", "autoeq убрать удалить сбросить профиль наушники parametric эквалайзер");
         AddLazy("Авто-преамп эквалайзера", "Эквалайзер", "Equalizer", "EqualizerAutoHeadroomCheckBox", "преамп headroom клиппинг перегрузка громкость эквалайзер eq подъём");
         AddLazy("Монитор острова", "Остров", "Island", "IslandMonitorCombo", "остров монитор экран дисплей island monitor display");
-        AddLazy("Настройки острова", "Остров", "Island", "IslandCustomCard", "остров круг капсула вид свёрнутого только обложка размер отступ размытие эквалайзер обводка скрыть средняя кнопка колесо громкость обложка игры раскрываться сворачиваться перетягивание свайп круглая кнопки избранное повтор текст песни island scale blur equalizer lag тормоза swipe round cover ширина width эквалайзер точки полоски фон свечение матрица уведомление контекстное меню пункты волна перемотка сегменты мерцание backdrop glow stars matrix seek shimmer");
+        AddLazy("Настройки острова", "Остров", "Island", "IslandCustomCard", "остров круг капсула вид свёрнутого только обложка размер отступ размытие эквалайзер обводка скрыть средняя кнопка колесо громкость обложка игры раскрываться сворачиваться перетягивание свайп круглая кнопки избранное повтор текст песни island scale blur equalizer lag тормоза swipe round cover ширина width эквалайзер столбики фон свечение матрица уведомление контекстное меню пункты волна перемотка сегменты мерцание backdrop glow stars matrix seek shimmer");
         AddLazy("Вид мини-плеера: карточка или остров", "Мини-плеер", "MiniPlayer", "MiniStyleCard", "остров капсула dynamic island монитор экран вид мини плеер island monitor style");
         AddLazy("Прозрачность окна мини-плеера", "Мини-плеер", "MiniPlayer", "MiniOpacitySlider", "прозрачность opacity мини плеер");
         AddLazy("Поверх всех окон (мини-плеер)", "Мини-плеер", "MiniPlayer", "MiniAlwaysOnTopCheckBox", "topmost мини плеер");
@@ -260,8 +260,12 @@ public partial class SettingsWindow
         AddLazy("Принимать перетаскиваемые файлы и папки", "Остров", "Island", "IslandAcceptDropsCheckBox", "drag drop перетаскивание файлы");
         AddLazy("Левая кнопка раскрытого острова", "Остров", "Island", "IslandLeftButtonCombo", "кнопка button left");
         AddLazy("Правая кнопка раскрытого острова", "Остров", "Island", "IslandRightButtonCombo", "кнопка button right");
-        AddLazy("Эквалайзер свёрнутого острова", "Остров", "Island", "IslandEqualizerStyleCombo", "полоски equalizer style");
+        AddLazy("Скругление углов острова", "Остров", "Island", "IslandCornerRadiusSlider", "углы скругление радиус corner radius rounding капсула");
+        AddLazy("Анимация появления текста песни", "Остров", "Island", "IslandLyricsOpenCombo", "текст песни открытие каскад классическая lyrics open animation");
+        AddLazy("Анимация смены обложки в острове", "Остров", "Island", "IslandCoverTransitionCombo", "обложка колода лента cover transition animation");
         AddLazy("Фон раскрытого острова", "Остров", "Island", "IslandBackdropCombo", "фон backdrop background");
+        AddLazy("Вид обложки в раскрытом острове", "Остров", "Island", "IslandOpenCoverStyleCombo", "обложка пластинка свечение стопка cover style vinyl glow stack");
+        AddLazy("Яркость свечения обложки", "Остров", "Island", "IslandCoverGlowSlider", "свечение яркость обложка glow brightness cover");
         AddLazy("Полоса перемотки раскрытого острова", "Остров", "Island", "IslandSeekStyleCombo", "перемотка seek bar");
         AddLazy("Мерцание, пока ищется текст песни", "Остров", "Island", "IslandLyricsShimmerCheckBox", "текст песни поиск lyrics shimmer");
         AddLazy("Название трека катается по буквам", "Остров", "Island", "IslandWordRollCheckBox", "word roll анимация название трек буквы");

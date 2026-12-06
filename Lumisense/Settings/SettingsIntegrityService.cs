@@ -340,8 +340,12 @@ internal static class SettingsIntegrityService
             "Favorite", "Repeat", "Lyrics");
         settings.IslandRightButton = Allowed(settings.IslandRightButton, defaults.IslandRightButton,
             "Favorite", "Repeat", "Lyrics");
-        settings.IslandEqualizerStyle = Allowed(settings.IslandEqualizerStyle, defaults.IslandEqualizerStyle, "Bars", "Dots");
-        settings.IslandBackdrop = Allowed(settings.IslandBackdrop, defaults.IslandBackdrop, "None", "Glow", "Matrix", "Wave");
+        settings.IslandCornerRadiusPercent = Math.Clamp(settings.IslandCornerRadiusPercent, 50, 115);
+        settings.IslandCoverGlowPercent = Math.Clamp(settings.IslandCoverGlowPercent, 30, 150);
+        settings.IslandOpenCoverStyle = Allowed(settings.IslandOpenCoverStyle, defaults.IslandOpenCoverStyle, "Plain", "Vinyl", "Glow", "Stack");
+        settings.IslandCoverTransition = Allowed(settings.IslandCoverTransition, defaults.IslandCoverTransition, "Deck", "Ribbon");
+        settings.IslandLyricsOpenAnimation = Allowed(settings.IslandLyricsOpenAnimation, defaults.IslandLyricsOpenAnimation, "Cascade", "Classic");
+        settings.IslandBackdrop = Allowed(settings.IslandBackdrop, defaults.IslandBackdrop, "None", "Glow", "Matrix", "Wave", "Aura");
         settings.IslandShape = Allowed(settings.IslandShape, defaults.IslandShape, "Capsule", "Circle", "Notch");
         settings.IslandSeekStyle = Allowed(settings.IslandSeekStyle, defaults.IslandSeekStyle, "Plain", "Segments");
         if (settings.IslandRingSide == "Both")

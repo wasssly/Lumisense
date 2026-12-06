@@ -344,14 +344,48 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="340" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Скругление углов острова" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="IslandCornerRadiusSlider" AutomationProperties.Name="Скругление углов острова" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="50" Maximum="115"
+                                            TickFrequency="5" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
+                                            ValueChanged="IslandCornerRadiusSlider_ValueChanged" />
+                                    <TextBlock x:Name="IslandCornerRadiusValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Эквалайзер свёрнутого острова" Style="{StaticResource SettingsRowTitleStyle}" />
-                                                                <ComboBox x:Name="IslandEqualizerStyleCombo" AutomationProperties.Name="Эквалайзер свёрнутого острова" SelectionChanged="IslandLookCombo_SelectionChanged"
-                                                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
-                                                                    <ComboBoxItem Content="Полоски" Tag="Bars" />
-                                                                    <ComboBoxItem Content="Точки" Tag="Dots" />
-                                                                </ComboBox>
+                                <TextBlock Text="Анимация смены обложки в острове" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <ComboBox x:Name="IslandCoverTransitionCombo" AutomationProperties.Name="Анимация смены обложки в острове" SelectionChanged="IslandLookCombo_SelectionChanged"
+                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
+                                    <ComboBoxItem Content="Колода" Tag="Deck" />
+                                    <ComboBoxItem Content="Лента" Tag="Ribbon" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Анимация появления текста песни" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <ComboBox x:Name="IslandLyricsOpenCombo" AutomationProperties.Name="Анимация появления текста песни" SelectionChanged="IslandLookCombo_SelectionChanged"
+                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
+                                    <ComboBoxItem Content="Каскад" Tag="Cascade" />
+                                    <ComboBoxItem Content="Простая (как в 1.24.0)" Tag="Classic" />
+                                </ComboBox>
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource SettingsRowStyle}">
@@ -386,7 +420,10 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Кольцо прогресса рядом с островом" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Кольцо прогресса рядом с островом" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="IslandRingSide" Margin="8,0,0,0" />
+                                </StackPanel>
                                 <ComboBox x:Name="IslandRingSideCombo" AutomationProperties.Name="Кольцо прогресса рядом с островом" SelectionChanged="IslandLookCombo_SelectionChanged"
                                           Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
                                     <ComboBoxItem Content="Выкл." Tag="Off" />
@@ -442,7 +479,44 @@
                                                                     <ComboBoxItem Content="Без фона" Tag="None" />
                                                                     <ComboBoxItem Content="Свечение" Tag="Glow" />
                                                                     <ComboBoxItem Content="Матрица из точек" Tag="Matrix" />
+                                                                    <ComboBoxItem Content="Аура у обложки" Tag="Aura" />
                                                                 </ComboBox>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Вид обложки в раскрытом острове" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <ComboBox x:Name="IslandOpenCoverStyleCombo" AutomationProperties.Name="Вид обложки в раскрытом острове" SelectionChanged="IslandLookCombo_SelectionChanged"
+                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
+                                    <ComboBoxItem Content="Обычная" Tag="Plain" />
+                                    <ComboBoxItem Content="Пластинка" Tag="Vinyl" />
+                                    <ComboBoxItem Content="Свечение" Tag="Glow" />
+                                    <ComboBoxItem Content="Стопка" Tag="Stack" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="340" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Яркость свечения обложки" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="IslandCoverGlowSlider" AutomationProperties.Name="Яркость свечения обложки" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="30" Maximum="150"
+                                            TickFrequency="10" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
+                                            ValueChanged="IslandCoverGlowSlider_ValueChanged" />
+                                    <TextBlock x:Name="IslandCoverGlowValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource SettingsRowStyle}">
@@ -479,7 +553,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Название трека катается по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Название трека катается по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandWordRoll" Margin="8,0,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWordRollCheckBox" AutomationProperties.Name="Название трека катается по буквам"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
@@ -492,7 +569,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Строки песни в свёрнутом острове катаются по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Строки песни в свёрнутом острове катаются по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandLyricsWordRoll" Margin="8,0,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandLyricsWordRollCheckBox" AutomationProperties.Name="Строки песни в свёрнутом острове катаются по буквам"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />

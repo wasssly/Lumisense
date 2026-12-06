@@ -86,7 +86,7 @@ public partial class MainWindow
 
     private void PrefetchNeighborArt(string? centerPath)
     {
-        if (!IsCarouselTransition) return;
+        if (!IsCarouselTransition && !_upcomingArtWanted) return;
 
         // В шаффле будущий трек иначе неизвестен, и справа от главной обложки не было бы карточки.
         if (_shuffleSession.IsEnabled && centerPath is not null)
@@ -126,7 +126,35 @@ public partial class MainWindow
             // Пересборка карточек видна как дёрганье, поэтому нужна только если загруженная обложка стоит рядом с главной.
             if (path == GetNeighborTrackPath(_currentTrackPath, -1) || path == GetNeighborTrackPath(_currentTrackPath, 1))
                 RefreshCarouselSides();
+            if (_upcomingArtWanted) UpcomingArtChanged?.Invoke();
         }
+    }
+
+    // ----- Обложки следующих треков для вида «Стопка» в острове -----
+
+    private bool _upcomingArtWanted;
+
+    // Обложка очередного трека загрузилась: остров перерисует стопку.
+    public event Action? UpcomingArtChanged;
+
+    public void SetIslandUpcomingArtWanted(bool wanted)
+    {
+        if (_upcomingArtWanted == wanted) return;
+
+        _upcomingArtWanted = wanted;
+        if (wanted) PrefetchNeighborArt(_currentTrackPath);
+    }
+
+    public IReadOnlyList<UpcomingArt> GetUpcomingArt(int count)
+    {
+        var upcoming = new List<UpcomingArt>(count);
+        for (int offset = 1; offset <= count; offset++)
+        {
+            string? path = GetNeighborTrackPath(_currentTrackPath, offset);
+            upcoming.Add(new UpcomingArt(path is not null, GetCachedNeighborArt(path)));
+        }
+
+        return upcoming;
     }
 
     private static ImageSource? ReadNeighborArt(string path)

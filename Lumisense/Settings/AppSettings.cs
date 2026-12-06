@@ -253,8 +253,16 @@ public class AppSettings
     // Скрытые пункты контекстного меню острова: PlayPause, Next, Previous, Hide, Expand, NowPlaying, Speed, Pitch, Overlay, Settings.
     // По умолчанию выключены скорость, тон и совместимость с оверлеем.
     public List<string> DisabledIslandMenuActions { get; set; } = new() { "Speed", "Pitch", "Overlay" };
-    // Вид эквалайзера свёрнутого острова: "Bars" (полоски) | "Dots" (точки).
-    public string IslandEqualizerStyle { get; set; } = "Bars";
+    // Скругление углов острова, % от обычного радиуса (50–115).
+    public int IslandCornerRadiusPercent { get; set; } = 100;
+    // Вид обложки в раскрытом острове: "Plain" (обычная) | "Vinyl" (пластинка, крутится при игре) | "Glow" (свечение цвета обложки) | "Stack" (стопка карточек).
+    public string IslandOpenCoverStyle { get; set; } = "Plain";
+    // Яркость свечения обложки (вид «Свечение»), % от обычной (30–150).
+    public int IslandCoverGlowPercent { get; set; } = 100;
+    // Анимация смены обложки в острове: "Deck" (колода: новая накрывает прежнюю) | "Ribbon" (лента: обе едут вместе).
+    public string IslandCoverTransition { get; set; } = "Deck";
+    // Анимация открытия текста песни в острове: "Cascade" (строки выплывают каскадом за ростом формы) | "Classic" (как в версии 1.24.0: текст проявляется в уже выросшей форме).
+    public string IslandLyricsOpenAnimation { get; set; } = "Cascade";
 
     // Вид свёрнутого острова: "Capsule" — капсула с названием трека, "Circle" — круг, в котором видна только обложка,
     // "Notch" (Notch Nook) — форма, свисающая с верхнего края экрана, как вырез ноутбука; отступ сверху в ней не применяется.

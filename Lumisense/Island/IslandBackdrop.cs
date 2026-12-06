@@ -14,30 +14,34 @@ internal sealed class IslandBackdrop : FrameworkElement
         Glow = 1,
         Matrix = 2,
         Wave = 4,
+        Aura = 8,
     }
 
     private const int Bands = 16, PatchCount = 4, MatrixRows = 4, OpacitySteps = 64, WaveSamples = 48;
-    private const double AttackSeconds = 0.07, ReleaseSeconds = 0.45, LongestStep = 0.05, ShortestStep = 0.016, StillBelow = 0.002;
+    private const double RiseSeconds = 0.04, FallSeconds = 0.27, LongestStep = 0.05, ShortestStep = 0.016;
     private const double GlowBase = 0.16, GlowGain = 0.5, GlowWidth = 0.26, GlowWidthGain = 0.1, GlowHeight = 0.3, GlowHeightGain = 0.4, DriftRange = 0.06;
     private const double ColumnPitch = 8, RowPitch = 6.5, DotRadius = 1.5, MatrixBottom = 7, SideInset = 6, EdgeClearance = 3;
-    private const double UnlitOpacity = 0.08, LitOpacity = 0.85, HeadWhiteness = 0.5, LitReach = 1.1, Absent = 0.01;
+    private const double UnlitOpacity = 0.08, LitOpacity = 0.85, LitReach = 1.1, Absent = 0.01;
     private const double WaveBase = 8, WaveReach = 0.42;
+    private const double AuraRadius = 165, AuraCenterX = 40, AuraCenterY = 30;
 
     private static readonly (double Center, double Speed, double Phase, int Palette)[] Patches =
         [(0.40, 0.55, 0.0, 1), (0.63, 0.43, 2.1, 2), (0.15, 0.71, 4.0, 0), (0.86, 0.62, 5.3, 0)];
 
     private static readonly (double Offset, double Alpha)[] Falloff = [(0, 1), (0.25, 0.7), (0.5, 0.3), (0.75, 0.07), (1, 0)];
 
-    private readonly record struct Column(double X, double Share, int LowestRow);
+    // Lift — сдвиг столбца вверх (соседние столбцы стоят в шахматном порядке); FirstRow — самый нижний ряд, который помещается в контур.
+    private readonly record struct Column(double X, double Share, double Lift, int FirstRow);
 
     private readonly RadialGradientBrush[] _glow = new RadialGradientBrush[PatchCount];
     private readonly BandMeter _meter = new(Bands);
-    private readonly double[] _levels = new double[Bands], _targets = new double[Bands];
+    private readonly LevelSprings _springs = new(Bands, RiseSeconds, FallSeconds);
     private readonly float[] _spectrum = new float[SpectrumAnalyzer.Bands];
     private readonly Dictionary<(uint Rgb, int Step), Brush> _shades = [];
     private readonly long _start = Stopwatch.GetTimestamp();
     private Color[] _palette = [Colors.White, Colors.White, Colors.White];
     private Brush _waveFill = Brushes.Transparent;
+    private RadialGradientBrush _aura = new();
     private Pen _wavePen = new(Brushes.Transparent, 1);
     private Column[] _columns = [];
     private Geometry? _unlit;
@@ -109,6 +113,8 @@ internal sealed class IslandBackdrop : FrameworkElement
                 _glow[p].GradientStops[i].Color = Color.FromArgb((byte)(255 * Falloff[i].Alpha), color.R, color.G, color.B);
         }
 
+        // «Аура»: большое пятно цвета обложки слева сверху, от плотного центра к прозрачному краю.
+        _aura = new RadialGradientBrush(accent, Color.FromArgb(0, accent.R, accent.G, accent.B));
         var fill = new LinearGradientBrush(Color.FromArgb(90, accent.R, accent.G, accent.B), Color.FromArgb(0, accent.R, accent.G, accent.B), 90);
         fill.Freeze();
         _waveFill = fill;
@@ -154,29 +160,22 @@ internal sealed class IslandBackdrop : FrameworkElement
         if (playing)
         {
             _meter.Measure(_spectrum, step);
-            Array.Copy(_meter.Heights, _targets, Bands);
+            Array.Copy(_meter.Heights, _springs.Targets, Bands);
         }
-        else Array.Clear(_targets);
+        else Array.Clear(_springs.Targets);
 
-        double rise = 1 - Math.Exp(-step / AttackSeconds), fall = 1 - Math.Exp(-step / ReleaseSeconds);
-        bool moved = false;
-        for (int i = 0; i < Bands; i++)
-        {
-            double next = _levels[i] + (_targets[i] - _levels[i]) * (_targets[i] > _levels[i] ? rise : fall);
-            if (Math.Abs(next - _levels[i]) > StillBelow) moved = true;
-            _levels[i] = next;
-        }
+        bool moving = _springs.Advance(step);
 
         // Свечение медленно дрейфует и без звука; остальным слоям, пока всё стоит, перерисовка не нужна.
-        if (moved || playing || _mode.HasFlag(Layers.Glow)) InvalidateVisual();
+        if (moving || playing || _mode.HasFlag(Layers.Glow)) InvalidateVisual();
     }
 
     // Уровень 0..1 для доли ширины от середины к краю: середина отвечает за низкие частоты, края за высокие.
-    private double At(double share)
+    private double Sample(double share)
     {
-        double at = Math.Clamp(share, 0, 1) * (Bands - 1);
-        int low = Math.Min((int)at, Bands - 2);
-        return _levels[low] + (_levels[low + 1] - _levels[low]) * (at - low);
+        double position = Math.Clamp(share, 0, 1) * (Bands - 1);
+        int lower = (int)position, upper = Math.Min(lower + 1, Bands - 1);
+        return double.Lerp(_springs.Levels[lower], _springs.Levels[upper], position - lower);
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -184,9 +183,20 @@ internal sealed class IslandBackdrop : FrameworkElement
         double w = ActualWidth, h = ActualHeight;
         if (w <= 0 || h <= 0 || _mode == Layers.None) return;
 
+        if (_mode.HasFlag(Layers.Aura)) DrawAura(dc);
         if (_mode.HasFlag(Layers.Glow)) DrawGlow(dc, w, h, Stopwatch.GetElapsedTime(_start).TotalSeconds);
         if (_mode.HasFlag(Layers.Wave)) DrawWave(dc, w, h);
         if (_mode.HasFlag(Layers.Matrix)) DrawMatrix(dc, w, h);
+    }
+
+    // Аура у обложки: пятно света диаметром ~330 px, центр левее и выше центра обложки. Басы делают его ярче и крупнее (дыхание в такт),
+    // а в тишине оно остаётся спокойным и тусклым.
+    private void DrawAura(DrawingContext dc)
+    {
+        double bass = (_springs.Levels[0] + _springs.Levels[1] + _springs.Levels[2]) / 3;
+        _aura.Opacity = 0.28 + 0.6 * bass;
+        double radius = AuraRadius * (0.94 + 0.3 * bass);
+        dc.DrawEllipse(_aura, null, new Point(AuraCenterX, AuraCenterY), radius, radius);
     }
 
     private void DrawGlow(DrawingContext dc, double w, double h, double time)
@@ -195,7 +205,7 @@ internal sealed class IslandBackdrop : FrameworkElement
         {
             int from = p * Bands / PatchCount, to = (p + 1) * Bands / PatchCount;
             double level = 0;
-            for (int band = from; band < to; band++) level += _levels[band];
+            for (int band = from; band < to; band++) level += _springs.Levels[band];
             level /= to - from;
 
             _glow[p].Opacity = GlowBase + GlowGain * level;
@@ -212,7 +222,7 @@ internal sealed class IslandBackdrop : FrameworkElement
         for (int i = 0; i <= WaveSamples; i++)
         {
             double x = w * i / WaveSamples, share = Math.Abs(x / w - 0.5) * 2;
-            points[i] = new Point(x, h - WaveBase - At(share) * h * WaveReach);
+            points[i] = new Point(x, h - WaveBase - Sample(share) * h * WaveReach);
         }
 
         var area = new StreamGeometry();
@@ -238,53 +248,54 @@ internal sealed class IslandBackdrop : FrameworkElement
         dc.DrawGeometry(null, _wavePen, line);
     }
 
-    // Колонки точек вдоль нижнего края, середина — низкие частоты; точки, не влезающие в скруглённый контур, пропускаются.
+    // Точки вдоль нижнего края в шахматном порядке, середина — низкие частоты. Чем громче, тем выше «взбираются» точки и тем крупнее они
+    // и ярче; цвет идёт по палитре обложки слева направо. Точки, не влезающие в скруглённый контур, не рисуются.
     private void DrawMatrix(DrawingContext dc, double w, double h)
     {
         dc.DrawGeometry(Shade(Colors.White, UnlitOpacity), null, LayOut(w, h));
         foreach (Column column in _columns)
         {
-            double lit = At(column.Share) * MatrixRows * LitReach;
+            double climb = Sample(column.Share) * MatrixRows * LitReach;
             Color color = Along(column.Share);
-            for (int row = column.LowestRow; row < MatrixRows && lit - row > Absent; row++)
+            for (int row = column.FirstRow; row < MatrixRows; row++)
             {
-                var center = new Point(column.X, h - MatrixBottom - row * RowPitch);
-                double on = Math.Clamp(lit - row, 0, 1), head = on * (1 - Math.Clamp(lit - row - 1, 0, 1));
-                dc.DrawEllipse(Shade(color, LitOpacity * on), null, center, DotRadius, DotRadius);
-                if (head > Absent) dc.DrawEllipse(Shade(Colors.White, HeadWhiteness * head), null, center, DotRadius, DotRadius);
+                double fill = Math.Clamp(climb - row, 0, 1);
+                if (fill <= Absent) break;
+
+                var center = new Point(column.X, h - MatrixBottom - column.Lift - row * RowPitch);
+                double radius = DotRadius * (0.7 + 0.65 * fill);
+                dc.DrawEllipse(Shade(color, LitOpacity * fill), null, center, radius, radius);
             }
         }
     }
 
+    // Раскладка точек под контур острова; пересчитывается только при смене размера.
     private Geometry LayOut(double w, double h)
     {
-        var size = new Size(w, h);
-        if (_unlit != null && _laidOut == size) return _unlit;
+        Size size = new(w, h);
+        if (_unlit is not null && _laidOut == size) return _unlit;
 
-        int count = (int)((w - 2 * SideInset) / ColumnPitch) + 1;
-        if (count % 2 == 0) count--;
-        double left = (w - (count - 1) * ColumnPitch) / 2, middle = (count - 1) / 2.0;
+        // Нечётное число столбцов: средний стоит ровно по центру и отвечает за самые низкие частоты.
+        int count = Math.Max(1, (int)Math.Floor((w - 2 * SideInset) / ColumnPitch)) | 1;
+        double middle = (count - 1) / 2.0, firstX = w / 2 - middle * ColumnPitch;
         Geometry outline = IslandOutline.Create(new Rect(0, 0, w, h), _rounding);
 
         var columns = new List<Column>();
-        var dots = new StreamGeometry { FillRule = FillRule.Nonzero };
+        var dots = new StreamGeometry();
         using (StreamGeometryContext context = dots.Open())
         {
             for (int i = 0; i < count; i++)
             {
-                double x = left + i * ColumnPitch;
-                int lowest = MatrixRows;
-                for (int row = MatrixRows - 1; row >= 0; row--)
-                {
-                    var center = new Point(x, h - MatrixBottom - row * RowPitch);
-                    var room = new EllipseGeometry(center, DotRadius + EdgeClearance, DotRadius + EdgeClearance);
-                    if (outline.FillContainsWithDetail(room) != IntersectionDetail.FullyContains) break;
+                double x = firstX + i * ColumnPitch, lift = i % 2 == 0 ? 0 : RowPitch / 2;
+                Point CenterOf(int row) => new(x, h - MatrixBottom - lift - row * RowPitch);
 
-                    AddDot(context, center);
-                    lowest = row;
-                }
+                // Нижний ряд может не влезть в угол, выше — влезает; если не влезает верхний, столбца нет.
+                int first = 0;
+                while (first < MatrixRows && !Fits(outline, CenterOf(first))) first++;
+                if (first == MatrixRows || !Fits(outline, CenterOf(MatrixRows - 1))) continue;
 
-                if (lowest < MatrixRows) columns.Add(new Column(x, Math.Abs(i - middle) / middle, lowest));
+                for (int row = first; row < MatrixRows; row++) AddDot(context, CenterOf(row));
+                columns.Add(new Column(x, Math.Abs(i - middle) / middle, lift, first));
             }
         }
 
@@ -292,6 +303,17 @@ internal sealed class IslandBackdrop : FrameworkElement
         _columns = [.. columns];
         _laidOut = size;
         return _unlit = dots;
+    }
+
+    // Точка с запасом EdgeClearance со всех четырёх сторон лежит внутри контура.
+    private static bool Fits(Geometry outline, Point center)
+    {
+        double reach = DotRadius + EdgeClearance;
+        return outline.FillContains(center)
+            && outline.FillContains(new Point(center.X - reach, center.Y))
+            && outline.FillContains(new Point(center.X + reach, center.Y))
+            && outline.FillContains(new Point(center.X, center.Y - reach))
+            && outline.FillContains(new Point(center.X, center.Y + reach));
     }
 
     private static void AddDot(StreamGeometryContext context, Point center)

@@ -145,7 +145,7 @@ Results come after LRCLIB and are labeled with their source.
 |:--|:--|
 | **Main window** | Layouts "New" (large cover), "Glass", "Vinyl", "Compact", "Poster" |
 | **Mini player** | Transparency (slider, mouse wheel, numeric input), edge snapping, size presets, a marquee for long names, a background matching the cover color, gestures. The cover is standard, a spinning vinyl or a static circle; progress ring thickness 2–4 |
-| **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). Progress ring, spectrum-based equalizer, a device connection card, drag-and-drop file intake |
+| **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). Progress ring, a spectrum-driven equalizer, a device connection card, drag-and-drop file intake |
 | **Now Playing** | A full-screen mode with the cover, controls and lyrics; background: "Clouds from the cover colors", "Mesh gradient" or "Colored orbs" |
 
 **Appearance**
