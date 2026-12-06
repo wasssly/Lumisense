@@ -188,4 +188,41 @@ public sealed class LyricsMatcherTests
         var exact = Result("Song", "Artist", duration: 200, source: "NetEase", id: 2);
         Assert.Equal(new long[] { 2, 1 }, LyricsMatcher.RankMatches(new[] { off, exact }, "Song", "Artist", 200).Select(result => result.Id).ToArray());
     }
+
+    private static OnlineLyricsResult SyncedAt(string firstStamp, long id, string source = "NetEase") =>
+        new(id, "Song", "Artist", string.Empty, 200, null, $"[{firstStamp}]line\n[01:10.00]more", source);
+
+    [Fact]
+    public void RankMatches_PrefersTheTimingMostVariantsAgreeOn()
+    {
+        var outlier = SyncedAt("00:14.10", 1, "LRCLIB");
+        var agree = new List<OnlineLyricsResult> { SyncedAt("00:12.00", 2), SyncedAt("00:12.30", 3), SyncedAt("00:12.10", 4) };
+
+        var ranked = LyricsMatcher.RankMatches([outlier, .. agree], "Song", "Artist", 200);
+
+        Assert.NotEqual(1, ranked[0].Id);
+        Assert.Equal(1, ranked[^1].Id);
+    }
+
+    [Fact]
+    public void RankMatches_KeepsOrderWhenThereAreTooFewVariantsToCompare()
+    {
+        var first = SyncedAt("00:14.10", 1, "LRCLIB");
+        var second = SyncedAt("00:12.00", 2);
+
+        var ranked = LyricsMatcher.RankMatches([first, second], "Song", "Artist", 200);
+
+        Assert.Equal(1, ranked[0].Id);
+    }
+
+    [Fact]
+    public void RankMatches_PenalizesSyncedLyricsOfAVersionWithAnotherLength()
+    {
+        var close = SyncedAt("00:12.00", 1);
+        var far = new OnlineLyricsResult(2, "Song", "Artist", string.Empty, 207, null, "[00:12.00]line\n[01:10.00]more", "LRCLIB");
+
+        var ranked = LyricsMatcher.RankMatches([far, close], "Song", "Artist", 200);
+
+        Assert.Equal(1, ranked[0].Id);
+    }
 }

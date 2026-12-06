@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -218,11 +219,15 @@ internal sealed class WordRollLayer : Grid
         };
         letters = [];
         int k = 0;
-        foreach (char ch in text)
+
+        // Буква — это текстовый элемент, а не char: «й» в разложенном виде (и + знак краткости U+0306) иначе делилась бы на два блока, и знак
+        // рисовался отдельно, полоской над соседней буквой.
+        TextElementEnumerator elements = StringInfo.GetTextElementEnumerator(text);
+        while (elements.MoveNext())
         {
             var block = new TextBlock
             {
-                Text = ch.ToString(),
+                Text = (string)elements.Current,
                 FontFamily = source.FontFamily,
                 FontSize = source.FontSize,
                 FontWeight = source.FontWeight,

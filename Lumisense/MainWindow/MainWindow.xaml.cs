@@ -77,8 +77,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private string? _currentTrackBitrateText;
     private string? _currentTrackSampleRateText;
     private string? _currentTrackFileSizeText;
-    private FadeInOutSampleProvider? _activeFade;
-    private FadeInOutSampleProvider? _fadingOutProvider;
+    private SmoothFadeSampleProvider? _activeFade;
+    private SmoothFadeSampleProvider? _fadingOutProvider;
     // Быстрые повторные Pause/Play не должны пересекаться с fade и состоянием WASAPI.
     private bool _playPauseTransitionInProgress;
     // Храним нечётное число кликов, сделанных во время короткого fade, чтобы не терять

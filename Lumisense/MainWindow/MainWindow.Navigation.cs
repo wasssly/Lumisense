@@ -133,6 +133,10 @@ public partial class MainWindow
     // (~7 треков/сек), независимый от автоповтора Windows; LoadAndPlay отменяет прошлую подготовку, а частота жёстко ограничена.
     private const int HotkeyTrackInitialHoldDelayMs = 280;
     private const int HotkeyTrackRepeatIntervalMs = 140;
+    // Самый долгий срок, который шаг удержания ждёт окончания загрузки предыдущего трека (медленный диск или сеть не должны останавливать повтор).
+    private const int HotkeyTrackMaxLoadWaitMs = 700;
+    private const int HotkeyTrackPacingPollMs = 20;
+    private DateTime _hotkeyLastCommitUtc = DateTime.MinValue;
     // Короткий опрос нужен только до начала повтора: он быстро замечает отпускание клавиши,
     // поэтому два отдельных быстрых нажатия не смешиваются с её удержанием.
     private const int HotkeyTrackReleasePollIntervalMs = 30;
@@ -207,9 +211,20 @@ public partial class MainWindow
             _hotkeyTrackRepeatStarted = true;
         }
 
+        // Следующий шаг не начинается, пока предыдущий трек не загрузился и не показан: иначе каждый новый запрос отменял предыдущий (трек не
+        // успевал ни показаться, ни заиграть до отпускания клавиши — это и ощущалось как задержка) и обрывал уже идущее затухание.
+        double sinceCommit = (DateTime.UtcNow - _hotkeyLastCommitUtc).TotalMilliseconds;
+        bool loading = _trackUserState == TrackUserState.Loading && sinceCommit < HotkeyTrackMaxLoadWaitMs;
+        if (sinceCommit < HotkeyTrackRepeatIntervalMs || loading)
+        {
+            _hotkeyTrackStepTimer.Interval = TimeSpan.FromMilliseconds(HotkeyTrackPacingPollMs);
+            _hotkeyTrackStepTimer.Start();
+            return;
+        }
+
         _pendingHotkeyNetSteps += _heldHotkeyDirection;
         CommitPendingHotkeyTrackStep();
-        _hotkeyTrackStepTimer.Interval = TimeSpan.FromMilliseconds(HotkeyTrackRepeatIntervalMs);
+        _hotkeyTrackStepTimer.Interval = TimeSpan.FromMilliseconds(HotkeyTrackPacingPollMs);
         _hotkeyTrackStepTimer.Start();
     }
 
@@ -249,6 +264,7 @@ public partial class MainWindow
         }
 
         if (targetPath == null) return;
+        _hotkeyLastCommitUtc = DateTime.UtcNow;
         _hotkeyTrackNavigationCursor = targetPath;
         LoadAndPlay(targetPath, autoPlay: _isPlaying, albumArtDirection: direction, preserveShuffleSession: true,
             preservePendingPlaybackState: true);

@@ -218,7 +218,7 @@ public partial class MainWindow
         _gapless = new GaplessSampleProvider(chain.Meter, RemainingFramesOf(_audioFile!, chain.Meter.WaveFormat.SampleRate));
         _gapless.Switched += OnGaplessSwitched;
         _gapless.PreviousFinished += OnGaplessPreviousFinished;
-        var fadeIn = new FadeInOutSampleProvider(_gapless, initiallySilent: true);
+        var fadeIn = new SmoothFadeSampleProvider(_gapless, initiallySilent: true);
         fadeIn.BeginFadeIn(70);
         _activeFade = fadeIn;
         var dither = new DitherSampleProvider(fadeIn);
@@ -697,7 +697,7 @@ public partial class MainWindow
     private async Task PausePlaybackAsync()
     {
         IWavePlayer? output = _outputDevice;
-        FadeInOutSampleProvider? fade = _activeFade;
+        SmoothFadeSampleProvider? fade = _activeFade;
         if (fade is not null)
         {
             fade.BeginFadeOut(PlayPauseFadeMilliseconds);
@@ -776,7 +776,7 @@ public partial class MainWindow
 
     private async Task FadeOutBeforeTrackChangeAsync(CancellationToken token)
     {
-        FadeInOutSampleProvider? activeFade = _activeFade;
+        SmoothFadeSampleProvider? activeFade = _activeFade;
         IWavePlayer? activeOutput = _outputDevice;
         if (activeFade is not null && _isPlaying && ReferenceEquals(activeFade, _fadingOutProvider))
         {

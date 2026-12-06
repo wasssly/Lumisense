@@ -150,6 +150,8 @@ public static class LyricsMatcher
             scored.Add((result, match.Value + ScoreTextQuality(result) + ScoreSourcePreference(result)));
         }
 
+        ApplyTimingConsensus(scored);
+
         // OrderByDescending стабилен: равные по оценке остаются в исходном порядке.
         return scored.OrderByDescending(item => item.Score).Select(item => item.Result).ToList();
     }
@@ -173,8 +175,57 @@ public static class LyricsMatcher
         // Строки текста заканчиваются заметно позже трека: это версия другой длины (ремикс, замедленная).
         if (result.HasSyncedLyrics && durationSeconds > 0 && LastTimestampSeconds(result.SyncedLyrics) > durationSeconds + 3) score -= 1.5;
 
+        // Синхронный текст версии, которая длиннее или короче трека больше чем на ~3 с, чаще всего сдвинут (другое вступление, обрезанный конец).
+        if (result.HasSyncedLyrics && durationSeconds > 0 && result.Duration > 0 && Math.Abs(durationSeconds - result.Duration) > SyncedDurationTolerance) score -= 0.8;
+
         if (NormalizeKey(result.TrackName) == rawTitleKey) score += 1;
         return score;
+    }
+
+    // Сверка вариантов между собой: когда синхронных вариантов трёх и больше, правильные обычно сходятся по времени первой строки, а версия
+    // с другим вступлением выбивается (сдвиг на 1–2 секунды). Тому, кто расходится с медианой больше чем на ConsensusTolerance, оценка снижается,
+    // и вперёд выходит вариант, подтверждённый остальными.
+    private static void ApplyTimingConsensus(List<(OnlineLyricsResult Result, double Score)> scored)
+    {
+        var firstLines = new List<(int Index, double Time)>();
+        for (int i = 0; i < scored.Count; i++)
+        {
+            if (!scored[i].Result.HasSyncedLyrics) continue;
+
+            double time = FirstTimestampSeconds(scored[i].Result.SyncedLyrics);
+            if (time > 0) firstLines.Add((i, time));
+        }
+
+        if (firstLines.Count < 3) return;
+
+        double median = firstLines.Select(item => item.Time).OrderBy(time => time).ElementAt(firstLines.Count / 2);
+        foreach (var (index, time) in firstLines)
+        {
+            if (Math.Abs(time - median) > ConsensusToleranceSeconds)
+                scored[index] = (scored[index].Result, scored[index].Score - ConsensusPenalty);
+        }
+    }
+
+    private const double SyncedDurationTolerance = 3, ConsensusToleranceSeconds = 0.8, ConsensusPenalty = 1.2;
+
+    private static readonly System.Text.RegularExpressions.Regex FractionTimestampPattern =
+        new(@"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // Время самой ранней строки синхронного текста в секундах, с долями (0, если меток нет).
+    private static double FirstTimestampSeconds(string? synced)
+    {
+        if (string.IsNullOrEmpty(synced)) return 0;
+
+        double first = double.MaxValue;
+        foreach (System.Text.RegularExpressions.Match match in FractionTimestampPattern.Matches(synced))
+        {
+            double seconds = int.Parse(match.Groups[1].Value) * 60 + int.Parse(match.Groups[2].Value);
+            string fraction = match.Groups[3].Value;
+            if (fraction.Length > 0) seconds += int.Parse(fraction) / Math.Pow(10, fraction.Length);
+            if (seconds < first) first = seconds;
+        }
+
+        return first == double.MaxValue ? 0 : first;
     }
 
     // Насколько хорош сам текст: синхронный выше простого. Пословная синхронизация станет здесь отдельной ступенью выше построчной.
