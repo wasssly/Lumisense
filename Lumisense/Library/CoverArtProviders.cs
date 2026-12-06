@@ -27,7 +27,7 @@ public static class CoverArtProviders
     // MusicBrainz разрешает не больше одного запроса в секунду на клиента; у всех копий плеера общий User-Agent, поэтому
     // превышение грозит блокировкой для всех. Ограничитель общий для ручного поиска обложки и автоматического Discord-поиска.
     private static readonly SemaphoreSlim MusicBrainzGate = new(1, 1);
-    private static readonly TimeSpan MusicBrainzMinInterval = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan MusicBrainzMinInterval = TimeSpan.FromMilliseconds(1100);
     private static DateTime _musicBrainzLastRequestUtc = DateTime.MinValue;
 
     private static async Task WaitForMusicBrainzSlotAsync(CancellationToken token)
@@ -45,14 +45,35 @@ public static class CoverArtProviders
         }
     }
 
+    // MusicBrainz отвечает 503 (иногда 429), когда лимит исчерпан: он считается на всех пользователей с одним User-Agent,
+    // поэтому сработать может и при одиночных запросах. Это не «нет связи», и запрос стоит повторить чуть позже.
+    public sealed class MusicBrainzBusyException(string message) : HttpRequestException(message);
+
     // Общий для автоопределения тегов запрос к MusicBrainz с тем же ограничителем частоты.
+    // При 503/429 ждёт (по Retry-After, но не дольше 10 с) и повторяет до трёх раз; затем бросает MusicBrainzBusyException.
     public static async Task<string> GetMusicBrainzJsonAsync(string url, CancellationToken token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        await WaitForMusicBrainzSlotAsync(token);
-        using var response = await Http.SendAsync(request, token);
-        response.EnsureSuccessStatusCode();
-        return Encoding.UTF8.GetString(await ReadBytesWithLimitAsync(response.Content, MaxApiJsonBytes, token));
+        const int attempts = 3;
+        for (int attempt = 1; ; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            await WaitForMusicBrainzSlotAsync(token);
+            using var response = await Http.SendAsync(request, token);
+
+            if (response.StatusCode is System.Net.HttpStatusCode.ServiceUnavailable or System.Net.HttpStatusCode.TooManyRequests)
+            {
+                if (attempt >= attempts)
+                    throw new MusicBrainzBusyException($"MusicBrainz ограничил частоту запросов ({(int)response.StatusCode})");
+
+                TimeSpan wait = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 * attempt);
+                if (wait > TimeSpan.FromSeconds(10)) wait = TimeSpan.FromSeconds(10);
+                await Task.Delay(wait, token);
+                continue;
+            }
+
+            response.EnsureSuccessStatusCode();
+            return Encoding.UTF8.GetString(await ReadBytesWithLimitAsync(response.Content, MaxApiJsonBytes, token));
+        }
     }
 
     public static readonly HashSet<string> TrustedImageHosts = new(StringComparer.OrdinalIgnoreCase)

@@ -224,7 +224,7 @@ public partial class MainWindow
         var tagsWindow = new TrackTagsWindow(filePath, this) { Owner = this };
         tagsWindow.ShowDialog();
 
-        if (tagsWindow.Saved && PathEquals(filePath, _currentTrackPath))
+        if (tagsWindow.Saved && PathEquals(tagsWindow.FinalPath, _currentTrackPath))
         {
             LoadAlbumArt(filePath);
             _integrations.NowPlaying?.UpdateTrackInfo(TrackTitleText.Text, TrackArtistText.Text);

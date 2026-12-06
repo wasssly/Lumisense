@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
@@ -25,13 +26,18 @@ public partial class TrackTagsWindow : FluentWindow
     // название/исполнителя в плеере, если редактировался именно текущий трек
     public bool Saved { get; private set; }
 
+    // Путь файла после сохранения: отличается от исходного, если включено «Переименовать файл по тегам».
+    public string FinalPath { get; private set; }
+
     public TrackTagsWindow(string filePath, MainWindow? owner = null)
     {
         InitializeComponent();
         WindowSizing.FitToWorkArea(this);
 
         _filePath = filePath;
+        FinalPath = filePath;
         _owner = owner;
+        if (_owner is null) RenameFileCheckBox.Visibility = Visibility.Collapsed;
         if (_owner != null)
             AccessibilityPreferences.ApplyToWindow(this, _owner.Settings);
         FileNameHeader.Text = Path.GetFileName(filePath);
@@ -80,6 +86,27 @@ public partial class TrackTagsWindow : FluentWindow
     // текст уже при сохранении
     private void NumericBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
         => e.Handled = !Regex.IsMatch(e.Text, "^[0-9]+$");
+
+    // Показывает под галочкой, как будет называться файл после сохранения.
+    private void RenameInputs_Changed(object sender, RoutedEventArgs e)
+    {
+        // Событие приходит и во время InitializeComponent, когда подпись ещё не создана.
+        if (RenamePreviewText is null || RenameFileCheckBox is null || _owner is null) return;
+
+        if (RenameFileCheckBox.IsChecked != true)
+        {
+            RenamePreviewText.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        int.TryParse(TrackNumberBox.Text, out int track);
+        string? name = FileNameNormalizer.TryBuildFileName(_filePath, _owner.Settings.FileNameNormalizationTemplate,
+            ArtistBox.Text, TitleBox.Text, AlbumBox.Text, track);
+        RenamePreviewText.Text = name is null
+            ? LocalizationService.Translate("Не получится подобрать имя по шаблону из настроек.")
+            : LocalizationService.Translate("Новое имя файла:") + " " + name;
+        RenamePreviewText.Visibility = Visibility.Visible;
+    }
 
     private void CoverArtBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => PickNewCover();
 
@@ -242,6 +269,27 @@ public partial class TrackTagsWindow : FluentWindow
 
             tagFile.Save();
             Saved = true;
+
+            // Переименование идёт, пока плеер ещё не вернул себе файл: так Windows не держит его, а воспроизведение
+            // потом продолжится уже по новому пути.
+            if (RenameFileCheckBox.IsChecked == true && _owner is not null)
+            {
+                string? skipReason = _owner.ExplainTrackRenameSkip(_filePath);
+                FileNameNormalizer.RenameResult renameResult = _owner.RenameTrackFileAfterTagEdit(_filePath);
+                if (renameResult.RenamedPaths.TryGetValue(_filePath, out string? renamedPath))
+                {
+                    FinalPath = renamedPath;
+                }
+                else if (renameResult.Errors.Count > 0 || skipReason is not null)
+                {
+                    string reason = renameResult.Errors.FirstOrDefault() ?? skipReason!;
+                    ShowError($"Теги сохранены, но файл не переименован: {reason}");
+                    RenameFileCheckBox.IsChecked = false;
+                    SaveButton.IsEnabled = true;
+                    return;
+                }
+            }
+
             Close();
         }
         catch (Exception ex)
@@ -253,7 +301,7 @@ public partial class TrackTagsWindow : FluentWindow
         }
         finally
         {
-            if (resumeInfo != null) _owner!.ResumeAfterExternalWrite(_filePath, resumeInfo.Value);
+            if (resumeInfo != null) _owner!.ResumeAfterExternalWrite(FinalPath, resumeInfo.Value);
         }
     }
 

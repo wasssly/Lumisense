@@ -9,13 +9,19 @@ namespace Lumisense;
 
 // Экспериментальный поиск правильных тегов и обложки (AppSettings.AutoMetadataEnabled). Ничего не записывает в файл:
 // возвращает варианты, а окно AutoMetadataWindow показывает «было → станет» и передаёт выбранное в окно тегов.
-public static class AutoMetadataService
+public static partial class AutoMetadataService
 {
     public sealed record Candidate(
         string Title, string Artist, string Album, int Year, int TrackNumber,
-        string? ReleaseId, int Score, string Source);
+        string? ReleaseId, int Score, string Source, int DurationSeconds = 0);
 
     private const int MaxCoverBytes = 8 * 1024 * 1024;
+
+    // Оценка MusicBrainz, начиная с которой при подборе для целой папки вариант отмечается галочкой сам; остальные пользователь
+    // отмечает вручную после просмотра.
+    public const int ConfidentScore = 90;
+
+    public static bool IsConfident(Candidate candidate) => candidate.Score >= ConfidentScore;
 
     // Из имени файла вида «Исполнитель - Название (feat. …)» достаёт пару для запроса, когда теги пустые.
     public static (string Artist, string Title) GuessFromFileName(string filePath)
@@ -67,6 +73,8 @@ public static class AutoMetadataService
                 }
             }
 
+            int seconds = rec.TryGetProperty("length", out var lengthEl) && lengthEl.TryGetInt32(out int lengthMs) ? lengthMs / 1000 : 0;
+
             // Не больше двух релизов на запись: у популярного трека десятки переизданий.
             int taken = 0;
             if (rec.TryGetProperty("releases", out var releases) && releases.ValueKind == JsonValueKind.Array)
@@ -91,13 +99,13 @@ public static class AutoMetadataService
                         }
                     }
 
-                    result.Add(new Candidate(title, artist.ToString(), album, year, number, id, score, "MusicBrainz"));
+                    result.Add(new Candidate(title, artist.ToString(), album, year, number, id, score, "MusicBrainz", seconds));
                     taken++;
                 }
             }
 
             if (taken == 0)
-                result.Add(new Candidate(title, artist.ToString(), string.Empty, 0, 0, null, score, "MusicBrainz"));
+                result.Add(new Candidate(title, artist.ToString(), string.Empty, 0, 0, null, score, "MusicBrainz", seconds));
         }
 
         return result.OrderByDescending(c => c.Score).ThenByDescending(c => c.ReleaseId is not null).Take(8).ToList();

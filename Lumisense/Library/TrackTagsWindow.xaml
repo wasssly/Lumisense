@@ -101,13 +101,13 @@
                 </Grid>
 
                 <TextBlock Text="Название" FontSize="12" Opacity="0.6" Margin="2,0,0,4" />
-                <ui:TextBox x:Name="TitleBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" />
+                <ui:TextBox x:Name="TitleBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" TextChanged="RenameInputs_Changed" />
 
                 <TextBlock Text="Исполнитель" FontSize="12" Opacity="0.6" Margin="2,0,0,4" />
-                <ui:TextBox x:Name="ArtistBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" />
+                <ui:TextBox x:Name="ArtistBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" TextChanged="RenameInputs_Changed" />
 
                 <TextBlock Text="Альбом" FontSize="12" Opacity="0.6" Margin="2,0,0,4" />
-                <ui:TextBox x:Name="AlbumBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" />
+                <ui:TextBox x:Name="AlbumBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" TextChanged="RenameInputs_Changed" />
 
                 <Grid Margin="0,0,0,14">
                     <Grid.ColumnDefinitions>
@@ -124,7 +124,7 @@
 
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Трек №" FontSize="12" Opacity="0.6" Margin="2,0,0,4" />
-                        <ui:TextBox x:Name="TrackNumberBox" PreviewTextInput="NumericBox_PreviewTextInput" MaxLength="4"
+                        <ui:TextBox x:Name="TrackNumberBox" PreviewTextInput="NumericBox_PreviewTextInput" MaxLength="4" TextChanged="RenameInputs_Changed"
                                     PlaceholderText="Не указан" />
                     </StackPanel>
                 </Grid>
@@ -136,6 +136,12 @@
                 <ui:TextBox x:Name="CommentBox" Margin="0,0,0,4" AcceptsReturn="True"
                             TextWrapping="Wrap" Height="70" VerticalContentAlignment="Top"
                             PlaceholderText="Не указан в файле" />
+
+                <CheckBox x:Name="RenameFileCheckBox" Content="Переименовать файл по тегам" Margin="0,12,0,0"
+                          Checked="RenameInputs_Changed" Unchecked="RenameInputs_Changed"
+                          ToolTip="После сохранения имя файла в проводнике станет таким же, как задано шаблоном в настройках (по умолчанию «Исполнитель - Название»)" />
+                <TextBlock x:Name="RenamePreviewText" FontSize="12" Opacity="0.6" Margin="26,2,0,0"
+                           TextWrapping="Wrap" Visibility="Collapsed" />
 
                 <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                            FontSize="12" Margin="2,10,0,0" TextWrapping="Wrap" Visibility="Collapsed" />

@@ -169,9 +169,31 @@ public static class FileNameNormalizer
         return value.Length > 180 ? value[..180] : value;
     }
 
-    private static string BuildTargetPath(string sourcePath, string template)
+    // Имя файла по шаблону из значений, введённых в окне тегов (ещё не записанных в файл). null — шаблон не подходит.
+    public static string? TryBuildFileName(string sourcePath, string? template, string? artist, string? title, string? album, int track)
     {
-        var values = ReadTagValues(sourcePath);
+        try
+        {
+            var metadata = ResolveArtistAndTitle(sourcePath, artist, title, "Неизвестный исполнитель");
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Artist"] = metadata.Artist,
+                ["Title"] = metadata.Title,
+                ["Album"] = string.IsNullOrWhiteSpace(album) ? "Неизвестный альбом" : album.Trim(),
+                ["Track"] = track > 0 ? track.ToString("D2") : string.Empty,
+                ["Extension"] = Path.GetExtension(sourcePath)
+            };
+            return Path.GetFileName(BuildTargetPath(sourcePath, NormalizeTemplate(template), values));
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string BuildTargetPath(string sourcePath, string template, Dictionary<string, string>? tagValues = null)
+    {
+        var values = tagValues ?? ReadTagValues(sourcePath);
         string rendered = RenderTemplate(template, values);
         string extension = Path.GetExtension(sourcePath);
 

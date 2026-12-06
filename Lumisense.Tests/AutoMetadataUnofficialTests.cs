@@ -1,0 +1,74 @@
+using Lumisense;
+using Xunit;
+
+namespace Lumisense.Tests;
+
+public class AutoMetadataUnofficialTests
+{
+    [Fact]
+    public void ParseYandex_ReadsTrackFields()
+    {
+        const string json = """
+        {"result":{"tracks":{"results":[
+          {"title":"Звезда","durationMs":245000,"artists":[{"name":"Кино"}],"albums":[{"title":"Группа крови","year":1988,"trackPosition":{"index":4}}]},
+          {"title":"Другое","durationMs":100000,"artists":[{"name":"Кто-то"}],"albums":[]}]}}}
+        """;
+
+        var found = AutoMetadataService.ParseYandex(json, "Кино", "Звезда");
+
+        var c = Assert.Single(found);
+        Assert.Equal(("Звезда", "Кино", "Группа крови", 1988, 4, 245), (c.Title, c.Artist, c.Album, c.Year, c.TrackNumber, c.DurationSeconds));
+        Assert.Equal("Yandex Music", c.Source);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"result\":{}}")]
+    [InlineData("{\"result\":{\"tracks\":{\"results\":null}}}")]
+    public void ParseYandex_ToleratesMissingParts(string json) =>
+        Assert.Empty(AutoMetadataService.ParseYandex(json, "a", "b"));
+
+    private static string YtRow(string title, params string[] runs)
+    {
+        string second = string.Join(",", runs.Select(r => $"{{\"text\":\"{r}\"}}"));
+        return $"{{\"musicResponsiveListItemRenderer\":{{\"flexColumns\":[" +
+               $"{{\"musicResponsiveListItemFlexColumnRenderer\":{{\"text\":{{\"runs\":[{{\"text\":\"{title}\"}}]}}}}}}," +
+               $"{{\"musicResponsiveListItemFlexColumnRenderer\":{{\"text\":{{\"runs\":[{second}]}}}}}}]}}}}";
+    }
+
+    [Fact]
+    public void ParseYouTubeMusic_SplitsArtistAlbumAndDuration()
+    {
+        string json = "{\"contents\":{\"a\":[{\"musicShelfRenderer\":{\"contents\":[" +
+                      YtRow("Wonderwall", "Oasis", " • ", "(What's the Story) Morning Glory?", " • ", "4:18") + "," +
+                      YtRow("Wonderwall", "Ryan Adams", " • ", "Love Is Hell", " • ", "4:29") + "," +
+                      YtRow("Wonderwall", "Oasis", " • ", "1.2M views") +
+                      "]}}]}}";
+
+        var found = AutoMetadataService.ParseYouTubeMusic(json, "Oasis", "Wonderwall");
+
+        Assert.Equal(2, found.Count);
+        var best = found[0];
+        Assert.Equal(("Oasis", "(What's the Story) Morning Glory?", 258, "YouTube Music"), (best.Artist, best.Album, best.DurationSeconds, best.Source));
+        Assert.True(best.Score > found[1].Score);
+    }
+
+    [Fact]
+    public void ParseYouTubeMusic_HandlesSongPrefixAndHours()
+    {
+        string json = "{\"x\":" + YtRow("Long", "Song", " • ", "A", " & ", "B", " • ", "Alb", " • ", "1:02:03") + "}";
+
+        var c = Assert.Single(AutoMetadataService.ParseYouTubeMusic(json, "A", "Long"));
+
+        Assert.Equal("A, B", c.Artist);
+        Assert.Equal("Alb", c.Album);
+        Assert.Equal(3723, c.DurationSeconds);
+    }
+
+    [Fact]
+    public void SearchSourcesAll_DoesNotIncludeUnofficial()
+    {
+        Assert.False(AutoMetadataService.SearchSources.All.HasFlag(AutoMetadataService.SearchSources.Yandex));
+        Assert.False(AutoMetadataService.SearchSources.All.HasFlag(AutoMetadataService.SearchSources.YouTubeMusic));
+    }
+}

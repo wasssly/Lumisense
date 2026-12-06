@@ -333,6 +333,11 @@
                                 <local:SvgPathIcon Icon="IconEdit" Size="13" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Tag="AutoMetadata" Header="Подобрать теги и обложки…" Click="AutoMetadataFolderMenuItem_Click" Visibility="Collapsed">
+                            <MenuItem.Icon>
+                                <local:SvgPathIcon Icon="IconSearch" Size="13" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="Вернуть убранные треки" Click="RestoreExcludedTracksMenuItem_Click"
                                   Visibility="{Binding HasExcludedTracks, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Icon>

@@ -96,22 +96,34 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
 
     private async Task SearchByTagsAsync()
     {
-        var token = BeginOperation("Ищу в MusicBrainz…");
+        var token = BeginOperation("Ищу в MusicBrainz, iTunes и Deezer…");
         try
         {
             var (guessArtist, guessTitle) = GuessFromFileName(_filePath);
             string title = _current.Title.Trim().Length > 0 ? _current.Title : guessTitle;
             string artist = _current.Artist.Trim().Length > 0 ? _current.Artist : guessArtist;
 
-            var list = await AutoMetadataService.SearchByTagsAsync(artist, title, _current.Album, token);
+            // Если MusicBrainz ничего уверенного не дал, подключаются iTunes и Deezer.
+            var outcome = await AutoMetadataService.SearchAsync(artist, title, _current.Album, token);
+            var list = outcome.Candidates;
+            if (list.Count == 0 && (outcome.MusicBrainzBusy || outcome.MusicBrainzFailed))
+            {
+                EndOperation("MusicBrainz сейчас недоступен или ограничивает запросы, а другие источники ничего не нашли. Попробуйте ещё раз через минуту.", error: true);
+                return;
+            }
+
             ShowCandidates(list, "Ничего не нашлось. Проверьте название и исполнителя в окне тегов или попробуйте определить по звуку.");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
         }
-        catch (HttpRequestException)
+        catch (CoverArtProviders.MusicBrainzBusyException)
         {
-            EndOperation("Нет связи с MusicBrainz. Проверьте интернет и попробуйте ещё раз.", error: true);
+            EndOperation("MusicBrainz сейчас ограничивает число запросов, а другие источники ничего не нашли. Подождите минуту и попробуйте ещё раз.", error: true);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            EndOperation("Нет связи с источниками тегов. Проверьте интернет и попробуйте ещё раз.", error: true);
         }
         catch (Exception ex)
         {

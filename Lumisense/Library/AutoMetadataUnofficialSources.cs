@@ -1,0 +1,192 @@
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Lumisense;
+
+// Неофициальные источники без ключей: Яндекс Музыка и YouTube Music (внутренний youtubei). Формат ответа может
+// измениться, поэтому они выключены по умолчанию (SearchSources.All их не включает), а разбор терпим к пустым полям.
+// Оценка считается так же, как у iTunes и Deezer.
+public static partial class AutoMetadataService
+{
+    private static readonly RateGate YandexGate = new(TimeSpan.FromMilliseconds(800));
+    private static readonly RateGate YouTubeMusicGate = new(TimeSpan.FromSeconds(1.5));
+
+    // Фильтр «Песни» в поиске YouTube Music (тот же, что использует ytmusicapi).
+    private const string YouTubeMusicSongsFilter = "EgWKAQIIAWoMEA4QChADEAQQCRAF";
+
+    // ----- Яндекс Музыка -----
+
+    public static async Task<List<Candidate>> SearchYandexAsync(string artist, string title, string album, CancellationToken token)
+    {
+        title = title.Trim();
+        artist = artist.Trim();
+        if (title.Length == 0) return new List<Candidate>();
+
+        await YandexGate.WaitAsync(token);
+        string text = Uri.EscapeDataString($"{artist} {title}".Trim());
+        using var response = await CoverArtProviders.Http.GetAsync($"https://api.music.yandex.net/search?text={text}&type=track&page=0&pageSize=12", token);
+        response.EnsureSuccessStatusCode();
+        string json = Encoding.UTF8.GetString(await CoverArtProviders.ReadBytesWithLimitAsync(response.Content, CoverArtProviders.MaxApiJsonBytes, token));
+        return ParseYandex(json, artist, title);
+    }
+
+    // Ответ вида {"result":{"tracks":{"results":[{"title","durationMs","artists":[{"name"}],"albums":[{"title","year","trackPosition":{"index"}}]}]}}}.
+    internal static List<Candidate> ParseYandex(string json, string queryArtist, string queryTitle)
+    {
+        var result = new List<Candidate>();
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("result", out var r) || !r.TryGetProperty("tracks", out var tracks)
+            || !tracks.TryGetProperty("results", out var items) || items.ValueKind != JsonValueKind.Array) return result;
+
+        foreach (var item in items.EnumerateArray())
+        {
+            string title = item.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
+            if (title.Length == 0) continue;
+
+            var names = new List<string>();
+            if (item.TryGetProperty("artists", out var artists) && artists.ValueKind == JsonValueKind.Array)
+                foreach (var a in artists.EnumerateArray())
+                    if (a.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String && n.GetString() is { Length: > 0 } name) names.Add(name);
+            string artist = string.Join(", ", names);
+
+            string album = "";
+            int year = 0, number = 0;
+            if (item.TryGetProperty("albums", out var albums) && albums.ValueKind == JsonValueKind.Array && albums.GetArrayLength() > 0)
+            {
+                var first = albums[0];
+                album = first.TryGetProperty("title", out var at) && at.ValueKind == JsonValueKind.String ? at.GetString() ?? "" : "";
+                year = first.TryGetProperty("year", out var y) && y.TryGetInt32(out int yy) ? yy : 0;
+                if (first.TryGetProperty("trackPosition", out var pos) && pos.TryGetProperty("index", out var idx) && idx.TryGetInt32(out int index))
+                    number = index;
+            }
+
+            int seconds = item.TryGetProperty("durationMs", out var dm) && dm.TryGetInt32(out int ms) ? ms / 1000 : 0;
+            int score = MatchScore(queryArtist, queryTitle, artist, title);
+            if (score >= MinSecondarySourceScore)
+                result.Add(new Candidate(title, artist, album, year, number, null, score, "Yandex Music", seconds));
+        }
+
+        return result.OrderByDescending(x => x.Score).Take(6).ToList();
+    }
+
+    // ----- YouTube Music -----
+
+    public static async Task<List<Candidate>> SearchYouTubeMusicAsync(string artist, string title, string album, CancellationToken token)
+    {
+        title = title.Trim();
+        artist = artist.Trim();
+        if (title.Length == 0) return new List<Candidate>();
+
+        string body = JsonSerializer.Serialize(new
+        {
+            context = new { client = new { clientName = "WEB_REMIX", clientVersion = "1.20250101.01.00", hl = "en", gl = "US" } },
+            query = $"{artist} {title}".Trim(),
+            @params = YouTubeMusicSongsFilter
+        });
+
+        await YouTubeMusicGate.WaitAsync(token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://music.youtube.com/youtubei/v1/search?prettyPrint=false")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+        request.Headers.TryAddWithoutValidation("Origin", "https://music.youtube.com");
+        request.Headers.TryAddWithoutValidation("Cookie", "SOCS=CAI");
+        request.Headers.TryAddWithoutValidation("Accept-Language", "en-US,en;q=0.9");
+        using var response = await CoverArtProviders.Http.SendAsync(request, token);
+        response.EnsureSuccessStatusCode();
+        string json = Encoding.UTF8.GetString(await CoverArtProviders.ReadBytesWithLimitAsync(response.Content, CoverArtProviders.MaxApiJsonBytes, token));
+        return ParseYouTubeMusic(json, artist, title);
+    }
+
+    // Ответ — глубокое дерево; строки результатов ищутся по имени musicResponsiveListItemRenderer на любой глубине, чтобы небольшие
+    // изменения вёрстки ответа не ломали разбор. В строке песни первая колонка — название, вторая — «Исполнитель • Альбом • 3:45».
+    // Года и номера трека в поиске нет.
+    internal static List<Candidate> ParseYouTubeMusic(string json, string queryArtist, string queryTitle)
+    {
+        var result = new List<Candidate>();
+        using var doc = JsonDocument.Parse(json);
+        foreach (var row in FindProperties(doc.RootElement, "musicResponsiveListItemRenderer").Take(20))
+        {
+            if (!row.TryGetProperty("flexColumns", out var columns) || columns.ValueKind != JsonValueKind.Array || columns.GetArrayLength() < 2) continue;
+
+            var titleRuns = RunsOfColumn(columns[0]);
+            string title = titleRuns.Count > 0 ? titleRuns[0] : "";
+            if (title.Length == 0) continue;
+
+            // Группы второй колонки между разделителями « • »; внутри группы исполнители идут через « & » или «, ».
+            var groups = new List<string>();
+            var current = new StringBuilder();
+            foreach (string run in RunsOfColumn(columns[1]))
+            {
+                if (run.Trim() == "•")
+                {
+                    groups.Add(current.ToString().Trim());
+                    current.Clear();
+                }
+                else current.Append(run);
+            }
+
+            groups.Add(current.ToString().Trim());
+            groups.RemoveAll(g => g.Length == 0);
+            if (groups.Count > 0 && groups[0].Equals("Song", StringComparison.OrdinalIgnoreCase)) groups.RemoveAt(0);
+
+            int seconds = 0;
+            if (groups.Count > 0 && ParseClock(groups[^1]) is { } parsed)
+            {
+                seconds = parsed;
+                groups.RemoveAt(groups.Count - 1);
+            }
+
+            // Без длительности это скорее видео или подкаст, чем песня.
+            if (seconds == 0 || groups.Count == 0) continue;
+
+            string artist = groups[0].Replace(" & ", ", ");
+            string album = groups.Count > 1 ? groups[1] : "";
+            int score = MatchScore(queryArtist, queryTitle, groups[0].Split([" & ", ", "], StringSplitOptions.None)[0], title);
+            if (score < MinSecondarySourceScore) score = MatchScore(queryArtist, queryTitle, artist, title);
+            if (score >= MinSecondarySourceScore)
+                result.Add(new Candidate(title, artist, album, 0, 0, null, score, "YouTube Music", seconds));
+        }
+
+        return result.OrderByDescending(x => x.Score).Take(6).ToList();
+    }
+
+    private static List<string> RunsOfColumn(JsonElement column)
+    {
+        var runs = new List<string>();
+        if (column.TryGetProperty("musicResponsiveListItemFlexColumnRenderer", out var renderer)
+            && renderer.TryGetProperty("text", out var text) && text.TryGetProperty("runs", out var array) && array.ValueKind == JsonValueKind.Array)
+            foreach (var run in array.EnumerateArray())
+                if (run.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String) runs.Add(t.GetString() ?? "");
+        return runs;
+    }
+
+    private static int? ParseClock(string value)
+    {
+        var match = Regex.Match(value.Trim(), @"^(?:(\d+):)?(\d{1,2}):(\d{2})$");
+        if (!match.Success) return null;
+
+        int hours = match.Groups[1].Success ? int.Parse(match.Groups[1].Value) : 0;
+        return hours * 3600 + int.Parse(match.Groups[2].Value) * 60 + int.Parse(match.Groups[3].Value);
+    }
+
+    private static IEnumerable<JsonElement> FindProperties(JsonElement element, string name)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (property.Name == name) yield return property.Value;
+                else
+                    foreach (var inner in FindProperties(property.Value, name)) yield return inner;
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+                foreach (var inner in FindProperties(item, name)) yield return inner;
+        }
+    }
+}

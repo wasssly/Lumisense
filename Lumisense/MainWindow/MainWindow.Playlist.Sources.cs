@@ -465,7 +465,24 @@ public partial class MainWindow
     // Если для папки нет ни того ни другого, меню не показывается.
     private void PlaylistFolderHeader_ContextMenuOpening(object sender, System.Windows.Controls.ContextMenuEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: PlaylistFolder folder } || !(folder.CanRename || folder.HasExcludedTracks))
+        if (sender is not FrameworkElement { DataContext: PlaylistFolder folder } header)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        // Пункт подбора тегов есть только при включённой экспериментальной функции и только у папок с треками.
+        bool canAutoMetadata = _settings.AutoMetadataEnabled && !folder.IsFavoritesGroup && folder.Tracks.Count > 0;
+        if (header.ContextMenu is { } menu)
+        {
+            foreach (var item in menu.Items.OfType<System.Windows.Controls.MenuItem>())
+            {
+                if (item.Tag as string == "AutoMetadata")
+                    item.Visibility = canAutoMetadata ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        if (!(folder.CanRename || folder.HasExcludedTracks || canAutoMetadata))
             e.Handled = true;
     }
 
@@ -740,6 +757,54 @@ public partial class MainWindow
         }
 
         return result;
+    }
+
+    // Переименование файлов сразу после записи тегов (галочка «Переименовать файл» в окне тегов и в пакетном подборе): подтверждение
+    // не нужно, пользователь выбрал это сам. Вызывающий код делает это, пока играющий файл освобождён от воспроизведения,
+    // и затем возобновляет трек уже по новому пути.
+    public FileNameNormalizer.RenameResult RenameTrackFilesAfterTagEdit(IEnumerable<string> filePaths)
+    {
+        var preview = FileNameNormalizer.BuildPreview(filePaths, _settings.FileNameNormalizationTemplate);
+        FileNameNormalizer.RenameResult result = FileNameNormalizer.Execute(preview);
+        foreach (var (oldPath, newPath) in result.RenamedPaths)
+            LyricsService.MoveManagedLyrics(oldPath, newPath);
+
+        // Список и состояния пересобираются один раз на весь набор, а не на каждый файл.
+        if (result.RenamedCount > 0)
+        {
+            ApplyNormalizedTrackPaths(result.RenamedPaths);
+            PersistPlaybackAndPlaylistState();
+        }
+
+        return result;
+    }
+
+    public FileNameNormalizer.RenameResult RenameTrackFileAfterTagEdit(string filePath) =>
+        RenameTrackFilesAfterTagEdit(new[] { filePath });
+
+    // Подбор тегов и обложек сразу для всех треков папки (контекстное меню заголовка папки, пока включена экспериментальная функция).
+    private void AutoMetadataFolderMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: PlaylistFolder folder }) return;
+
+        var files = folder.Tracks.Where(System.IO.File.Exists).ToList();
+        if (files.Count == 0)
+        {
+            LocalizedMessageBox.Show(this, "В этой папке нет доступных файлов.",
+                "Автоопределение тегов", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            return;
+        }
+
+        var window = new AutoMetadataFolderWindow(folder.DisplayName, files, this);
+        window.ShowDialog();
+        if (window.AnyChanged) RefreshPlaylistView();
+    }
+
+    // Причина, по которой план не переименовал файл (для сообщения в окне тегов); null, если файл просто уже назван по шаблону.
+    public string? ExplainTrackRenameSkip(string filePath)
+    {
+        var item = FileNameNormalizer.BuildPreview(new[] { filePath }, _settings.FileNameNormalizationTemplate).FirstOrDefault();
+        return item?.SkipReason is null or "уже соответствует шаблону" ? null : item.SkipReason;
     }
 
     private void RefreshCurrentTrackMetadataFromFileName()
