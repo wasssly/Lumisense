@@ -59,4 +59,38 @@ public sealed class ShuffleBagSelectorTests
         Assert.Equal("only.mp3", ShuffleBagSelector.TakeNext(
             bag, new[] { "only.mp3" }, "only.mp3", new Random(3)));
     }
+
+    [Fact]
+    public void TakeNext_NewBagPutsRecentlyPlayedTracksAtTheEnd()
+    {
+        string[] active = Enumerable.Range(0, 40).Select(i => $"t{i}.mp3").ToArray();
+        string[] recent = active.Take(20).ToArray();
+        var bag = new List<string>();
+
+        var round = new List<string>();
+        for (int i = 0; i < active.Length; i++)
+            round.Add(ShuffleBagSelector.TakeNext(bag, active, round.LastOrDefault(), new Random(5), recent: recent)!);
+
+        // Круг по-прежнему содержит каждый трек один раз, но все 20 недавних идут после остальных.
+        Assert.Equal(active.Length, round.Distinct().Count());
+        Assert.All(round.Take(20), path => Assert.DoesNotContain(path, recent));
+    }
+
+    [Fact]
+    public void TakeNext_KeepsTheOrderRandomWhenEverythingWasPlayedRecently()
+    {
+        string[] active = Enumerable.Range(0, 10).Select(i => $"t{i}.mp3").ToArray();
+        var orders = new HashSet<string>();
+        for (int seed = 0; seed < 6; seed++)
+        {
+            var bag = new List<string>();
+            var round = new List<string>();
+            for (int i = 0; i < active.Length; i++)
+                round.Add(ShuffleBagSelector.TakeNext(bag, active, round.LastOrDefault(), new Random(seed), recent: active)!);
+            orders.Add(string.Join(",", round));
+        }
+
+        // Недавними считается не больше половины плейлиста, поэтому порядок кругов не становится одинаковым.
+        Assert.True(orders.Count > 1);
+    }
 }

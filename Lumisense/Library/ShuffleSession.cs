@@ -5,7 +5,10 @@ namespace Lumisense;
 internal sealed class ShuffleSession
 {
     private const int MaxPersistedHistory = 512;
+    // Колоду храним целиком: обрезанная до 512 записей, она в большом плейлисте после перезапуска обрывала круг раньше времени.
+    private const int MaxPersistedBag = 50000;
     private const int RecentContextSize = 40;
+    private const int MaxRecentPlayed = 2000;
 
     private readonly Random _random;
     private readonly List<string> _history = new();
@@ -16,6 +19,9 @@ internal sealed class ShuffleSession
     // Позиция в истории последнего реально загруженного трека: между ним и новым загруженным пропущенные шаги убираются.
     private int _committedIndex = -1;
     private List<string> _bag = new();
+    // Реально начатые треки от старых к новым. Не сбрасывается ручным выбором строки, сменой набора папок и кругом: по нему новая
+    // колода не ставит недавние треки в начало. Переживает перезапуск через историю.
+    private readonly List<string> _recentPlayed = new();
     private readonly HashSet<string> _playedInRound = new(StringComparer.OrdinalIgnoreCase);
 
     public ShuffleSession(Random random) => _random = random;
@@ -97,7 +103,21 @@ internal sealed class ShuffleSession
     }
 
     // Колода может быть уже раздана наперёд (превью соседей), поэтому «круг закончен» считаем по реально начатым трекам.
-    public void MarkPlayed(string path) => _playedInRound.Add(path);
+    public void MarkPlayed(string path)
+    {
+        _playedInRound.Add(path);
+        RememberPlayed(path);
+    }
+
+    private void RememberPlayed(string path)
+    {
+        if (_recentPlayed.Count > 0 && string.Equals(_recentPlayed[^1], path, StringComparison.OrdinalIgnoreCase)) return;
+
+        _recentPlayed.RemoveAll(item => string.Equals(item, path, StringComparison.OrdinalIgnoreCase));
+        _recentPlayed.Add(path);
+        if (_recentPlayed.Count > MaxRecentPlayed)
+            _recentPlayed.RemoveRange(0, _recentPlayed.Count - MaxRecentPlayed);
+    }
 
     public void ResetRound() => _playedInRound.Clear();
 
@@ -107,7 +127,7 @@ internal sealed class ShuffleSession
     public string GetRandom(List<string> activeTracks, string? excludePath, bool atStart = false)
     {
         return ShuffleModeSelector.TakeNext(
-                ModeProvider(), _bag, activeTracks, excludePath, _random, PlayCountProvider, FavoriteProvider, RecentContext(atStart))
+                ModeProvider(), _bag, activeTracks, excludePath, _random, PlayCountProvider, FavoriteProvider, RecentContext(atStart), atStart)
             ?? throw new InvalidOperationException("Не удалось выбрать следующий трек из пустого плейлиста.");
     }
 
@@ -125,16 +145,29 @@ internal sealed class ShuffleSession
     public string GetNext(List<string> activeTracks, string? excludePath, bool atStart = false) =>
         GetRandom(activeTracks, excludePath, atStart);
 
-    // Последние сыгранные и уже спланированные треки по ту сторону истории, куда добавляется новый (от старых к новым):
-    // по ним режимы не возвращают недавние треки и папки. История переживает перезапуск, так что память тоже.
+    // Недавние треки от старых к новым без повторов: сыгранные (с памятью за пределами истории) и уже спланированные по ту сторону
+    // истории, куда добавляется новый. По ним режимы не возвращают недавние треки и папки; назад — только то, что стоит в начале
+    // истории. История переживает перезапуск, так что память тоже.
     private IReadOnlyList<string> RecentContext(bool atStart)
     {
         int take = Math.Min(_history.Count, RecentContextSize);
-        if (take == 0) return Array.Empty<string>();
+        if (atStart)
+            return take == 0 ? Array.Empty<string>() : _history.Take(take).Reverse().ToList();
 
-        return atStart
-            ? _history.Take(take).Reverse().ToList()
-            : _history.Skip(_history.Count - take).ToList();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var newestFirst = new List<string>();
+        for (int i = _history.Count - 1; i >= _history.Count - take; i--)
+        {
+            if (seen.Add(_history[i])) newestFirst.Add(_history[i]);
+        }
+
+        for (int i = _recentPlayed.Count - 1; i >= 0; i--)
+        {
+            if (seen.Add(_recentPlayed[i])) newestFirst.Add(_recentPlayed[i]);
+        }
+
+        newestFirst.Reverse();
+        return newestFirst;
     }
 
     // Двигается по истории шафла на shift (-1 назад, +1 вперёд); null, если в эту сторону больше некуда. Треки, удалённые из
@@ -266,7 +299,7 @@ internal sealed class ShuffleSession
         settings.ShuffleHistory = _history.Skip(firstPersistedIndex).ToList();
         settings.ShuffleHistoryIndex = Math.Clamp(
             _historyIndex - firstPersistedIndex, 0, settings.ShuffleHistory.Count - 1);
-        settings.ShuffleBag = _bag.Take(MaxPersistedHistory).ToList();
+        settings.ShuffleBag = _bag.Take(MaxPersistedBag).ToList();
     }
 
     public void RestoreFrom(AppSettings settings, HashSet<string> activePaths, string? lastTrackPath)
@@ -293,6 +326,10 @@ internal sealed class ShuffleSession
             }
 
             _committedIndex = _historyIndex;
+
+            // Всё до текущей позиции уже играло (после восстановления все записи считаются показанными).
+            foreach (string path in _history.Take(_historyIndex + 1))
+                RememberPlayed(path);
         }
 
         _bag = (settings.ShuffleBag ?? new List<string>())

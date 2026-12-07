@@ -241,6 +241,36 @@ public sealed class ShuffleSessionTests
     }
 
     [Fact]
+    public void PersistTo_KeepsTheWholeBagOfALargePlaylist()
+    {
+        var session = CreateEnabled();
+        var active = Enumerable.Range(0, 1500).Select(i => $"t{i}.mp3").ToList();
+        string last = session.AppendNew(active, active[0]);
+        for (int i = 0; i < 9; i++)
+            last = session.AppendNew(active, last);
+
+        // Колода круга не обрезается до 512: иначе после перезапуска круг кончался бы раньше, а сыгранные треки возвращались.
+        Assert.Equal(1500 - 10, Persist(session).ShuffleBag.Count);
+    }
+
+    [Fact]
+    public void RecentlyPlayedTracks_GoToTheEndOfTheNextDeckAfterManualSelection()
+    {
+        var session = CreateEnabled();
+        var active = Enumerable.Range(0, 40).Select(i => $"t{i}.mp3").ToList();
+        foreach (string path in active.Take(20))
+            session.MarkPlayed(path);
+
+        // Ручной выбор строки начинает новую колоду, но только что игравшие треки в ней не стоят первыми.
+        session.StartStandardSession(active[19]);
+        for (int i = 0; i < 15; i++)
+        {
+            string next = session.GetNext(active, active[39]);
+            Assert.DoesNotContain(next, active.Take(20));
+        }
+    }
+
+    [Fact]
     public void RestoreFrom_RestoresNothingWhenShuffleWasDisabledInSettings()
     {
         var session = CreateEnabled();

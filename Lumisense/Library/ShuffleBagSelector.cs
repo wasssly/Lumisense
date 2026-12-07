@@ -15,7 +15,8 @@ public static class ShuffleBagSelector
         IEnumerable<string> activeTracks,
         string? excludePath,
         Random random,
-        Func<string, string>? groupOf = null)
+        Func<string, string>? groupOf = null,
+        IReadOnlyList<string>? recent = null)
     {
         ArgumentNullException.ThrowIfNull(bag);
         ArgumentNullException.ThrowIfNull(activeTracks);
@@ -51,6 +52,7 @@ public static class ShuffleBagSelector
             foreach (string path in active)
                 bag.Add(path);
             ShuffleInPlace(bag, random);
+            MoveRecentToTheEnd(bag, recent, active.Count / 2);
 
             if (excludePath is not null && bag.Count > 1
                 && string.Equals(bag[0], excludePath, StringComparison.OrdinalIgnoreCase))
@@ -83,6 +85,29 @@ public static class ShuffleBagSelector
     }
 
     private const int SpacingLookahead = 8;
+
+    // Новая колода начинается не с недавно игравших треков: последние до половины плейлиста уходят в её конец, так что трек не
+    // возвращается сразу после границы круга, после ручного выбора строки или после смены набора папок. Остальные остаются
+    // в случайном порядке, а половина плейлиста всегда свободна, чтобы порядок кругов не становился одинаковым.
+    private static void MoveRecentToTheEnd(IList<string> bag, IReadOnlyList<string>? recent, int limit)
+    {
+        if (recent is null || recent.Count == 0 || limit <= 0) return;
+
+        var avoid = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = recent.Count - 1; i >= 0 && avoid.Count < limit; i--)
+            avoid.Add(recent[i]);
+
+        var fresh = new List<string>(bag.Count);
+        var tail = new List<string>();
+        foreach (string path in bag)
+            (avoid.Contains(path) ? tail : fresh).Add(path);
+
+        if (tail.Count == 0 || fresh.Count == 0) return;
+
+        bag.Clear();
+        foreach (string path in fresh) bag.Add(path);
+        foreach (string path in tail) bag.Add(path);
+    }
 
     private static void ShuffleInPlace(IList<string> list, Random random)
     {

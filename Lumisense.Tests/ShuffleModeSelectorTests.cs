@@ -175,4 +175,38 @@ public sealed class ShuffleModeSelectorTests
 
         Assert.True(seen);
     }
+
+    [Fact]
+    public void Folders_StepBackPlaysThePreviousTrackOfTheAlbum()
+    {
+        var random = new Random(1);
+        Assert.Equal(Tracks[0], ShuffleModeSelector.TakeNext(ShuffleModes.Folders, new List<string>(), Tracks, Tracks[1], random, atStart: true));
+        Assert.Equal(Tracks[1], ShuffleModeSelector.TakeNext(ShuffleModes.Folders, new List<string>(), Tracks, Tracks[2], random, atStart: true));
+    }
+
+    [Fact]
+    public void Folders_StepBackFromTheFirstTrackEndsAnotherAlbum()
+    {
+        var random = new Random(6);
+        for (int i = 0; i < 30; i++)
+        {
+            string previous = ShuffleModeSelector.TakeNext(ShuffleModes.Folders, new List<string>(), Tracks, Tracks[0], random, atStart: true)!;
+
+            // Перед началом папки a стоит последний трек папки b или c, а не следующий трек той же папки.
+            Assert.True(previous == Tracks[4] || previous == Tracks[5], previous);
+        }
+    }
+
+    [Fact]
+    public void Folders_NewRoundDoesNotStartWithTheFolderThatJustPlayed()
+    {
+        string[] four = { @"C:\m\a\1.mp3", @"C:\m\b\1.mp3", @"C:\m\c\1.mp3", @"C:\m\d\1.mp3" };
+        for (int seed = 0; seed < 40; seed++)
+        {
+            // Только что играли папку b, затем текущая a: следующая папка не должна быть b.
+            string next = ShuffleModeSelector.TakeNext(ShuffleModes.Folders, new List<string>(), four, four[0], new Random(seed),
+                recent: new[] { four[1], four[0] })!;
+            Assert.NotEqual(four[1], next);
+        }
+    }
 }

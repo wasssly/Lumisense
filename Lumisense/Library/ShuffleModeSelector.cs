@@ -39,7 +39,8 @@ public static class ShuffleModeSelector
         Random random,
         Func<string, int>? playCount = null,
         Func<string, bool>? isFavorite = null,
-        IReadOnlyList<string>? recent = null)
+        IReadOnlyList<string>? recent = null,
+        bool atStart = false)
     {
         ArgumentNullException.ThrowIfNull(bag);
         ArgumentNullException.ThrowIfNull(activeTracks);
@@ -56,9 +57,9 @@ public static class ShuffleModeSelector
                 return TakeWeighted(activeTracks, excludePath, random,
                     path => Math.Max(RareWeightFloor, 1.0 / (1 + Math.Max(0, playCount?.Invoke(path) ?? 0))), recent);
             case ShuffleModes.Folders:
-                return TakeFromFolders(bag, activeTracks, excludePath, random);
+                return TakeFromFolders(bag, activeTracks, excludePath, random, recent, atStart);
             default:
-                return ShuffleBagSelector.TakeNext(bag, activeTracks, excludePath, random, FolderOf);
+                return ShuffleBagSelector.TakeNext(bag, activeTracks, excludePath, random, FolderOf, recent);
         }
     }
 
@@ -133,8 +134,8 @@ public static class ShuffleModeSelector
         internal static Fatigue Build(List<string> active, string? excludePath, IReadOnlyList<string>? recent)
         {
             int count = active.Count;
-            int hard = Math.Clamp(count / 5, 1, 8);
-            int soft = Math.Clamp(count / 2, hard + 1, 30);
+            int hard = Math.Clamp(count / 5, 1, 20);
+            int soft = Math.Clamp(count / 2, hard + 1, 80);
             int folders = active.Select(FolderOf).Distinct(StringComparer.OrdinalIgnoreCase).Take(3).Count();
             var fatigue = new Fatigue(hard, soft, folders >= 3, excludePath is null ? null : FolderOf(excludePath));
 
@@ -174,7 +175,10 @@ public static class ShuffleModeSelector
     }
 
     // Альбом играет подряд в порядке плейлиста, затем случайная ещё не сыгранная папка; пока не прошли все папки, они не повторяются.
-    private static string? TakeFromFolders(IList<string> bag, IEnumerable<string> activeTracks, string? excludePath, Random random)
+    // Шаг назад (atStart) зеркален: предыдущий трек альбома, а перед первым треком папки встаёт последний трек другой папки.
+    private static string? TakeFromFolders(
+        IList<string> bag, IEnumerable<string> activeTracks, string? excludePath, Random random,
+        IReadOnlyList<string>? recent, bool atStart)
     {
         List<string> active = Distinct(activeTracks);
         if (active.Count == 0) return null;
@@ -185,8 +189,10 @@ public static class ShuffleModeSelector
         {
             List<string> sameFolder = active.Where(path => FolderOf(path) == currentFolder).ToList();
             int position = sameFolder.FindIndex(path => string.Equals(path, excludePath, StringComparison.OrdinalIgnoreCase));
-            if (position >= 0 && position + 1 < sameFolder.Count)
+            if (position >= 0 && !atStart && position + 1 < sameFolder.Count)
                 return sameFolder[position + 1];
+            if (position > 0 && atStart)
+                return sameFolder[position - 1];
         }
 
         // Первый трек каждой папки в порядке плейлиста.
@@ -195,6 +201,19 @@ public static class ShuffleModeSelector
             firstOfFolder.TryAdd(FolderOf(path), path);
 
         if (firstOfFolder.Count == 1) return firstOfFolder.Values.First();
+
+        List<string> recentFolders = RecentFolders(recent, firstOfFolder.Count / 2);
+
+        if (atStart)
+        {
+            // Назад из начала папки: последний трек другой папки, не из недавних. Колода вперёд (bag) здесь не трогается.
+            List<string> others = firstOfFolder.Keys
+                .Where(folder => !string.Equals(folder, currentFolder, StringComparison.OrdinalIgnoreCase)).ToList();
+            List<string> rested = others.Where(folder => !recentFolders.Contains(folder, StringComparer.OrdinalIgnoreCase)).ToList();
+            List<string> pool = rested.Count > 0 ? rested : others;
+            string chosen = pool[random.Next(pool.Count)];
+            return active.Last(path => string.Equals(FolderOf(path), chosen, StringComparison.OrdinalIgnoreCase));
+        }
 
         var validEntries = new HashSet<string>(firstOfFolder.Values, StringComparer.OrdinalIgnoreCase);
         for (int i = bag.Count - 1; i >= 0; i--)
@@ -215,11 +234,38 @@ public static class ShuffleModeSelector
                 int j = random.Next(i + 1);
                 (bag[i], bag[j]) = (bag[j], bag[i]);
             }
+
+            // Недавно игравшие папки уходят в конец круга, чтобы альбом не возвращался сразу после границы круга.
+            if (recentFolders.Count > 0)
+            {
+                var fresh = bag.Where(path => !recentFolders.Contains(FolderOf(path), StringComparer.OrdinalIgnoreCase)).ToList();
+                if (fresh.Count > 0 && fresh.Count < bag.Count)
+                {
+                    var tail = bag.Where(path => !fresh.Contains(path)).ToList();
+                    bag.Clear();
+                    foreach (string path in fresh.Concat(tail)) bag.Add(path);
+                }
+            }
         }
 
         string next = bag[0];
         bag.RemoveAt(0);
         return next;
+    }
+
+    // Папки последних сыгранных треков, от новых к старым, не больше limit штук.
+    private static List<string> RecentFolders(IReadOnlyList<string>? recent, int limit)
+    {
+        var folders = new List<string>();
+        if (recent is null || limit <= 0) return folders;
+
+        for (int i = recent.Count - 1; i >= 0 && folders.Count < limit; i--)
+        {
+            string folder = FolderOf(recent[i]);
+            if (!folders.Contains(folder, StringComparer.OrdinalIgnoreCase)) folders.Add(folder);
+        }
+
+        return folders;
     }
 
     private static string FolderOf(string path) => Path.GetDirectoryName(path) ?? string.Empty;
