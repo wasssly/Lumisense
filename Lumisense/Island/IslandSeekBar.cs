@@ -28,7 +28,19 @@ internal sealed class IslandSeekBar : FrameworkElement
     public IslandSeekBar() => IsHitTestVisible = false;
 
     // Цвет «текущего» сегмента.
-    public Color Accent { get; set; } = Colors.White;
+    public Color Accent
+    {
+        get => _accent;
+        set
+        {
+            if (value == _accent) return;
+
+            _accent = value;
+            InvalidateVisual();
+        }
+    }
+
+    private Color _accent = Colors.White;
 
     public bool HasMarks => _starts.Length > 0 && _duration > 1;
 

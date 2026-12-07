@@ -15,12 +15,18 @@ internal sealed class WordRollLayer : Grid
     private const double InFirstDelay = 0.06;
     private const double InStagger = 0.028;
 
+    // Длинная строка (текст песни) не должна катиться дольше короткого названия: шаг между буквами сжимается так, чтобы последняя
+    // буква стартовала не позже OutBudget / InBudget секунд после первой.
+    private const double OutBudget = 0.2;
+    private const double InBudget = 0.3;
+
     private sealed class Letter
     {
         public Letter(TextBlock block, double startValue, double target, double delay)
         {
             Block = block;
             Delay = delay;
+            Leaving = target < 0;
             Spring.Value = startValue;
             Spring.Target = startValue;
             FinalTarget = target;
@@ -30,6 +36,7 @@ internal sealed class WordRollLayer : Grid
 
         public TextBlock Block { get; }
         public double Delay { get; }
+        public bool Leaving { get; }
         public double FinalTarget { get; }
         public bool Started { get; set; }
         public SpringValue Spring { get; } = new();
@@ -76,7 +83,7 @@ internal sealed class WordRollLayer : Grid
 
         string probeText = text + "…";
         StackPanel probe = BuildPanel(probeText, source, HorizontalAlignment.Left, out _,
-            startValue: 0, target: 0, delayOf: _ => 0);
+            startValue: 0, target: 0, delayOf: (_, _) => 0);
         probe.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
 
         double[] widths = [.. probe.Children.OfType<TextBlock>().Select(block => block.DesiredSize.Width)];
@@ -110,7 +117,7 @@ internal sealed class WordRollLayer : Grid
         Word? outgoing = _current;
         if (outgoing is null && animate && !string.IsNullOrEmpty(previous))
         {
-            StackPanel panel = BuildPanel(previous, source, AlignmentOf(source), out List<Letter> letters, startValue: 0, target: -1, delayOf: k => k * OutStagger);
+            StackPanel panel = BuildPanel(previous, source, AlignmentOf(source), out List<Letter> letters, startValue: 0, target: -1, delayOf: (k, count) => k * Step(count, OutStagger, OutBudget));
             Children.Add(panel);
             outgoing = new Word(panel, letters);
         }
@@ -122,7 +129,7 @@ internal sealed class WordRollLayer : Grid
 
         double enter = animate ? 1 : 0;
         StackPanel incomingPanel = BuildPanel(text, source, AlignmentOf(source), out List<Letter> incomingLetters,
-            startValue: enter, target: 0, delayOf: k => InFirstDelay + k * InStagger);
+            startValue: enter, target: 0, delayOf: (k, count) => InFirstDelay + k * Step(count, InStagger, InBudget));
         Children.Add(incomingPanel);
         var incoming = new Word(incomingPanel, incomingLetters);
         _current = incoming;
@@ -137,6 +144,7 @@ internal sealed class WordRollLayer : Grid
         void Apply()
         {
             double elapsed = clock.Elapsed.TotalSeconds;
+            double dpi = VisualTreeHelper.GetDpi(this).DpiScaleY;
             foreach (Letter letter in all)
             {
                 if (!letter.Started && elapsed >= letter.Delay)
@@ -146,8 +154,21 @@ internal sealed class WordRollLayer : Grid
                 }
 
                 double y = letter.Spring.Value;
-                letter.Shift.Y = y * height * 1.05;
-                letter.Block.Opacity = Math.Clamp(1 - Math.Abs(y) * 0.9, 0, 1);
+                // Буква на дробной координате растеризуется мягко: двигаем её целыми пикселями устройства, тогда текст остаётся резким
+                // всё время движения, а хвост пружины меньше пикселя вовсе не виден.
+                double shift = Math.Round(y * height * 1.05 * dpi) / dpi;
+                if (shift == 0 && !letter.Leaving)
+                {
+                    letter.Shift.Y = 0;
+                    letter.Block.Opacity = 1;
+                    continue;
+                }
+
+                letter.Shift.Y = shift;
+
+                // Гаснет только на пути за полосу: небольшой перелёт пружины за «на месте» не должен мигать затемнением.
+                double away = letter.Leaving ? Math.Max(0, -y) : Math.Max(0, y);
+                letter.Block.Opacity = Math.Clamp(1 - away * away * 0.35 - away * 0.65, 0, 1);
             }
         }
 
@@ -193,13 +214,19 @@ internal sealed class WordRollLayer : Grid
     // Буквы уходящего слова при повторном показе стартуют с места и получают свои задержки заново.
     private static void RebindOutgoing(Word outgoing)
     {
+        int count = outgoing.Letters.Count(letter => !string.IsNullOrWhiteSpace(letter.Block.Text));
+        double step = Step(count, OutStagger, OutBudget);
+        int visible = 0;
         for (int k = 0; k < outgoing.Letters.Count; k++)
         {
             Letter old = outgoing.Letters[k];
-            var letter = new Letter(old.Block, 0, -1, k * OutStagger);
-            outgoing.Letters[k] = letter;
+            if (!string.IsNullOrWhiteSpace(old.Block.Text)) visible++;
+            outgoing.Letters[k] = new Letter(old.Block, 0, -1, Math.Max(0, visible - 1) * step);
         }
     }
+
+    private static double Step(int count, double stagger, double budget) =>
+        count <= 1 ? stagger : Math.Min(stagger, budget / (count - 1));
 
     private static HorizontalAlignment AlignmentOf(TextBlock source) => source.TextAlignment switch
     {
@@ -209,7 +236,7 @@ internal sealed class WordRollLayer : Grid
     };
 
     private static StackPanel BuildPanel(string text, TextBlock source, HorizontalAlignment alignment, out List<Letter> letters,
-        double startValue, double target, Func<int, double> delayOf)
+        double startValue, double target, Func<int, int, double> delayOf)
     {
         var panel = new StackPanel
         {
@@ -218,16 +245,25 @@ internal sealed class WordRollLayer : Grid
             VerticalAlignment = VerticalAlignment.Top,
         };
         letters = [];
-        int k = 0;
+
+        // Пробел не катится и не занимает очередь: задержка считается по видимым буквам, иначе в строке из многих слов
+        // между словами возникали бы паузы.
+        List<string> elements = [];
+        TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(text);
+        while (enumerator.MoveNext()) elements.Add((string)enumerator.Current);
+
+        int count = elements.Count(element => !string.IsNullOrWhiteSpace(element));
+        int visible = 0;
 
         // Буква — это текстовый элемент, а не char: «й» в разложенном виде (и + знак краткости U+0306) иначе делилась бы на два блока, и знак
         // рисовался отдельно, полоской над соседней буквой.
-        TextElementEnumerator elements = StringInfo.GetTextElementEnumerator(text);
-        while (elements.MoveNext())
+        foreach (string element in elements)
         {
+            if (!string.IsNullOrWhiteSpace(element)) visible++;
+
             var block = new TextBlock
             {
-                Text = (string)elements.Current,
+                Text = element,
                 FontFamily = source.FontFamily,
                 FontSize = source.FontSize,
                 FontWeight = source.FontWeight,
@@ -236,8 +272,7 @@ internal sealed class WordRollLayer : Grid
                 Foreground = source.Foreground,
             };
             panel.Children.Add(block);
-            letters.Add(new Letter(block, startValue, target, delayOf(k)));
-            k++;
+            letters.Add(new Letter(block, startValue, target, delayOf(Math.Max(0, visible - 1), count)));
         }
 
         return panel;

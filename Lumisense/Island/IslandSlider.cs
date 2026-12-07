@@ -34,7 +34,19 @@ internal sealed class IslandSlider : FrameworkElement
     // Значение, к которому возвращает правая кнопка мыши.
     public double Default { get; set; }
 
-    public Color Accent { get; set; } = Colors.White;
+    public Color Accent
+    {
+        get => _accent;
+        set
+        {
+            if (value == _accent) return;
+
+            _accent = value;
+            InvalidateVisual();
+        }
+    }
+
+    private Color _accent = Colors.White;
 
     // Масштаб острова поверх DPI монитора: нужен, чтобы дорожка и бегунок занимали целое число пикселей.
     public double Zoom

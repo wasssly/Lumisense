@@ -756,7 +756,14 @@ internal partial class IslandPlayerWindow : Window
         _collapseTimer.Start();
     }
 
-    private void BeginMorph() => _morphing = true;
+    // Смена ширины под строку песни не должна размывать текст: размытие по скорости нужно только для смены вида.
+    private bool _quietMorph;
+
+    private void BeginMorph(bool quiet = false)
+    {
+        _morphing = true;
+        _quietMorph = quiet;
+    }
 
     private void UpdateTargets()
     {
@@ -1086,6 +1093,7 @@ internal partial class IslandPlayerWindow : Window
         {
             // Меню и плеер открывает рост формы, а не масштаб: масштабируемые значки и текст дрожат.
             if (view.Visibility != Visibility.Visible || IsSteady(view)) continue;
+
             double scale = Math.Clamp(Math.Min(w / view.Width, h / view.Height), MinViewScale, MaxViewScale);
             var fit = FitScaleOf(view);
             fit.ScaleX = fit.ScaleY = scale;
@@ -1098,6 +1106,7 @@ internal partial class IslandPlayerWindow : Window
         if (!_morphing || _grab == Grab.Pull) return;
 
         _morphing = false;
+        _quietMorph = false;
         foreach (var view in _views)
         {
             FitScaleOf(view).ScaleX = FitScaleOf(view).ScaleY = 1;
@@ -1113,7 +1122,7 @@ internal partial class IslandPlayerWindow : Window
     private void ApplyMotionBlur()
     {
         double smear = 0;
-        if (Settings.IslandMotionBlur && _morphing && _grab == Grab.None && !ReduceMotion)
+        if (Settings.IslandMotionBlur && _morphing && !_quietMorph && _grab == Grab.None && !ReduceMotion)
         {
             double speed = Math.Sqrt(_width.Velocity * _width.Velocity + _height.Velocity * _height.Velocity);
             smear = Math.Min(speed / MotionBlurSpeed, MaxMotionBlur);
@@ -2761,7 +2770,7 @@ internal partial class IslandPlayerWindow : Window
 
         // Ширина без перелёта: строка не должна «пружинить» на каждой смене.
         Tune(_width, 240, 31);
-        BeginMorph();
+        BeginMorph(quiet: true);
         UpdateTargets();
     }
 
