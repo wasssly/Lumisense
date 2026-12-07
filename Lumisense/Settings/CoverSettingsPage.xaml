@@ -103,7 +103,7 @@
                         <StackPanel>
                             <RadioButton Style="{StaticResource SettingsRowRadioButtonStyle}" x:Name="AlbumArtTransitionOnRadio" Content="Слайд" GroupName="AlbumArtTransition"
                             Checked="AlbumArtTransitionRadio_Changed" />
-                            <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,2,40,0" Text="«Слайд»: старая обложка «улетает» в сторону, а новая «влетает» с противоположной — как в iTunes. «Карусель»: по бокам видны предыдущая и следующая обложки, приглушённые затемнением, и вся лента сдвигается на один шаг. В шаффле будущая обложка заранее неизвестна, вместо неё показывается заглушка." TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,2,40,0" Text="«Слайд»: старая обложка «улетает» в сторону, а новая «влетает» с противоположной — как в iTunes. «Карусель»: по бокам видны предыдущая и следующая обложки, приглушённые затемнением, и вся лента сдвигается на один шаг. При перемешивании будущая обложка заранее неизвестна, вместо неё показывается заглушка." TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=AlbumArtTransitionStyleCarouselRadio}">

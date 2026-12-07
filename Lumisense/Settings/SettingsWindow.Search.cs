@@ -98,7 +98,7 @@ public partial class SettingsWindow
         AddLazy("Перемотка вперёд", "Горячие клавиши", "Hotkeys", "HotkeySeekForwardButton", "seek forward вперёд перемотка 5 секунд горячая клавиша");
         AddLazy("Перемотка назад", "Горячие клавиши", "Hotkeys", "HotkeySeekBackwardButton", "seek backward назад перемотка 5 секунд горячая клавиша");
         AddLazy("Сбросить все горячие клавиши", "Горячие клавиши", "Hotkeys", "HotkeysResetAllButton", "сброс сбросить очистить все горячие клавиши reset all hotkeys clear");
-        AddLazy("Режим шаффла", "Воспроизведение", "Playback", "ShuffleModeRadioGroup", "шаффл перемешать shuffle режим колода случайный любимые редкие папки альбомы чаще по папкам");
+        AddLazy("Режим перемешивания", "Воспроизведение", "Playback", "ShuffleModeRadioGroup", "шаффл перемешать перемешивание shuffle режим колода случайный любимые редкие папки альбомы чаще по папкам");
         AddLazy("Баланс левого и правого канала", "Воспроизведение", "Playback", "PlaybackBalanceSlider", "баланс левый правый наушник канал balance left right pan earphone");
         AddLazy("Измерять громкость файлов без тегов", "Воспроизведение", "Playback", "LoudnessScanCheckBox", "громкость измерение анализ replaygain r128 lufs без тегов нормализация");
         AddLazy("Кроссфейд при автопереходе", "Воспроизведение", "Playback", "CrossfadeSlider", "кроссфейд crossfade плавный переход наложение треков");

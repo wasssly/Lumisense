@@ -344,7 +344,7 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Плашка и контур вокруг каждой кнопки ряда управления главного окна, во всех видах. Включённые Шаффл и Повтор остаются акцентными." TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Плашка и контур вокруг каждой кнопки ряда управления главного окна, во всех видах. Включённые Перемешивание и Повтор остаются акцентными." TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="ControlButtonsBackgroundCheckBox"
                                 AutomationProperties.Name="Фон у кнопок управления"

@@ -99,7 +99,7 @@ public sealed partial class ProfileSettingsPage : System.Windows.Controls.UserCo
     private void ResetPlayerButton_Click(object sender, RoutedEventArgs e)
     {
         var confirm = LocalizedMessageBox.Show(_window,
-            "Сбросить тему, акцент, подложку окна, вид и размер плеера, громкость, шафл/повтор, горячие клавиши, мини-плеер и остальные настройки к значениям по умолчанию?\n\n" +
+            "Сбросить тему, акцент, подложку окна, вид и размер плеера, громкость, перемешивание/повтор, горячие клавиши, мини-плеер и остальные настройки к значениям по умолчанию?\n\n" +
             "Плейлист, избранное, история прослушиваний, статистика и сохранённые пресеты эквалайзера затронуты не будут.",
             "Сбросить плеер?", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning);
         if (confirm != System.Windows.MessageBoxResult.Yes) return;
