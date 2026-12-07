@@ -73,6 +73,8 @@
     <Resource Include="Icons\app\lumisense-stripes.png" />
     <Resource Include="Icons\app\lumisense-beam.ico" />
     <Resource Include="Icons\app\lumisense-beam.png" />
+    <Resource Include="Icons\app\lumisense-duotone.ico" />
+    <Resource Include="Icons\app\lumisense-duotone.png" />
     <Resource Include="Icons\app\lumisense-settings.ico" />
     <Resource Include="Icons\app\lumisense-settings.png" />
     <Resource Include="Icons\app\developer-avatar-placeholder.png" />

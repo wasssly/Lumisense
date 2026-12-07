@@ -91,6 +91,7 @@ public static class LocalizationService
         ["Подсветка за стеклом"] = "Light behind the glass",
         ["Play и звуковые полоски"] = "Play and sound bars",
         ["Свет из кончика Play"] = "Light from the Play tip",
+        ["Контур и лёгкая заливка"] = "Outline and a light fill",
         ["Остаться на GitHub"] = "Stay on GitHub",
         ["Использовать зеркало"] = "Use the mirror",
         ["Скачивание через зеркало"] = "Download via mirror",

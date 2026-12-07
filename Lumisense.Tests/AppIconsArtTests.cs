@@ -11,6 +11,7 @@ public sealed class AppIconsArtTests
     [InlineData(AppIcons.Backlit, "/Icons/app/lumisense-backlit.png")]
     [InlineData(AppIcons.Stripes, "/Icons/app/lumisense-stripes.png")]
     [InlineData(AppIcons.Beam, "/Icons/app/lumisense-beam.png")]
+    [InlineData(AppIcons.Duotone, "/Icons/app/lumisense-duotone.png")]
     public void GetArtPath_PointsToThePngOfTheSelectedIcon(string icon, string expectedPath) =>
         Assert.Equal(expectedPath, AppIcons.GetArtPath(icon));
 

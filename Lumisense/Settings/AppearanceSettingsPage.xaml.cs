@@ -253,6 +253,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
             (AppIconCardBacklit, AppIcons.Backlit),
             (AppIconCardStripes, AppIcons.Stripes),
             (AppIconCardBeam, AppIcons.Beam),
+            (AppIconCardDuotone, AppIcons.Duotone),
         };
 
         foreach (var (card, icon) in cards)

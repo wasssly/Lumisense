@@ -152,7 +152,7 @@ Results come after LRCLIB and are labeled with their source.
 
 - **Progress bar:** a regular slider, Waveform (the shape of the sound; computed once when a track loads, main window only), "Material" and "Material Slider"; cover change animation is "Slide" or "Carousel".
 - **Settings navigation:** a side panel, tabs on top or a floating bottom bar (labels hidden, shown under the icons, or only for the selected item).
-- **Icons:** six sets (Duotone, Outline, Bold, Fill, Thin, Font Awesome) switch without a restart. Five app icons (Glass, Spotlight, Backlit, Stripes, Beam) for windows, tray and shortcuts.
+- **Icons:** six sets (Duotone, Outline, Bold, Fill, Thin, Font Awesome) switch without a restart. Six app icons (Glass, Spotlight, Backlit, Stripes, Beam, Duotone) for windows, tray and shortcuts.
 - **Theme:** light and dark, system or custom accent, Mica/Acrylic, scale 85–135%, "Reduce motion" mode, Russian and English languages.
 - **Track change notification:** position, monitor, size, width, cover side, alignment, transparency; closes on click.
 - **Games and overlays:** compatibility mode is turned on manually, or automatically for full-screen games and known overlays (RTSS, Xbox Game Bar, Steam, NVIDIA, AMD).

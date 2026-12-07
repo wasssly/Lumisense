@@ -53,11 +53,12 @@ public static class AppIcons
     public const string Backlit = "Backlit";
     public const string Stripes = "Stripes";
     public const string Beam = "Beam";
+    public const string Duotone = "Duotone";
 
     // Значок по умолчанию и значок сборки: тот же файл зашит в .exe (ApplicationIcon), установщик и пакеты Velopack.
     public const string Default = Spotlight;
 
-    public static readonly string[] All = { Glass, Spotlight, Backlit, Stripes, Beam };
+    public static readonly string[] All = { Glass, Spotlight, Backlit, Stripes, Beam, Duotone };
 
     private static readonly Dictionary<string, string> FileNames = new()
     {
@@ -66,6 +67,7 @@ public static class AppIcons
         [Backlit] = "lumisense-backlit",
         [Stripes] = "lumisense-stripes",
         [Beam] = "lumisense-beam",
+        [Duotone] = "lumisense-duotone",
     };
 
     public static string Current { get; private set; } = Default;
