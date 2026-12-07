@@ -188,6 +188,7 @@ public static class IconPacks
         "IconSpeaker2", "IconSpeakerMute", "IconSpeed", "IconStop", "IconSun", "IconSync",
         "IconTelegram", "IconWindow", "IconWrench",
         "IconHeadphones", "IconBluetooth", "IconMonitor", "IconUsb", "IconSpeakerHifi", "IconAudioWave", "IconDigitalOutput",
+        "IconEqualizer", "IconSliders", "IconPlug", "IconProfile", "IconPalette", "IconImage", "IconDownload", "IconLibrary", "IconIsland",
     };
 
     public static string Current => IconPackContext.Instance.CurrentPack;

@@ -1063,7 +1063,7 @@
                                  GroupName="SettingsNav" Tag="Appearance"
                                  Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconSun" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconPalette" Size="18" VerticalAlignment="Center" />
                             <TextBlock Text="Оформление" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
@@ -1071,7 +1071,7 @@
                     <RadioButton x:Name="NavCover" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="Cover" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconMusicNote" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconImage" Size="18" VerticalAlignment="Center" />
                             <TextBlock x:Name="NavCoverText" Text="Обложка и Now Playing" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
@@ -1105,7 +1105,7 @@
                     <RadioButton x:Name="NavProgress" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="Progress" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconSpeed" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconSliders" Size="18" VerticalAlignment="Center" />
                             <TextBlock Text="Полоса и ползунки" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
@@ -1113,7 +1113,7 @@
                     <RadioButton x:Name="NavLibrary" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="Library" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconAddFolder" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconLibrary" Size="18" VerticalAlignment="Center" />
                             <TextBlock Text="Библиотека и файлы" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
@@ -1121,7 +1121,7 @@
                     <RadioButton x:Name="NavEqualizer" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="Equalizer" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconSpeaker2" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconEqualizer" Size="18" VerticalAlignment="Center" />
                             <TextBlock Text="Эквалайзер" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
@@ -1139,7 +1139,7 @@
                     <RadioButton x:Name="NavIsland" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="Island" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconMinimizePlayer" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconIsland" Size="18" VerticalAlignment="Center" />
                             <TextBlock Text="Остров" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
@@ -1165,7 +1165,7 @@
                     <RadioButton x:Name="NavIntegrations" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="Integrations" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconWrench" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconPlug" Size="18" VerticalAlignment="Center" />
                             <TextBlock Text="Интеграции" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
@@ -1173,7 +1173,7 @@
                     <RadioButton x:Name="NavProfile" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="Profile" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconSync" Size="18" VerticalAlignment="Center" />
+                            <local:SvgPathIcon Icon="IconProfile" Size="18" VerticalAlignment="Center" />
                             <TextBlock Text="Профиль" Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
