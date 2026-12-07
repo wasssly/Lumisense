@@ -75,9 +75,17 @@ public sealed class ExpressiveNavPanel : Panel
     private Rect[] _rects = Array.Empty<Rect>();
     private Size[] _clipSizes = Array.Empty<Size>();
     private TranslateTransform?[] _shifts = Array.Empty<TranslateTransform?>();
+    private TranslateTransform?[] _iconShifts = Array.Empty<TranslateTransform?>();
     private double _totalWidth;
     private int _selectedIndex = -1;
     private bool _animating;
+    private bool _settling;
+
+    // Раскрытие подписи идёт по времени, а не пружиной: у пружины хвост в доли пикселя тянется больше сотни миллисекунд, и иконки
+    // в это время ползут по дробным координатам. Кривая с плавным стартом и финишем приходит в точку за фиксированное время.
+    private const double RevealSeconds = 0.26;
+    private double[] _tweenFrom = Array.Empty<double>();
+    private double _tweenElapsed;
     private TimeSpan _lastFrame = TimeSpan.MinValue;
 
     // Диагностика плавности: сколько кадров прошло за движение, самый долгий и сколько было медленнее 25 мс. Пишется в журнал,
@@ -135,7 +143,14 @@ public sealed class ExpressiveNavPanel : Panel
         EnsureSprings();
         int count = InternalChildren.Count;
         _selectedIndex = count == 0 ? -1 : Math.Clamp(index, 0, count - 1);
-        for (int i = 0; i < count; i++) _reveals[i].Target = i == _selectedIndex ? 1 : 0;
+        if (_tweenFrom.Length != count) _tweenFrom = new double[count];
+        for (int i = 0; i < count; i++)
+        {
+            _tweenFrom[i] = _reveals[i].Value;
+            _reveals[i].Target = i == _selectedIndex ? 1 : 0;
+        }
+
+        _tweenElapsed = 0;
 
         if (animate && IsLoaded && count > 1)
         {
@@ -213,6 +228,7 @@ public sealed class ExpressiveNavPanel : Panel
         if (_rects.Length != count) _rects = new Rect[count];
         if (_clipSizes.Length != count) _clipSizes = new Size[count];
         if (_shifts.Length != count) _shifts = new TranslateTransform?[count];
+        if (_iconShifts.Length != count) _iconShifts = new TranslateTransform?[count];
 
         // Измерение вложенных пунктов с теми же ограничениями возвращается сразу из кэша WPF, поэтому покадровый вызов дёшев.
         var constraint = new Size(double.PositiveInfinity, height);
@@ -232,7 +248,7 @@ public sealed class ExpressiveNavPanel : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         int count = InternalChildren.Count;
-        if (_natural.Length != count || _rects.Length != count || _clipSizes.Length != count || _shifts.Length != count)
+        if (_natural.Length != count || _rects.Length != count || _clipSizes.Length != count || _shifts.Length != count || _iconShifts.Length != count)
             return finalSize;
 
         // Раскладка WPF округляет границы элементов до пикселей, и пункт, едущий на доли пикселя за кадр, шагал бы целыми пикселями
@@ -263,6 +279,15 @@ public sealed class ExpressiveNavPanel : Panel
             double remainder = x - left;
             if (Math.Abs(shift.X - remainder) > 0.0001) shift.X = remainder;
 
+            // Векторная иконка на дробной координате каждый кадр растеризуется иначе и мерцает, поэтому она стоит на целом пикселе:
+            // её собственный сдвиг гасит остаток пункта. Подпись остаётся на дробной координате.
+            if (child is ContentControl { Content: Panel { Children.Count: > 0 } content } && content.Children[0] is FrameworkElement icon)
+            {
+                TranslateTransform iconShift = _iconShifts[i] ??= new TranslateTransform();
+                if (!ReferenceEquals(icon.RenderTransform, iconShift)) icon.RenderTransform = iconShift;
+                if (Math.Abs(iconShift.X + remainder) > 0.0001) iconShift.X = -remainder;
+            }
+
             // WPF раскладывает элемент, которому тесно, на его полную ширину и лишь обрезает по прямоугольнику ячейки. Свёрнутый
             // пункт поэтому рисовал фон наведения целиком (с прямым срезом справа). Обрезаем пункт по скруглённой ячейке:
             // наведение и подпись ограничены капсулой/кругом.
@@ -289,10 +314,13 @@ public sealed class ExpressiveNavPanel : Panel
         {
             removed.ClearValue(UIElement.ClipProperty);
             removed.ClearValue(UIElement.RenderTransformProperty);
+            if (removed is ContentControl { Content: Panel { Children.Count: > 0 } content } && content.Children[0] is FrameworkElement icon)
+                icon.ClearValue(UIElement.RenderTransformProperty);
         }
 
         _clipSizes = Array.Empty<Size>();
         _shifts = Array.Empty<TranslateTransform?>();
+        _iconShifts = Array.Empty<TranslateTransform?>();
     }
 
     // Подсветка — среднее прямоугольников пунктов, взвешенное по их reveal: у прежнего и нового пункта веса дополняют друг друга,
@@ -355,6 +383,7 @@ public sealed class ExpressiveNavPanel : Panel
 
         CompositionTarget.Rendering -= OnFrame;
         _animating = false;
+        _settling = false;
         if (_slowFrames > 0)
         {
             // Номер самого долгого кадра: 2–3 — провал в самом начале (показ страницы), больше — посреди движения панели.
@@ -382,15 +411,58 @@ public sealed class ExpressiveNavPanel : Panel
         if (milliseconds > 25) _slowFrames++;
 
         bool moving = false;
-        foreach (SpringValue spring in _reveals)
-            moving |= spring.Step(delta);
+        if (ExpandSelected && _tweenFrom.Length == _reveals.Count)
+        {
+            _tweenElapsed += Math.Min(delta, 0.025);
+            double progress = Math.Min(1, _tweenElapsed / RevealSeconds);
+            double eased = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.Pow(-2 * progress + 2, 3) / 2;
+            for (int i = 0; i < _reveals.Count; i++)
+            {
+                SpringValue reveal = _reveals[i];
+                reveal.Value = progress >= 1 ? reveal.Target : _tweenFrom[i] + (reveal.Target - _tweenFrom[i]) * eased;
+                reveal.Velocity = 0;
+            }
+
+            moving = progress < 1;
+        }
+        else
+        {
+            foreach (SpringValue spring in _reveals)
+            {
+                bool stepping = spring.Step(delta);
+
+                // Последние доли пикселя пружина тянет больше сотни миллисекунд: иконки в это время ползут на дробных координатах.
+                if (stepping && Math.Abs(spring.Target - spring.Value) < 0.003 && Math.Abs(spring.Velocity) < 0.05)
+                {
+                    spring.Value = spring.Target;
+                    spring.Velocity = 0;
+                    stepping = false;
+                }
+
+                moving |= stepping;
+            }
+        }
 
         // Пока ширины пунктов постоянны (только иконки или подписи под иконками), раскладка не меняется — перерисовывается лишь
         // подсветка. Раскладка на каждом кадре нужна, только когда выбранный пункт раскрывается.
         if (ExpandSelected) InvalidateMeasure();
         InvalidateVisual();
         NotifyProximity(force: false);
-        if (!moving) StopAnimation();
+        if (moving)
+        {
+            _settling = false;
+            return;
+        }
+
+        // Последняя раскладка с итоговыми ширинами проходит уже после этого кадра: остановка здесь снимала бы сдвиг центрирования
+        // окна раньше, чем он пересчитан, и содержимое панели дёргалось бы на пиксель-два в конце движения.
+        if (ExpandSelected && !_settling)
+        {
+            _settling = true;
+            return;
+        }
+
+        StopAnimation();
     }
 
     private void NotifyProximity(bool force)

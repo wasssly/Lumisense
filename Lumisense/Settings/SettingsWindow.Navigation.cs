@@ -300,7 +300,7 @@ public partial class SettingsWindow
             if (GetNavLabel(radio) is { } navLabel) navLabel.ClearValue(UIElement.OpacityProperty);
         }
 
-        _floatingTinted.Clear();
+        _floatingTintOn.Clear();
 
         // Параметры плавающей панели; радиус панели = радиус пункта (половина высоты) + отступ 7: края — ровные капсулы.
         WireFloatingPanel();
@@ -441,7 +441,6 @@ public partial class SettingsWindow
         }
 
         FloatingNavShift.X = 0;
-        ClearFloatingForegrounds();
     }
 
     private bool TryGetFloatingBarFrame(out double parentWidth, out double frame)
@@ -472,7 +471,9 @@ public partial class SettingsWindow
             ? _fbActualStart
             : _fbActualStart + (exact - _fbExactStart) * ((_fbActualEnd - _fbActualStart) / span);
         double actual = FloatingNavBar.TranslatePoint(new Point(0, 0), parent).X;
-        FloatingNavShift.X = Math.Clamp(desired - actual, -2, 2);
+        // Целым числом пикселей устройства: иконки стоят на целых пикселях, и дробный сдвиг всей панели вернул бы им мерцание.
+        double pixel = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        FloatingNavShift.X = Math.Round(Math.Clamp(desired - actual, -2, 2) * pixel) / pixel;
     }
 
     // Полоса прокрутки внутри панели нужна, только когда панель шире окна. Пока она включена (Hidden), ширина содержимого на доли
@@ -505,40 +506,25 @@ public partial class SettingsWindow
         if (FloatingLabelsInline && GetNavLabel(radio) is { } label)
             label.Opacity = Math.Clamp((closeness - 0.25) / 0.75, 0, 1);
 
-        // Цвет иконки и текста плавно переходит вместе с подсветкой, а не меняется мгновенно при выборе.
-        if (TryFindResource("TextFillColorSecondaryBrush") is SolidColorBrush idle
-            && TryFindResource("TextOnAccentFillColorPrimaryBrush") is SolidColorBrush active)
-        {
-            radio.Foreground = closeness <= 0 ? idle
-                : closeness >= 1 ? active
-                : new SolidColorBrush(BlendColors(idle.Color, active.Color, closeness));
-            _floatingTinted.Add(radio);
-        }
+        // Цвет меняется один раз за переход и остаётся ссылкой на ресурс: каждая смена заново строит векторную иконку. Порог низкий, чтобы
+        // это приходилось на медленные кадры в начале движения нового пункта и в конце движения прежнего, а не на середину пути.
+        bool on = closeness >= 0.15;
+        if (!_floatingTintOn.TryGetValue(radio, out bool was)) was = radio.IsChecked == true;
+        _floatingTintOn[radio] = on;
+        if (was == on) return;
+
+        radio.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty,
+            on ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorSecondaryBrush");
     }
 
-    private static Color BlendColors(Color start, Color end, double amount) => Color.FromArgb(
-        (byte)Math.Round(start.A + (end.A - start.A) * amount),
-        (byte)Math.Round(start.R + (end.R - start.R) * amount),
-        (byte)Math.Round(start.G + (end.G - start.G) * amount),
-        (byte)Math.Round(start.B + (end.B - start.B) * amount));
-
-    // Пункты, которым панель задавала цвет: снимаем только их, а не все одиннадцать (каждое снятие перерисовывает иконку).
-    private readonly HashSet<System.Windows.Controls.RadioButton> _floatingTinted = new();
-
-    private void ClearFloatingForegrounds()
-    {
-        foreach (System.Windows.Controls.RadioButton radio in _floatingTinted)
-            radio.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
-
-        _floatingTinted.Clear();
-    }
+    // Состояние цвета каждого пункта, которое задала панель: свежеотмеченный пункт без записи стоит в цвете выбранного.
+    private readonly Dictionary<System.Windows.Controls.RadioButton, bool> _floatingTintOn = new();
 
     private void SelectFloatingIndex(int index, bool animate)
     {
         if (index < 0) return;
 
         FloatingNavPanel.SelectIndex(index, animate);
-        if (!FloatingNavPanel.IsAnimating) ClearFloatingForegrounds();
     }
 
     private System.Windows.Controls.RadioButton? CheckedNavButton() =>
