@@ -46,12 +46,15 @@ public partial class SettingsWindow
         PageIsland.Visibility = key == "Island" ? Visibility.Visible : Visibility.Collapsed;
         PageHotkeys.Visibility = key == "Hotkeys" ? Visibility.Visible : Visibility.Collapsed;
         PageProfile.Visibility = key == "Profile" ? Visibility.Visible : Visibility.Collapsed;
-        PageUpdates.Visibility = key == "Updates" ? Visibility.Visible : Visibility.Collapsed;
-        PageAbout.Visibility = key == "About" ? Visibility.Visible : Visibility.Collapsed;
-        if (key == "Updates" && _lazyPages.TryGetValue(key, out ILazySettingsPage? updatesPage))
-            ((UpdatesSettingsPage)updatesPage).OnShown();
-        if (key == "About" && _lazyPages.TryGetValue(key, out ILazySettingsPage? aboutPage))
-            ((AboutSettingsPage)aboutPage).LoadDeveloperAvatar();
+        bool about = key is "About" or "Updates";
+        PageUpdates.Visibility = about ? Visibility.Visible : Visibility.Collapsed;
+        PageAbout.Visibility = about ? Visibility.Visible : Visibility.Collapsed;
+        if (about)
+        {
+            EnsurePageBuilt("Updates");
+            if (_lazyPages.TryGetValue("Updates", out ILazySettingsPage? updatesPage)) ((UpdatesSettingsPage)updatesPage).OnShown();
+            if (_lazyPages.TryGetValue("About", out ILazySettingsPage? aboutPage)) ((AboutSettingsPage)aboutPage).LoadDeveloperAvatar();
+        }
 
         // Один ScrollViewer на все страницы (см. SettingsWindow.xaml) без сброса помнил бы прокрутку прошлой вкладки;
         // SearchResultItem_Click позже отложенно прокрутит к найденному элементу и просто переопределит позицию.
@@ -74,8 +77,7 @@ public partial class SettingsWindow
             "Island" => PageIsland,
             "Hotkeys" => PageHotkeys,
             "Profile" => PageProfile,
-            "Updates" => PageUpdates,
-            "About" => PageAbout,
+            "About" or "Updates" => PageAboutGroup,
             _ => null
         };
         var checkedButton = (System.Windows.Controls.RadioButton)sender;

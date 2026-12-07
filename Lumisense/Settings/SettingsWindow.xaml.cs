@@ -42,8 +42,7 @@ public partial class SettingsWindow : FluentWindow
     {
         (pageKey switch
         {
-            "About" => NavAbout,
-            "Updates" => NavUpdates,
+            "About" or "Updates" => NavAbout,
             "Window" => NavWindow,
             "Playback" => NavPlayback,
             "Progress" => NavProgress,

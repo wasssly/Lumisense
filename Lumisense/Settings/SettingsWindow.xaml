@@ -1180,14 +1180,6 @@
 
                     <TextBlock Text="СИСТЕМА" Style="{StaticResource NavSectionTitleStyle}" />
 
-                    <RadioButton x:Name="NavUpdates" Style="{StaticResource NavItemStyle}"
-                                 GroupName="SettingsNav" Tag="Updates" Checked="NavItem_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <local:SvgPathIcon Icon="IconRefresh" Size="18" VerticalAlignment="Center" />
-                            <TextBlock Text="Обновления" Margin="10,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-
                     <RadioButton x:Name="NavAbout" Style="{StaticResource NavItemStyle}"
                                  GroupName="SettingsNav" Tag="About" Checked="NavItem_Checked">
                         <StackPanel Orientation="Horizontal">
@@ -1268,10 +1260,12 @@
                     <StackPanel x:Name="PageProfile" Visibility="Collapsed">
                     </StackPanel>
 
-                    <StackPanel x:Name="PageUpdates" Visibility="Collapsed" />
+                    <!-- «О плеере» одной страницей: версия и патчноуты, ниже обновления (ключи страниц прежние, показываются вместе). -->
+                    <StackPanel x:Name="PageAboutGroup">
+                        <StackPanel x:Name="PageAbout" Visibility="Collapsed" />
 
-                    <!-- О плеере (+ Патчноуты) -->
-                    <StackPanel x:Name="PageAbout" Visibility="Collapsed" />
+                        <StackPanel x:Name="PageUpdates" Visibility="Collapsed" />
+                    </StackPanel>
 
                     </Grid>
                 </ScrollViewer>

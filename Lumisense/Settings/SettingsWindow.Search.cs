@@ -334,8 +334,7 @@ public partial class SettingsWindow
             "Island" => NavIsland,
             "Hotkeys" => NavHotkeys,
             "Profile" => NavProfile,
-            "Updates" => NavUpdates,
-            "About" => NavAbout,
+            "About" or "Updates" => NavAbout,
             _ => NavAppearance
         };
         // Поочерёдное проявление элементов страницы здесь мешает: цель была бы полупрозрачной и сдвинутой, пока к ней едет прокрутка.

@@ -8,6 +8,7 @@
         <TextBlock Text="Устройство вывода, громкость, продолжение воспроизведения и поведение плейлиста." Style="{StaticResource PageDescriptionStyle}" />
 
         <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="Громкость" Style="{StaticResource SettingsGroupTitleStyle}" />
             <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
                 <StackPanel>
                     <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=RememberVolumeCheckBox}">
@@ -304,6 +305,7 @@
 
         <!-- См. AppSettings.NeverAutoPlayLastTrackOnStartup / WasPlayingOnClose. -->
         <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="Очередь и перемешивание" Style="{StaticResource SettingsGroupTitleStyle}" />
             <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
                 <StackPanel>
                     <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=NeverAutoPlayLastTrackOnStartupCheckBox}">
@@ -347,7 +349,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Режим шаффла">
+                                <TextBlock Text="Режим перемешивания">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
                                             <Style.Triggers>
@@ -360,7 +362,7 @@
                                 </TextBlock>
                             </StackPanel>
                             <StackPanel x:Name="ShuffleModeRadioGroup" Grid.Column="1" VerticalAlignment="Center">
-                                <ComboBox x:Name="ShuffleModeRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Режим шаффла" MinWidth="220" HorizontalAlignment="Right">
+                                <ComboBox x:Name="ShuffleModeRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Режим перемешивания" MinWidth="220" HorizontalAlignment="Right">
                                     <ComboBoxItem Content="Колода (по умолчанию)" Tag="ShuffleModeDeckRadio" />
                                     <ComboBoxItem Content="Случайный" Tag="ShuffleModeRandomRadio" />
                                     <ComboBoxItem Content="Любимые чаще" Tag="ShuffleModeFavoritesRadio" />
@@ -457,6 +459,7 @@
 
         <!-- См. AppSettings.ReplayGainEnabled / ReplayGainReader. -->
         <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="Выравнивание громкости и каналы" Style="{StaticResource SettingsGroupTitleStyle}" />
             <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
                 <StackPanel>
                     <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=ReplayGainCheckBox}">
@@ -732,6 +735,7 @@
 
         <!-- См. AppSettings.GaplessEnabled / GaplessSampleProvider. -->
         <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="Переходы между треками" Style="{StaticResource SettingsGroupTitleStyle}" />
             <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
                 <StackPanel>
                     <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=CrossfadeSlider}">
@@ -819,6 +823,7 @@
 
         <!-- См. AppSettings.LimiterEnabled / LimiterSampleProvider. -->
         <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="Защита и скорость" Style="{StaticResource SettingsGroupTitleStyle}" />
             <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
                 <StackPanel>
                     <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=LimiterCheckBox}">
