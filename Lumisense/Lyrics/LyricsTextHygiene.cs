@@ -18,6 +18,14 @@ internal static class LyricsTextHygiene
         + @"|producer|produced\s+by|mix(?:ed)?\s+by|master(?:ed)?(?:\s+by)?|recorded\s+by|engineer)\s*[:：]",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
+    // Подписи тех, кто сделал синхронизацию или перевод, без двоеточия: «Synced by 16steyy», «Lyrics timed by …», «Синхронизировано: …».
+    // Ключевое слово обязательно в начале строки, чтобы обычные слова песни («made by hand») не задевались.
+    private static readonly Regex SyncCreditLine = new(
+        @"^\s*(?:(?:lyrics?|lrc|subtitles?|captions?)\s+)?(?:sync(?:ed|hronized|hronised)?|timed|timing|transcribed|translated|subtitled|edited|aligned)\s+(?:and\s+\w+\s+)?by\b"
+        + @"|^\s*(?:lrc|subtitles?|captions?|timing)\s+by\b"
+        + @"|^\s*(?:синхронизирован\w*|синхронизация|тайминг|субтитры|перевод\s+песни|транскрипция)\s*(?:[:：\-–—]|от\b|by\b)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
     // У NetEase бывают служебные строки в виде JSON: {"t":0,"c":[{"tx":"作曲: "}...]}.
     private static readonly Regex JsonCreditLine = new(@"^\s*\{\s*""t""\s*:", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
@@ -38,7 +46,7 @@ internal static class LyricsTextHygiene
         !string.IsNullOrWhiteSpace(text) && StripSectionMarker(text).Length == 0;
 
     public static bool IsCreditLine(string? text) =>
-        !string.IsNullOrWhiteSpace(text) && (CreditLine.IsMatch(text) || JsonCreditLine.IsMatch(text));
+        !string.IsNullOrWhiteSpace(text) && (CreditLine.IsMatch(text) || SyncCreditLine.IsMatch(text) || JsonCreditLine.IsMatch(text));
 
     // Обычный текст без меток времени и служебных строк. Пустые строки внутри (разделители куплетов) сохраняются.
     public static string CleanPlain(string? text)
