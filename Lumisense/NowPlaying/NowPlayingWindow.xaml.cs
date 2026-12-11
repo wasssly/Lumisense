@@ -71,6 +71,8 @@ public partial class NowPlayingWindow : Window
         UpdateLyricsSearchSourceChips();
         Loaded += NowPlayingWindow_Loaded;
         Closed += NowPlayingWindow_Closed;
+        PreviewMouseMove += FocusModeCursor_MouseMove;
+        Deactivated += (_, _) => ShowFocusModeCursor();
         LocalizationService.LanguageChanged += LocalizationService_LanguageChanged;
     }
 
@@ -368,8 +370,20 @@ public partial class NowPlayingWindow : Window
         UpdateAmbientAnimation(_owner.IsPlayingNow);
     }
 
+    // Остров не забирает фокус, поэтому процесс не «на переднем плане» и обычный Activate оставляет окно позади других:
+    // кратковременный Topmost поднимает его поверх, после чего окно снова становится обычным.
+    public void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Maximized;
+        Topmost = true;
+        Activate();
+        Topmost = false;
+        Focus();
+    }
+
     private void NowPlayingWindow_Closed(object? sender, EventArgs e)
     {
+        StopFocusModeCursorTimer();
         _owner.TrackInfoChanged -= Owner_TrackInfoChanged;
         _owner.PlaybackState.Changed -= Owner_PlaybackSnapshotChanged;
         LocalizationService.LanguageChanged -= LocalizationService_LanguageChanged;
@@ -453,6 +467,74 @@ public partial class NowPlayingWindow : Window
         if (ArtworkControlsOverlay is not null) ArtworkControlsOverlay.IsHitTestVisible = ArtworkOverlayAllowed;
     }
 
+    // В режиме без лишнего курсор прячется после ~2 с без движения мыши и возвращается при первом движении.
+    private static readonly TimeSpan FocusModeCursorDelay = TimeSpan.FromSeconds(2);
+    private DispatcherTimer? _focusCursorTimer;
+    private bool _focusCursorHidden;
+    private Point _focusCursorLastPoint;
+
+    private void RestartFocusModeCursorTimer()
+    {
+        if (_focusCursorTimer is null)
+        {
+            _focusCursorTimer = new DispatcherTimer { Interval = FocusModeCursorDelay };
+            _focusCursorTimer.Tick += (_, _) =>
+            {
+                _focusCursorTimer?.Stop();
+                if (!_focusMode || !IsActive) return;
+                _focusCursorHidden = true;
+                Mouse.OverrideCursor = Cursors.None;
+            };
+        }
+
+        _focusCursorTimer.Stop();
+        _focusCursorTimer.Start();
+    }
+
+    private void StopFocusModeCursorTimer()
+    {
+        _focusCursorTimer?.Stop();
+        ShowFocusModeCursor();
+    }
+
+    private void ShowFocusModeCursor()
+    {
+        if (!_focusCursorHidden) return;
+        _focusCursorHidden = false;
+        Mouse.OverrideCursor = null;
+    }
+
+    private void FocusModeCursor_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_focusMode) return;
+
+        // Смена вёрстки порождает MouseMove без движения мыши; такие события курсор не возвращают.
+        var point = e.GetPosition(this);
+        if (_focusCursorHidden && Math.Abs(point.X - _focusCursorLastPoint.X) < 1 && Math.Abs(point.Y - _focusCursorLastPoint.Y) < 1) return;
+        _focusCursorLastPoint = point;
+
+        ShowFocusModeCursor();
+        RestartFocusModeCursorTimer();
+    }
+
+    // Обычно кнопки в углу еле заметны (0,42). В режиме без лишнего они полностью скрыты и проявляются только под курсором.
+    private void UpdateTopButtonsOpacity()
+    {
+        foreach (var button in new System.Windows.Controls.Control[] { FocusModeButton, CloseWindowButton })
+        {
+            double target = _focusMode ? (button.IsMouseOver ? 0.9 : 0) : 0.42;
+            if (Math.Abs(button.Opacity - target) < 0.001) continue;
+            if (AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.NowPlaying) || !IsLoaded)
+            {
+                button.BeginAnimation(OpacityProperty, null);
+                button.Opacity = target;
+            }
+            else button.BeginAnimation(OpacityProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(160)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        }
+    }
+
+    private void TopButton_MouseHover(object sender, MouseEventArgs e) => UpdateTopButtonsOpacity();
+
     private void FocusModeButton_Click(object sender, RoutedEventArgs e)
     {
         _focusMode = !_focusMode;
@@ -462,13 +544,14 @@ public partial class NowPlayingWindow : Window
     private void ApplyFocusMode(bool animate)
     {
         bool hide = _focusMode;
-        FocusModeButton.Opacity = hide ? 0.9 : 0.42;
+        UpdateTopButtonsOpacity();
         FocusModeButton.ToolTip = LocalizationService.Translate(hide ? "Показать панель управления" : "Скрыть панель управления и всё лишнее");
 
         LyricsControlsPanel.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
         if (hide) AnimateArtworkControls(visible: false);
         UpdateArtworkOverlayInteractivity();
         SetProgressHidden(hide, animate);
+        if (hide) RestartFocusModeCursorTimer(); else StopFocusModeCursorTimer();
 
         double target = GetLyricsPanelHeight();
         if (!animate)

@@ -136,11 +136,11 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <!-- Режим «только название, обложка и текст»: прячет панель текста, полосу прогресса и кнопки на обложке. -->
-                    <ui:Button x:Name="FocusModeButton" Width="30" Height="30" Padding="0" Margin="0,0,8,0" Opacity="0.42" Appearance="Secondary"
+                    <ui:Button x:Name="FocusModeButton" Width="30" Height="30" Padding="0" Margin="0,0,8,0" Opacity="0.42" Appearance="Secondary" MouseEnter="TopButton_MouseHover" MouseLeave="TopButton_MouseHover"
                                ToolTip="Скрыть панель управления и всё лишнее" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" Click="FocusModeButton_Click">
                         <ui:Button.Icon><local:SvgPathIcon Icon="IconWindow" Size="13" Foreground="#D0FFFFFF" /></ui:Button.Icon>
                     </ui:Button>
-                    <ui:Button Width="30" Height="30" Padding="0" Opacity="0.42" Appearance="Secondary"
+                    <ui:Button x:Name="CloseWindowButton" Width="30" Height="30" Padding="0" Opacity="0.42" Appearance="Secondary" MouseEnter="TopButton_MouseHover" MouseLeave="TopButton_MouseHover"
                                ToolTip="Закрыть полноэкранный режим (Esc)" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" Click="CloseButton_Click">
                         <ui:Button.Icon><local:SvgPathIcon Icon="IconDismiss" Size="13" Foreground="#D0FFFFFF" /></ui:Button.Icon>
                     </ui:Button>

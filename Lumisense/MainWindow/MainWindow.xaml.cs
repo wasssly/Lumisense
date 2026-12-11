@@ -1332,11 +1332,12 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
                 RestoreMainWindowAfterNowPlaying();
             };
             _nowPlayingWindow.Show();
+            _nowPlayingWindow.BringToFront();
             _islandWindow?.SetNowPlayingOpen(true);
         }
         else
         {
-            _nowPlayingWindow.Activate();
+            _nowPlayingWindow.BringToFront();
         }
     }
 
