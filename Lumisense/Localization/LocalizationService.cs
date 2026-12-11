@@ -58,6 +58,8 @@ public static class LocalizationService
         ["Deezer · текст"] = "Deezer · lyrics",
         ["LRCMUX · синхронный текст"] = "LRCMUX · synced lyrics",
         ["LRCMUX · текст"] = "LRCMUX · lyrics",
+        ["Unison · синхронный текст"] = "Unison · synced lyrics",
+        ["Unison · текст"] = "Unison · lyrics",
         ["Степень приглушения дальних строк"] = "Fade strength of distant lines",
         ["Степень увеличения активной строки"] = "Active line enlargement",
         ["Видимых строк в Now Playing"] = "Visible lines in Now Playing",

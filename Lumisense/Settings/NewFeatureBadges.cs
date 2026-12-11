@@ -13,6 +13,7 @@ internal static class NewFeatureBadges
         ["IslandMoveKey"] = "1.25.0",
         ["LyricsDeezer"] = "1.25.0",
         ["LyricsLrcMux"] = "1.25.0",
+        ["LyricsUnison"] = "1.25.0",
         ["NowPlayingMesh"] = "1.25.0",
         ["IslandRingSide"] = "1.25.0",
         ["IslandWordRoll"] = "1.25.0",

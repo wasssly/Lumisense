@@ -388,7 +388,8 @@ public static class LumiProfileIO
         target.UseLyricsPlusLyrics = source.UseLyricsPlusLyrics;
         target.UseDeezerLyrics = source.UseDeezerLyrics;
         target.UseLrcMuxLyrics = source.UseLrcMuxLyrics;
-        if (source.LyricsManualSearchSource is "All" or "LRCLIB" or "NetEase" or "QQ Music" or "Kugou" or "Paxsenix" or "Better Lyrics" or "Binimum" or "LyricsPlus" or "Deezer" or "LRCMUX")
+        target.UseUnisonLyrics = source.UseUnisonLyrics;
+        if (source.LyricsManualSearchSource is "All" or "LRCLIB" or "NetEase" or "QQ Music" or "Kugou" or "Paxsenix" or "Better Lyrics" or "Binimum" or "LyricsPlus" or "Deezer" or "LRCMUX" or "Unison")
             target.LyricsManualSearchSource = source.LyricsManualSearchSource;
         if (source.NowPlayingBackground is "Clouds" or "Mesh" or "Orbs" or "Cover" or "Solid" or "None")
             target.NowPlayingBackground = source.NowPlayingBackground;

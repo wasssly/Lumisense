@@ -175,6 +175,56 @@ public sealed class LyricsNewSourcesTests
     }
 
     [Fact]
+    public void Unison_BuildUrl_UsesSongAndArtistAndFallsBackToAQuery()
+    {
+        Assert.Equal("https://unison.betterlyrics.org/lyrics/search?song=Explorer&artist=Justice",
+            UnisonLyricsSource.BuildUrl("https://unison.betterlyrics.org/", "Explorer", "Justice"));
+        Assert.Equal("https://unison.betterlyrics.org/lyrics/search?song=Explorer", UnisonLyricsSource.BuildUrl(UnisonLyricsSource.Servers[0], "Explorer", "—"));
+        Assert.Equal("https://unison.betterlyrics.org/lyrics/search?q=Explorer%20Justice",
+            UnisonLyricsSource.BuildQueryUrl(UnisonLyricsSource.Servers[0], "Explorer", "Justice"));
+    }
+
+    [Fact]
+    public void Unison_ParseResponse_ReadsTtmlLrcAndPlainAndSkipsHiddenOrEmptyEntries()
+    {
+        const string ttml = "<tt xmlns=\\\"http://www.w3.org/ns/ttml\\\"><body><div><p begin=\\\"00:01.000\\\" end=\\\"00:03.000\\\">one</p><p begin=\\\"00:04.000\\\" end=\\\"00:06.000\\\">two</p></div></body></tt>";
+        string json = "{\"success\":true,\"data\":["
+            + "{\"id\":7,\"song\":\"A\",\"artist\":\"B\",\"album\":\"C\",\"format\":\"ttml\",\"lyrics\":\"" + ttml + "\"},"
+            + "{\"id\":8,\"song\":\"A2\",\"artist\":\"B\",\"format\":\"lrc\",\"lyrics\":\"[00:01.00]x\\n[00:02.00]y\"},"
+            + "{\"id\":9,\"song\":\"A3\",\"artist\":\"B\",\"format\":\"plain\",\"lyrics\":\"p\\nq\"},"
+            + "{\"id\":10,\"song\":\"Hidden\",\"artist\":\"B\",\"hidden\":true,\"format\":\"plain\",\"lyrics\":\"z\"},"
+            + "{\"id\":11,\"song\":\"Empty\",\"artist\":\"B\",\"format\":\"plain\",\"lyrics\":\"  \"}]}";
+
+        IReadOnlyList<OnlineLyricsResult> results = UnisonLyricsSource.ParseResponse(json);
+
+        Assert.Equal(3, results.Count);
+        Assert.Equal("A", results[0].TrackName);
+        Assert.Equal("C", results[0].AlbumName);
+        Assert.NotNull(results[0].SyncedLyrics);
+        Assert.Contains("one", results[0].SyncedLyrics!);
+        Assert.Equal("[00:01.00]x\n[00:02.00]y", results[1].SyncedLyrics);
+        Assert.Null(results[2].SyncedLyrics);
+        Assert.Equal("p\nq", results[2].PlainLyrics);
+        Assert.All(results, result => Assert.Equal("Unison", result.Source));
+        Assert.Equal(results.Count, results.Select(result => result.Id).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("garbage")]
+    [InlineData("{\"success\":true}")]
+    [InlineData("{\"success\":true,\"data\":[]}")]
+    public void Unison_ParseResponse_ReturnsNothingForBrokenOrEmptyAnswers(string json) =>
+        Assert.Empty(UnisonLyricsSource.ParseResponse(json));
+
+    [Fact]
+    public void Unison_ReadLyrics_TreatsLrcWithoutTimestampsAsPlain()
+    {
+        Assert.Equal((null, "just words"), UnisonLyricsSource.ReadLyrics("just words", "lrc"));
+        Assert.Equal(("[00:05.00]a", null), UnisonLyricsSource.ReadLyrics("[00:05.00]a", null));
+    }
+
+    [Fact]
     public async Task GetTextAsync_ReturnsNullForAResponseOverTheLimit_AndTheTextOtherwise()
     {
         using var small = new HttpClient(new FixedBodyHandler("hello"));

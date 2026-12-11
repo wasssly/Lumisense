@@ -62,6 +62,7 @@ public sealed partial class LyricsSettingsPage : System.Windows.Controls.UserCon
         UseLyricsPlusLyricsCheckBox.IsChecked = _settings.UseLyricsPlusLyrics;
         UseDeezerLyricsCheckBox.IsChecked = _settings.UseDeezerLyrics;
         UseLrcMuxLyricsCheckBox.IsChecked = _settings.UseLrcMuxLyrics;
+        UseUnisonLyricsCheckBox.IsChecked = _settings.UseUnisonLyrics;
         ExtraLyricsSourcesPanel.IsEnabled = _settings.UseExtraLyricsSource;
         HideCoverInLyricsCheckBox.IsChecked = _settings.HideCoverInLyricsPanel;
         LyricsAlignCenterRadio.IsChecked = _settings.LyricsTextAlignment == "Center";
@@ -332,8 +333,10 @@ public sealed partial class LyricsSettingsPage : System.Windows.Controls.UserCon
         _settings.UseLyricsPlusLyrics = UseLyricsPlusLyricsCheckBox.IsChecked == true;
         _settings.UseDeezerLyrics = UseDeezerLyricsCheckBox.IsChecked == true;
         _settings.UseLrcMuxLyrics = UseLrcMuxLyricsCheckBox.IsChecked == true;
+        _settings.UseUnisonLyrics = UseUnisonLyricsCheckBox.IsChecked == true;
         if (_settings.UseDeezerLyrics) NewFeatureBadges.Dismiss("LyricsDeezer");
         if (_settings.UseLrcMuxLyrics) NewFeatureBadges.Dismiss("LyricsLrcMux");
+        if (_settings.UseUnisonLyrics) NewFeatureBadges.Dismiss("LyricsUnison");
         LyricsService.ApplyExtraSourceSettings(_settings);
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }

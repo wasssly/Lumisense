@@ -96,6 +96,7 @@ public sealed class SettingsIntegrityServiceTests : IDisposable
     [InlineData("LyricsPlus")]
     [InlineData("Deezer")]
     [InlineData("LRCMUX")]
+    [InlineData("Unison")]
     public void TryLoad_KeepsNewLyricsSearchSources(string source)
     {
         Assert.True(TryLoad($"{{\"LyricsManualSearchSource\": \"{source}\"}}", out var settings, out _));

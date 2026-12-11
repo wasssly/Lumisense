@@ -177,10 +177,11 @@ public partial class SettingsWindow
         AddLazy("Kugou", "Тексты песен", "Lyrics", "UseKugouLyricsCheckBox", "тексты источник дополнительный lyrics source");
         AddLazy("Paxsenix (Apple Music)", "Тексты песен", "Lyrics", "UsePaxsenixLyricsCheckBox", "тексты источник дополнительный lyrics source apple music");
         AddLazy("Better Lyrics", "Тексты песен", "Lyrics", "UseBetterLyricsCheckBox", "тексты источник дополнительный lyrics source");
-        AddLazy("Binimum", "Тексты песен", "Lyrics", "UseBinimumLyricsCheckBox", "тексты источник дополнительный lyrics source");
+        AddLazy("BiniLyrics (Binimum)", "Тексты песен", "Lyrics", "UseBinimumLyricsCheckBox", "тексты источник дополнительный lyrics source binimum binilyrics lrc red");
         AddLazy("LyricsPlus", "Тексты песен", "Lyrics", "UseLyricsPlusLyricsCheckBox", "тексты источник дополнительный lyrics source");
         AddLazy("Deezer", "Тексты песен", "Lyrics", "UseDeezerLyricsCheckBox", "тексты источник дополнительный lyrics source дизер");
         AddLazy("LRCMUX", "Тексты песен", "Lyrics", "UseLrcMuxLyricsCheckBox", "тексты источник дополнительный lyrics source lrc mux");
+        AddLazy("Unison", "Тексты песен", "Lyrics", "UseUnisonLyricsCheckBox", "тексты источник дополнительный lyrics source unison better lyrics краудсорс");
         AddLazy("Состав подписи под названием трека", "Обложка и Now Playing", "Cover", "BadgePartStateCheckBox", "состояние расширение битрейт частота дискретизации размер файла badge bitrate sample rate extension file size");
         AddLazy("Режим WASAPI", "Воспроизведение", "Playback", "WasapiModeCombo", "wasapi exclusive shared эксклюзивный общий");
         AddLazy("Размер буфера WASAPI", "Воспроизведение", "Playback", "WasapiLatencyCombo", "задержка latency buffer wasapi");

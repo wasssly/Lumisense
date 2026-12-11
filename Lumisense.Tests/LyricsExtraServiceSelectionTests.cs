@@ -19,6 +19,7 @@ public sealed class LyricsExtraServiceSelectionTests : IDisposable
         UseLyricsPlusLyrics = LyricsService.IsExtraSourceEnabled("LyricsPlus"),
         UseDeezerLyrics = LyricsService.IsExtraSourceEnabled("Deezer"),
         UseLrcMuxLyrics = LyricsService.IsExtraSourceEnabled("LRCMUX"),
+        UseUnisonLyrics = LyricsService.IsExtraSourceEnabled("Unison"),
     };
 
     public void Dispose() => LyricsService.ApplyExtraSourceSettings(_original);
@@ -37,6 +38,7 @@ public sealed class LyricsExtraServiceSelectionTests : IDisposable
         Assert.False(settings.UseLyricsPlusLyrics);
         Assert.False(settings.UseDeezerLyrics);
         Assert.False(settings.UseLrcMuxLyrics);
+        Assert.False(settings.UseUnisonLyrics);
     }
 
     [Fact]

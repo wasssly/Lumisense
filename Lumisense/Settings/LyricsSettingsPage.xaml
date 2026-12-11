@@ -402,7 +402,7 @@
                           Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
                 <CheckBox x:Name="UseBetterLyricsCheckBox" Content="Better Lyrics"
                           Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
-                <CheckBox x:Name="UseBinimumLyricsCheckBox" Content="Binimum"
+                <CheckBox x:Name="UseBinimumLyricsCheckBox" Content="BiniLyrics (Binimum)"
                           Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
                 <CheckBox x:Name="UseLyricsPlusLyricsCheckBox" Content="LyricsPlus"
                           Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
@@ -415,6 +415,11 @@
                     <CheckBox x:Name="UseLrcMuxLyricsCheckBox" Content="LRCMUX"
                               Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
                     <local:SettingBadge Kind="New" Key="LyricsLrcMux" Margin="4,0,0,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="UseUnisonLyricsCheckBox" Content="Unison (Lyrics from Unison)"
+                              Checked="ExtraLyricsServiceCheckBox_Changed" Unchecked="ExtraLyricsServiceCheckBox_Changed" />
+                    <local:SettingBadge Kind="New" Key="LyricsUnison" Margin="4,0,0,0" />
                 </StackPanel>
                                     </StackPanel>
                                 </StackPanel>

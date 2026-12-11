@@ -290,7 +290,7 @@ internal static class SettingsIntegrityService
 
         settings.PlayerViewMode = AllowedOrNull(settings.PlayerViewMode, "Square", "Rectangular", "Mini");
         settings.LyricsManualSearchSource = Allowed(settings.LyricsManualSearchSource, defaults.LyricsManualSearchSource,
-            "All", "LRCLIB", "NetEase", "QQ Music", "Kugou", "Paxsenix", "Better Lyrics", "Binimum", "LyricsPlus", "Deezer", "LRCMUX");
+            "All", "LRCLIB", "NetEase", "QQ Music", "Kugou", "Paxsenix", "Better Lyrics", "Binimum", "LyricsPlus", "Deezer", "LRCMUX", "Unison");
         settings.ClassicControlSlots = MainWindow.NormalizeClassicSlots(settings.ClassicControlSlots);
         settings.MainWindowLayout = Allowed(settings.MainWindowLayout, defaults.MainWindowLayout, "Classic", "Glass", "Vinyl", "Compact", "Poster", "Center");
         settings.AcoustIdApiKey = (settings.AcoustIdApiKey ?? string.Empty).Trim();
