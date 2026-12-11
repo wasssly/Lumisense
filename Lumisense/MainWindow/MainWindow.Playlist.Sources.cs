@@ -796,8 +796,12 @@ public partial class MainWindow
         }
 
         var window = new AutoMetadataFolderWindow(folder.DisplayName, files, this);
-        window.ShowDialog();
-        if (window.AnyChanged) RefreshPlaylistView();
+        // Окно не модальное: главное окно плеера остаётся доступным, пока идёт подбор тегов.
+        window.Closed += (_, _) =>
+        {
+            if (window.AnyChanged) RefreshPlaylistView();
+        };
+        window.Show();
     }
 
     // Причина, по которой план не переименовал файл (для сообщения в окне тегов); null, если файл просто уже назван по шаблону.
