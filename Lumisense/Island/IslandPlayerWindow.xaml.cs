@@ -1299,7 +1299,7 @@ internal partial class IslandPlayerWindow : Window
         foreach (var view in _views)
         {
             // Меню и плеер открывает рост формы, а не масштаб: масштабируемые значки и текст дрожат.
-            if (view.Visibility != Visibility.Visible || IsSteady(view)) continue;
+            if (view.Visibility != Visibility.Visible || IsSteady(view) || view == ToastView) continue;
 
             // Смена ширины под строку песни: вид уже конечной ширины и стоит на месте (без масштаба и без раскладки на каждом кадре),
             // форма лишь открывает его; окно текста обрезается по текущей ширине формы, значки у правого края едут за краем.
@@ -1359,7 +1359,7 @@ internal partial class IslandPlayerWindow : Window
     private void ApplyMotionBlur()
     {
         double smear = 0;
-        if (Settings.IslandMotionBlur && _morphing && !_quietMorph && _grab == Grab.None && !ReduceMotion)
+        if (Settings.IslandMotionBlur && _morphing && !_quietMorph && _state != State.Toast && _grab == Grab.None && !ReduceMotion)
         {
             double speed = Math.Sqrt(_width.Velocity * _width.Velocity + _height.Velocity * _height.Velocity);
             smear = Math.Min(speed / MotionBlurSpeed, MaxMotionBlur);
@@ -1377,6 +1377,9 @@ internal partial class IslandPlayerWindow : Window
 
     // Виды с мелким текстом и значками не масштабируются при раскрытии: их открывает только рост формы с обрезкой.
     private bool IsSteady(FrameworkElement view) => view == MenuView || view == OpenView;
+
+    // Карточка трека тоже не масштабируется при раскрытии: масштаб вместе с формой размывал название и исполнителя.
+    private bool KeepsScale(FrameworkElement view) => IsSteady(view) || view == ToastView;
 
     private static ScaleTransform FadeScaleOf(FrameworkElement view) => (ScaleTransform)((TransformGroup)view.RenderTransform).Children[0];
     private static ScaleTransform FitScaleOf(FrameworkElement view) => (ScaleTransform)((TransformGroup)view.RenderTransform).Children[1];
@@ -1468,7 +1471,7 @@ internal partial class IslandPlayerWindow : Window
             blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(ViewBlur, TimeSpan.FromMilliseconds(170)));
         }
 
-        if (!IsSteady(view))
+        if (!KeepsScale(view))
         {
             var shrink = new DoubleAnimation(FadeOutScale, TimeSpan.FromMilliseconds(170))
             {
@@ -1512,7 +1515,7 @@ internal partial class IslandPlayerWindow : Window
             view.Effect = null;
         }
 
-        if (!IsSteady(view))
+        if (!KeepsScale(view))
         {
             var grow = new DoubleAnimation(1, TimeSpan.FromMilliseconds(380)) { BeginTime = FadeInDelay, EasingFunction = ease };
             if (fresh) grow.From = FadeInScale;
