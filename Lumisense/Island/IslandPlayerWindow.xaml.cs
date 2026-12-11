@@ -1972,7 +1972,8 @@ internal partial class IslandPlayerWindow : Window
             bool forward = direction >= 0;
             const double StackPeek = 0.11, StackScale = 0.9, TuckScale = 0.96;
             const double MoveMs = 620, FadeDelayMs = 280, FadeMs = 300;
-            // Уходящая вниз обложка должна полностью выйти за границу окна обложки (с запасом на сжатие), иначе у края остаётся торчащая полоска.
+            // Вперёд уходящая обложка не гаснет, а целиком выезжает за границу окна (с запасом на сжатие), иначе у края остаётся полоска.
+            // Мягкая кривая вместо пружины: на такой длине пружинный старт выглядел рывком.
             const double ExitDepth = 1.2;
             var moveEase = AppleMotion.Snappy;
             layer.CornerRadius = old.CornerRadius = new CornerRadius(radius);
@@ -2003,9 +2004,10 @@ internal partial class IslandPlayerWindow : Window
                 // Новая лежит под уходящей: уходящая закрывает её, пока не сдвинется.
                 CoverHost.Children.Insert(Math.Max(0, CoverHost.Children.IndexOf(old)), layer);
 
-                oldMove.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(oldMove.Y, height * ExitDepth, Ms(MoveMs)) { EasingFunction = moveEase });
+                var exit = new DoubleAnimation(oldMove.Y, height * ExitDepth, Ms(MoveMs)) { EasingFunction = AppleMotion.Standard };
+                exit.Completed += (_, _) => CoverHost.Children.Remove(old);
+                oldMove.BeginAnimation(TranslateTransform.YProperty, exit);
                 Resize(old, oldScale, 1, TuckScale);
-                Leave();
 
                 // Новая обложка встаёт на место ближнего слоя стопки: стартует из его позы (выше, размер 0,9, затемнена вуалью) и без
                 // прозрачности плавно выходит в полный вид. Раньше она стартовала крупной и полупрозрачной и «появлялась» вместо переезда.
