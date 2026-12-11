@@ -59,6 +59,9 @@ public static class ShuffleModeSelector
             case ShuffleModes.Folders:
                 return TakeFromFolders(bag, activeTracks, excludePath, random, recent, atStart);
             default:
+                // Шаг «назад» из начала истории не берёт из колоды: иначе вперёд она недосчиталась бы треков, ушедших в прошлое.
+                if (atStart)
+                    return TakeWeighted(activeTracks, excludePath, random, _ => 1.0, recent);
                 return ShuffleBagSelector.TakeNext(bag, activeTracks, excludePath, random, FolderOf, recent);
         }
     }
@@ -114,6 +117,9 @@ public static class ShuffleModeSelector
     // Папки различают только при трёх и более группах: в плейлисте из одной папки это правило не имеет смысла.
     internal sealed class Fatigue
     {
+        // В большом плейлисте окна растут вместе с ним: при 20 и 80 трек в списке на тысячи записей возвращался через час-полтора,
+        // что на слух похоже на повтор. Предел нужен, чтобы вес не обнулял слишком много кандидатов.
+        internal const int MaxHardWindow = 150, MaxSoftWindow = 600;
         private const int RecentFolderCount = 3;
         private const double SameFolderFactor = 0.12, RecentFolderFactor = 0.5, MinRecoveredFactor = 0.15;
 
@@ -134,8 +140,8 @@ public static class ShuffleModeSelector
         internal static Fatigue Build(List<string> active, string? excludePath, IReadOnlyList<string>? recent)
         {
             int count = active.Count;
-            int hard = Math.Clamp(count / 5, 1, 20);
-            int soft = Math.Clamp(count / 2, hard + 1, 80);
+            int hard = Math.Clamp(count / 5, 1, MaxHardWindow);
+            int soft = Math.Clamp(count / 2, hard + 1, MaxSoftWindow);
             int folders = active.Select(FolderOf).Distinct(StringComparer.OrdinalIgnoreCase).Take(3).Count();
             var fatigue = new Fatigue(hard, soft, folders >= 3, excludePath is null ? null : FolderOf(excludePath));
 
@@ -163,10 +169,11 @@ public static class ShuffleModeSelector
 
             if (_useFolders)
             {
-                string folder = FolderOf(path);
-                if (_previousFolder is not null && string.Equals(folder, _previousFolder, StringComparison.OrdinalIgnoreCase))
+                // Папку берём срезом без выделения строки: в плейлисте на десятки тысяч треков это вызывается для каждого кандидата.
+                ReadOnlySpan<char> folder = Path.GetDirectoryName(path.AsSpan());
+                if (_previousFolder is not null && folder.Equals(_previousFolder, StringComparison.OrdinalIgnoreCase))
                     factor *= SameFolderFactor;
-                else if (_recentFolders.Contains(folder))
+                else if (_recentFolders.GetAlternateLookup<ReadOnlySpan<char>>().Contains(folder))
                     factor *= RecentFolderFactor;
             }
 
@@ -187,7 +194,7 @@ public static class ShuffleModeSelector
         string? currentFolder = excludePath is null ? null : FolderOf(excludePath);
         if (currentFolder is not null)
         {
-            List<string> sameFolder = active.Where(path => FolderOf(path) == currentFolder).ToList();
+            List<string> sameFolder = active.Where(path => SameFolder(FolderOf(path), currentFolder)).ToList();
             int position = sameFolder.FindIndex(path => string.Equals(path, excludePath, StringComparison.OrdinalIgnoreCase));
             if (position >= 0 && !atStart && position + 1 < sameFolder.Count)
                 return sameFolder[position + 1];
@@ -218,7 +225,7 @@ public static class ShuffleModeSelector
         var validEntries = new HashSet<string>(firstOfFolder.Values, StringComparer.OrdinalIgnoreCase);
         for (int i = bag.Count - 1; i >= 0; i--)
         {
-            if (!validEntries.Contains(bag[i]) || FolderOf(bag[i]) == currentFolder)
+            if (!validEntries.Contains(bag[i]) || SameFolder(FolderOf(bag[i]), currentFolder))
                 bag.RemoveAt(i);
         }
 
@@ -226,7 +233,7 @@ public static class ShuffleModeSelector
         {
             foreach (var entry in firstOfFolder)
             {
-                if (entry.Key != currentFolder) bag.Add(entry.Value);
+                if (!SameFolder(entry.Key, currentFolder)) bag.Add(entry.Value);
             }
 
             for (int i = bag.Count - 1; i > 0; i--)
@@ -269,6 +276,8 @@ public static class ShuffleModeSelector
     }
 
     private static string FolderOf(string path) => Path.GetDirectoryName(path) ?? string.Empty;
+
+    private static bool SameFolder(string a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private static List<string> Distinct(IEnumerable<string> tracks) => tracks
         .Where(path => !string.IsNullOrWhiteSpace(path))

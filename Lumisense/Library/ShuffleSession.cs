@@ -23,6 +23,14 @@ internal sealed class ShuffleSession
     // колода не ставит недавние треки в начало. Переживает перезапуск через историю.
     private readonly List<string> _recentPlayed = new();
     private readonly HashSet<string> _playedInRound = new(StringComparer.OrdinalIgnoreCase);
+    // Все треки, которые колода уже видела за сессию, и те, что вынуты из неё при отключении папки: так включённая обратно папка
+    // возвращает в круг только то, что не успело сыграть, а новая папка встаёт в оставшуюся часть круга, а не ждёт следующего.
+    private readonly HashSet<string> _seen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _parked = new(StringComparer.OrdinalIgnoreCase);
+    // Вручную выбранный трек начинает круг: в новую колоду он не входит, иначе сыграл бы в этом же круге второй раз.
+    private string? _manualStart;
+    private List<string>? _syncedList;
+    private int _syncedCount = -1;
 
     public ShuffleSession(Random random) => _random = random;
 
@@ -46,11 +54,79 @@ internal sealed class ShuffleSession
         _committedIndex = -1;
         _bag.Clear();
         _playedInRound.Clear();
+        ForgetActiveSet();
     }
 
-    // Набор активных треков изменился (включили или выключили папку): остаток колоды старого набора не должен вытеснять новые треки.
-    // История и «показанные» остаются, чтобы «Назад» работал.
-    public void ResetDeck() => _bag.Clear();
+    private void ForgetActiveSet()
+    {
+        _seen.Clear();
+        _parked.Clear();
+        _manualStart = null;
+        _syncedList = null;
+        _syncedCount = -1;
+    }
+
+    private bool UsesDeck => ShuffleModes.Normalize(ModeProvider()) is ShuffleModes.Deck or ShuffleModes.Folders;
+
+    // Набор активных треков изменился (включили или выключили папку, пришли новые файлы): круг продолжается, а не начинается заново.
+    // Вынутые из колоды треки отключённых папок запоминаются и возвращаются при включении; совсем новые треки встают в случайные
+    // места оставшейся колоды. История и «показанные» остаются, чтобы «Назад» работал.
+    private void SyncActiveSet(List<string> active)
+    {
+        if (ReferenceEquals(active, _syncedList) && active.Count == _syncedCount) return;
+
+        _syncedList = active;
+        _syncedCount = active.Count;
+        var current = new HashSet<string>(active, StringComparer.OrdinalIgnoreCase);
+
+        if (_seen.Count == 0)
+        {
+            _seen.UnionWith(current);
+            return;
+        }
+
+        if (!UsesDeck)
+        {
+            _seen.UnionWith(current);
+            _parked.Clear();
+            return;
+        }
+
+        for (int i = _bag.Count - 1; i >= 0; i--)
+        {
+            if (current.Contains(_bag[i])) continue;
+
+            _parked.Add(_bag[i]);
+            _bag.RemoveAt(i);
+        }
+
+        var returning = new List<string>();
+        var fresh = new List<string>();
+        var counted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string path in active)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !counted.Add(path)) continue;
+
+            if (_parked.Remove(path)) returning.Add(path);
+            else if (_seen.Add(path)) fresh.Add(path);
+        }
+
+        if (fresh.Count > 0 && ShuffleModes.Normalize(ModeProvider()) == ShuffleModes.Folders)
+        {
+            // В режиме «По папкам» в колоде лежит первый трек каждой ещё не сыгранной папки: от новых треков нужен только он.
+            var knownFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var freshSet = new HashSet<string>(fresh, StringComparer.OrdinalIgnoreCase);
+            foreach (string path in _seen)
+            {
+                if (!freshSet.Contains(path)) knownFolders.Add(System.IO.Path.GetDirectoryName(path) ?? string.Empty);
+            }
+
+            fresh = fresh.Where(path => knownFolders.Add(System.IO.Path.GetDirectoryName(path) ?? string.Empty)).ToList();
+        }
+
+        foreach (string path in returning.Concat(fresh))
+            _bag.Insert(_random.Next(_bag.Count + 1), path);
+    }
 
     // Загрузка трека дошла до конца: он действительно показан. Пропущенные при быстром листании шаги между прошлым показанным
     // треком и этим удаляем, иначе «Назад» вернул бы треки, которых пользователь не видел. Позиция навигации не меняется.
@@ -126,19 +202,63 @@ internal sealed class ShuffleSession
 
     public string GetRandom(List<string> activeTracks, string? excludePath, bool atStart = false)
     {
-        return ShuffleModeSelector.TakeNext(
-                ModeProvider(), _bag, activeTracks, excludePath, _random, PlayCountProvider, FavoriteProvider, RecentContext(atStart), atStart)
+        SyncActiveSet(activeTracks);
+        bool deckIsNew = _bag.Count == 0;
+        string? next = ShuffleModeSelector.TakeNext(
+            ModeProvider(), _bag, activeTracks, excludePath, _random, PlayCountProvider, FavoriteProvider, RecentContext(atStart), atStart);
+
+        if (!atStart && _manualStart is { } start)
+        {
+            // Выбранный вручную трек уже сыгран: в только что собранную колоду он попал вместе со всеми, поэтому убираем его оттуда.
+            if (deckIsNew && UsesDeck)
+            {
+                _bag.RemoveAll(path => string.Equals(path, start, StringComparison.OrdinalIgnoreCase));
+                if (string.Equals(next, start, StringComparison.OrdinalIgnoreCase))
+                    next = ShuffleModeSelector.TakeNext(
+                        ModeProvider(), _bag, activeTracks, excludePath, _random, PlayCountProvider, FavoriteProvider, RecentContext(false), false);
+            }
+
+            _manualStart = null;
+        }
+
+        return next
             ?? throw new InvalidOperationException("Не удалось выбрать следующий трек из пустого плейлиста.");
     }
 
+    // Ручной выбор строки начинает новую историю, но не новый круг: в колодах остаток круга сохраняется (без выбранного трека, с
+    // возвращёнными в неё ещё не сыгранными треками, которые были выданы наперёд для превью), иначе в большом плейлисте уже
+    // сыгранные треки возвращались бы раньше времени. Режимы без колоды начинают круг заново.
     public void StartStandardSession(string currentPath)
     {
         if (!IsEnabled) return;
 
+        bool keepRound = UsesDeck && _seen.Count > 0;
+        if (keepRound)
+        {
+            var returned = new List<string>();
+            var taken = new HashSet<string>(_bag, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < _history.Count; i++)
+            {
+                string path = _history[i];
+                if (_shown[i] || string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase)
+                    || _playedInRound.Contains(path) || !taken.Add(path)) continue;
+
+                returned.Add(path);
+            }
+
+            _bag.RemoveAll(path => string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase));
+            _bag.InsertRange(0, returned);
+        }
+        else
+        {
+            _bag.Clear();
+            _playedInRound.Clear();
+        }
+
         _history.Clear();
         _shown.Clear();
         StartHistoryWith(currentPath);
-        _bag.Clear();
+        _manualStart = currentPath;
     }
 
     // Как выбирается следующий трек, определяет режим из настроек (ShuffleModes); во всех режимах трек не повторяется подряд.
@@ -336,5 +456,17 @@ internal sealed class ShuffleSession
             .Where(path => !string.IsNullOrWhiteSpace(path) && activePaths.Contains(path))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+        _seen.UnionWith(activePaths);
+
+        // После перезапуска круг не должен начаться заново: всё, чего нет в оставшейся колоде и что не выдано наперёд, уже играло.
+        if (UsesDeck && _history.Count > 0 && _bag.Count > 0)
+        {
+            var ahead = new HashSet<string>(_history.Skip(_historyIndex + 1), StringComparer.OrdinalIgnoreCase);
+            var inBag = new HashSet<string>(_bag, StringComparer.OrdinalIgnoreCase);
+            foreach (string path in activePaths)
+            {
+                if (!inBag.Contains(path) && !ahead.Contains(path)) _playedInRound.Add(path);
+            }
+        }
     }
 }

@@ -209,4 +209,31 @@ public sealed class ShuffleModeSelectorTests
             Assert.NotEqual(four[1], next);
         }
     }
+
+    [Fact]
+    public void RandomModes_DoNotRepeatATrackWithinTheWindowInALargePlaylist()
+    {
+        var tracks = Enumerable.Range(0, 3000).Select(i => $@"C:\m\f{i % 30}\t{i}.mp3").ToList();
+        var random = new Random(5);
+        var bag = new List<string>();
+        var recent = new List<string>();
+        string? current = null;
+        for (int i = 0; i < 600; i++)
+        {
+            string next = ShuffleModeSelector.TakeNext(ShuffleModes.Random, bag, tracks, current, random, recent: recent)!;
+            // Окно исключения растёт с плейлистом, но ограничено MaxHardWindow.
+            Assert.DoesNotContain(next, recent.TakeLast(ShuffleModeSelector.Fatigue.MaxHardWindow));
+            recent.Add(next);
+            current = next;
+        }
+    }
+
+    [Fact]
+    public void Folders_TreatsFolderNamesDifferingOnlyInCaseAsOneFolder()
+    {
+        var tracks = new[] { @"C:\M\A\1.mp3", @"C:\M\A\2.mp3", @"C:\m\a\3.mp3", @"C:\m\b\1.mp3" };
+        string? next = ShuffleModeSelector.TakeNext(ShuffleModes.Folders, new List<string>(), tracks, tracks[1], new Random(3));
+
+        Assert.Equal(tracks[2], next);
+    }
 }

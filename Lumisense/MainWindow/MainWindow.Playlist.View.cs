@@ -500,7 +500,6 @@ public partial class MainWindow
     private void FolderEnabled_Click(object sender, RoutedEventArgs e)
     {
         InvalidateTrackCaches();
-        _shuffleSession.ResetDeck();
         QueueDesignRefresh();
     }
 

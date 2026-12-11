@@ -281,7 +281,6 @@ public partial class MainWindow
         if (!preserveShuffleSession && changeOrigin == TrackChangeOrigin.User)
         {
             _shuffleSession.StartStandardSession(filePath);
-            _shuffleSession.ResetRound();
         }
         _shuffleSession.MarkPlayed(filePath);
         _shuffleSession.CommitShown(filePath);
