@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -1833,7 +1834,7 @@ internal partial class IslandPlayerWindow : Window
     // Word roll: текст катается по буквам поверх TextBlock (он остаётся источником шрифта и запасным вариантом). Слишком длинный текст
     // обрезается многоточием по ширине строки. Если слой выключен в настройках или анимации нет, работает обычный SwapText.
     private void RollText(TextBlock block, WordRollLayer layer, string text, bool animate, bool rollEnabled, TimeSpan delay, Action? applied,
-        double availableWidth, double outMs = 120, double inMs = 260, bool slide = true, double slideMs = -1, Func<double>? inDelayMs = null)
+        double availableWidth, double outMs = 120, double inMs = 260, bool slide = true, double slideMs = -1, Func<double>? inDelayMs = null, bool ghost = true)
     {
         bool rolled = layer.Active;
         string? display = animate && rollEnabled ? WordRollLayer.Fit(text, block, availableWidth) : null;
@@ -1842,7 +1843,7 @@ internal partial class IslandPlayerWindow : Window
             layer.Clear();
             block.BeginAnimation(OpacityProperty, null);
             block.Opacity = 1;
-            SwapText(block, text, animate, delay, applied, outMs, inMs, slide, slideMs, inDelayMs);
+            SwapText(block, text, animate, delay, applied, outMs, inMs, slide, slideMs, inDelayMs, ghost);
             return;
         }
 
@@ -1864,9 +1865,68 @@ internal partial class IslandPlayerWindow : Window
         applied?.Invoke();
     }
 
-    private const double SlideDistance = 4;
+    private const double SlideDistance = 6;
 
-    private void SwapText(TextBlock block, string text, bool animate, TimeSpan delay, Action? applied = null, double outMs = 120, double inMs = 260, bool slide = true, double slideMs = -1, Func<double>? inDelayMs = null)
+    private readonly Dictionary<TextBlock, TextGhostAdorner> _ghosts = new();
+
+    private void RemoveGhost(TextBlock block, TextGhostAdorner? only = null)
+    {
+        if (!_ghosts.TryGetValue(block, out TextGhostAdorner? ghost) || (only is not null && !ReferenceEquals(ghost, only))) return;
+
+        _ghosts.Remove(block);
+        AdornerLayer.GetAdornerLayer(block)?.Remove(ghost);
+    }
+
+    // Смена с перекрытием: старый текст гаснет в адорнере, а новый уже проявляется в самом блоке. Раньше строка сначала гасла целиком, потом
+    // появлялась новая, и между ними была пустота, из-за которой смена выглядела сухой. Без слоя адорнеров или без видимого старого текста
+    // возвращает false, и работает прежняя последовательная смена.
+    private bool TrySwapWithGhost(TextBlock block, TranslateTransform move, string text, TimeSpan delay, Action? applied, double inMs, double slideMs, Func<double>? inDelayMs)
+    {
+        if (!block.IsLoaded || block.ActualWidth <= 0 || string.IsNullOrEmpty(block.Text)) return false;
+
+        AdornerLayer? layer = AdornerLayer.GetAdornerLayer(block);
+        if (layer is null) return false;
+
+        _pendingText.Remove(block);
+        RemoveGhost(block);
+        double shownOpacity = block.Opacity, shownY = move.Y;
+        if (shownOpacity > 0.02)
+        {
+            var ghost = new TextGhostAdorner(block, block.Text, block.ActualWidth, shownOpacity, shownY);
+            layer.Add(ghost);
+            _ghosts[block] = ghost;
+            ghost.Play(GhostFadeMs, SlideDistance, delay, AppleMotion.Standard, () => RemoveGhost(block, ghost));
+        }
+
+        block.Text = text;
+        applied?.Invoke();
+
+        // Остров ещё растёт под эту строку: она проявляется, когда форма почти доросла. Начало чуть позже старта ухода, чтобы тексты
+        // перекрывались, а не лежали друг на друге с полной яркостью.
+        var wait = delay + TimeSpan.FromMilliseconds((inDelayMs?.Invoke() ?? 0) + GhostLeadMs);
+        block.BeginAnimation(OpacityProperty, null);
+        block.Opacity = 0;
+        move.BeginAnimation(TranslateTransform.YProperty, null);
+        move.Y = SlideDistance;
+        var easeOut = AppleMotion.Decelerate;
+        move.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(SlideDistance, 0, TimeSpan.FromMilliseconds(slideMs > 0 ? slideMs : inMs * 0.85)) { BeginTime = wait, EasingFunction = easeOut });
+        var reveal = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(inMs * 1.2)) { BeginTime = wait, EasingFunction = easeOut };
+        // Часы после показа снимаются: удерживающая анимация оставляла бы текст в «анимированной» отрисовке и он выглядел бы мягче.
+        reveal.Completed += (_, _) =>
+        {
+            block.BeginAnimation(OpacityProperty, null);
+            block.Opacity = 1;
+            move.BeginAnimation(TranslateTransform.YProperty, null);
+            move.Y = 0;
+        };
+        block.BeginAnimation(OpacityProperty, reveal);
+        return true;
+    }
+
+    private const double GhostFadeMs = 190, GhostLeadMs = 50;
+
+    private void SwapText(TextBlock block, string text, bool animate, TimeSpan delay, Action? applied = null, double outMs = 120, double inMs = 260, bool slide = true, double slideMs = -1, Func<double>? inDelayMs = null, bool ghost = true)
     {
         var move = (TranslateTransform)block.RenderTransform;
         if (!animate)
@@ -1887,9 +1947,11 @@ internal partial class IslandPlayerWindow : Window
             return;
         }
 
+        if (slide && ghost && TrySwapWithGhost(block, move, text, delay, applied, inMs, slideMs, inDelayMs)) return;
+
         _pendingText[block] = text;
         var easeIn = AppleMotion.Accelerate;
-        // Сдвиг плавный и короткий: старая строка чуть уходит вверх, пока гаснет, новая приходит снизу на те же 4 px. Движение кончается раньше
+        // Сдвиг плавный и короткий: старая строка чуть уходит вверх, пока гаснет, новая приходит снизу на те же 6 px. Движение кончается раньше
         // проявления (0,75 длительности), чтобы последние доли пикселя проходили на ещё полупрозрачном тексте и не были видны как «шаг».
         // Привязка к целым пикселям (как было раньше) давала ступенчатое, дёрганое движение.
         if (slide)
@@ -2992,7 +3054,7 @@ internal partial class IslandPlayerWindow : Window
                 {
                     FitCompactWidth(text);
                     StartCompactMarquee(text, positionSeconds);
-                }, CompactRollWidth, outMs: 150, inMs: 340, inDelayMs: CompactGrowDelay);
+                }, CompactRollWidth, outMs: 150, inMs: 340, inDelayMs: CompactGrowDelay, ghost: false);
         }
         else FitCompactWidth(text);
     }
