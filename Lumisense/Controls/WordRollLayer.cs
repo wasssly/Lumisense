@@ -31,6 +31,9 @@ internal sealed class WordRollLayer : Grid
             Spring.Target = startValue;
             FinalTarget = target;
             MotionTokens.WordRollLetter.ApplyTo(Spring);
+            // Значение нормировано на путь буквы (около 30 px), поэтому порог остановки в сотых доли — это доли пикселя.
+            Spring.RestDistance = 0.004;
+            Spring.RestVelocity = 0.04;
             block.RenderTransform = Shift;
         }
 
@@ -154,9 +157,10 @@ internal sealed class WordRollLayer : Grid
                 }
 
                 double y = letter.Spring.Value;
-                // Буква на дробной координате растеризуется мягко: двигаем её целыми пикселями устройства, тогда текст остаётся резким
-                // всё время движения, а хвост пружины меньше пикселя вовсе не виден.
-                double shift = Math.Round(y * height * 1.05 * dpi) / dpi;
+                // На ходу буква движется плавно, по дробным координатам: целые пиксели давали ступенчатый, дёрганый бег. У самой остановки
+                // (меньше двух пикселей) координата привязывается к пикселю устройства, чтобы буква не оставалась мягкой.
+                double raw = y * height * 1.05;
+                double shift = Math.Abs(raw) < 2 ? Math.Round(raw * dpi) / dpi : raw;
                 if (shift == 0 && !letter.Leaving)
                 {
                     letter.Shift.Y = 0;
@@ -168,7 +172,8 @@ internal sealed class WordRollLayer : Grid
 
                 // Гаснет только на пути за полосу: небольшой перелёт пружины за «на месте» не должен мигать затемнением.
                 double away = letter.Leaving ? Math.Max(0, -y) : Math.Max(0, y);
-                letter.Block.Opacity = Math.Clamp(1 - away * away * 0.35 - away * 0.65, 0, 1);
+                double fade = Math.Clamp(away, 0, 1);
+                letter.Block.Opacity = 1 - fade * fade * (3 - 2 * fade);
             }
         }
 

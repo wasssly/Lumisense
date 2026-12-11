@@ -27,8 +27,9 @@ internal static class MotionTokens
     public static readonly SpringSpec CheckPop = new(520, 13);
     public static readonly SpringSpec CheckDraw = new(160, 20);
 
-    // Word roll: пружина каждой буквы (1 — под полосой, 0 — на месте, -1 — над ней).
-    public static readonly SpringSpec WordRollLetter = new(420, 26);
+    // Word roll: пружина каждой буквы (1 — под полосой, 0 — на месте, -1 — над ней). Демпфирование почти критическое: при 26 буква
+    // перелетала место на 8 % пути и возвращалась, строка выглядела дёрганой.
+    public static readonly SpringSpec WordRollLetter = new(380, 36);
 
     // Rubber dock: края пилюли — две отдельные пружины; передний край жёсткий, задний ленивый, поэтому пилюля тянется как резина.
     public static readonly SpringSpec RubberLead = new(640, 38);
