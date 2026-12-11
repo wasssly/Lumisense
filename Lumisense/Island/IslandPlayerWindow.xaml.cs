@@ -118,6 +118,13 @@ internal partial class IslandPlayerWindow : Window
     private double _pull, _leanDrag, _lastRatio, _repeatDragStart;
     private bool _lyricsShown, _repeatClickSuppressed;
     private int _lyricsLine;
+
+    // Колесо листает строки, не трогая воспроизведение; через BrowseHold выбор возвращается к играющей строке.
+    private static readonly TimeSpan BrowseHold = TimeSpan.FromSeconds(3);
+    private readonly DispatcherTimer _browseTimer = new() { Interval = BrowseHold };
+    private int _playingLine;
+    private int _browseRemainder;
+    private bool _browsing;
     private LyricsDocument _lyrics = LyricsDocument.Empty;
     // Варианты для кнопки «Другой вариант» (как в окне Now Playing): известные совпадения по убыванию качества.
     private readonly List<OnlineLyricsResult> _lyricsVariants = [];
@@ -149,6 +156,16 @@ internal partial class IslandPlayerWindow : Window
         _springs = [_width, _height, _radius, _scale, _lean, _coverLeft, _coverTop, _coverSize, _coverScale, _away, _overshoot];
         _views = [CompactView, ToastView, VolumeView, OpenView, MenuView, DropView];
         _lyricLines = [LyricLine0, LyricLine1, LyricLine2, LyricLine3, LyricLine4];
+        _browseTimer.Tick += (_, _) => EndLyricsBrowse();
+        for (int row = 0; row < _lyricLines.Length; row++)
+        {
+            // Строка целиком ловит мышь: клик по ней при зажатых клавишах или во время просмотра перематывает на её начало.
+            if (_lyricLines[row].Parent is not Grid cell) continue;
+
+            int rowIndex = row;
+            cell.Background = Brushes.Transparent;
+            cell.PreviewMouseLeftButtonDown += (_, e) => LyricRow_Click(rowIndex, e);
+        }
         LyricsLines.RenderTransform = _lyricsShift;
         foreach (var line in _lyricLines)
         {
@@ -2259,9 +2276,21 @@ internal partial class IslandPlayerWindow : Window
         if (!fullscreen) SetWindowPos(handle, HwndTopmost, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
+    private const int VkShift = 0x10, VkControl = 0x11, VkAlt = 0x12;
+
+    // Окно острова не берёт фокус, поэтому события клавиш до него не доходят: состояние клавиш спрашиваем у Windows напрямую.
+    private static bool IsKeyDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
+
     private void Island_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (IsAway || e.Delta == 0) return;
+
+        // Alt + колесо над всем островом листает текст песни; без клавиш колесо меняет громкость.
+        if (IsKeyDown(VkAlt) && BrowseLyrics(e.Delta))
+        {
+            e.Handled = true;
+            return;
+        }
 
         e.Handled = true;
         bool up = e.Delta > 0;
@@ -2884,6 +2913,7 @@ internal partial class IslandPlayerWindow : Window
 
         _lyrics = document;
         _lyricsLine = int.MinValue;
+        EndLyricsBrowse(follow: false);
         ClearReadAlong();
         if (synced && Settings.IslandSeekStyle == "Segments") SeekSegments.SetLines(document.Lines.Select(line => line.Time.TotalSeconds).ToArray());
         LyricsStatus.Visibility = LyricsShimmer.Visibility = Visibility.Collapsed;
@@ -3214,21 +3244,113 @@ internal partial class IslandPlayerWindow : Window
         if (_lyrics.Kind != LyricsKind.Synced) return;
 
         int active = LyricsService.FindActiveLineIndex(_lyrics.Lines, TimeSpan.FromSeconds(positionSeconds));
+        _playingLine = active;
+
+        // Идёт просмотр: строки не едут за воспроизведением, но играющая подсвечена цветом акцента.
+        if (_browsing)
+        {
+            MarkPlayingLine();
+            return;
+        }
+
         if (active == _lyricsLine) return;
 
+        CenterLyricLines(active, animate);
+        SetupReadAlong(active);
+    }
+
+    // Ставит в середину (активную позицию) строку center: остальные строки окна выстраиваются вокруг неё.
+    private void CenterLyricLines(int center, bool animate)
+    {
         int previous = _lyricsLine;
-        _lyricsLine = active;
+        _lyricsLine = center;
         for (int i = 0; i < _lyricLines.Length; i++)
         {
-            int index = active + i - 2;
+            int index = center + i - 2;
             _lyricLines[i].Text = index >= 0 && index < _lyrics.Lines.Count ? _lyrics.Lines[index].Text : "";
         }
 
         // Если прежний сдвиг ещё не доехал, новый начинается с того места, где строки сейчас, а не с нуля: движение не дёргается.
         double carry = _lyricsShift.Y;
         ApplyLyricStyles();
-        if (previous != int.MinValue && animate && !ReduceMotion) AnimateLyricSlide(active - previous, carry);
-        SetupReadAlong(active);
+        if (previous != int.MinValue && animate && !ReduceMotion) AnimateLyricSlide(center - previous, carry);
+        MarkPlayingLine();
+    }
+
+    // Во время просмотра играющая строка (если она в окне и не выбрана) окрашена в цвет акцента.
+    private void MarkPlayingLine()
+    {
+        for (int i = 0; i < _lyricLines.Length; i++)
+        {
+            int index = _lyricsLine + i - 2;
+            if (_browsing && index == _playingLine && index != _lyricsLine) _lyricLines[i].Foreground = _accentBrush;
+            else _lyricLines[i].ClearValue(TextBlock.ForegroundProperty);
+        }
+    }
+
+    private bool CanBrowseLyrics => _state == State.Open && _lyricsShown && _lyrics.Kind == LyricsKind.Synced
+        && _lyrics.Lines.Count > 0 && LyricsLines.Visibility == Visibility.Visible;
+
+    // Колесо листает строки синхронного текста: один щелчок — одна строка (дробные шаги тачпада копятся). false — листать нечего.
+    private bool BrowseLyrics(int delta)
+    {
+        if (!CanBrowseLyrics) return false;
+        // Строки ещё не выстроены вокруг играющей: листать пока не от чего.
+        if (_lyricsLine == int.MinValue) return true;
+
+        _browseRemainder += delta;
+        int steps = _browseRemainder / 120;
+        if (steps == 0) return true;
+
+        _browseRemainder -= steps * 120;
+        int target = Math.Clamp(_lyricsLine - steps, 0, _lyrics.Lines.Count - 1);
+        _browseTimer.Stop();
+        _browseTimer.Start();
+        if (target == _lyricsLine) return true;
+
+        if (!_browsing)
+        {
+            _browsing = true;
+            ClearReadAlong();
+        }
+
+        CenterLyricLines(target, animate: true);
+        return true;
+    }
+
+    // Просмотр закончился (прошло BrowseHold, перемотали или сменился текст): строки возвращаются к играющей.
+    private void EndLyricsBrowse(bool follow = true)
+    {
+        _browseTimer.Stop();
+        _browseRemainder = 0;
+        if (!_browsing) return;
+
+        _browsing = false;
+        MarkPlayingLine();
+        if (follow) UpdateLyricLine(_host.CurrentPlaybackSeconds);
+    }
+
+    // Клик по строке при зажатом Alt, Ctrl или Shift (или сразу после прокрутки) перематывает трек на её начало.
+    private void LyricRow_Click(int row, MouseButtonEventArgs e)
+    {
+        if (!CanBrowseLyrics) return;
+        if (!_browsing && !IsKeyDown(VkAlt) && !IsKeyDown(VkControl) && !IsKeyDown(VkShift)) return;
+
+        int index = _lyricsLine + row - 2;
+        double duration = _host.PlaybackState.Current.DurationSeconds;
+        if (index < 0 || index >= _lyrics.Lines.Count || duration <= 0) return;
+
+        e.Handled = true;
+        double start = _lyrics.Lines[index].Time.TotalSeconds;
+        _host.ExternalSeekRatio(start / duration);
+        EndLyricsBrowse(follow: false);
+        UpdateLyricLine(start + 0.05);
+    }
+
+    // Без клавиш колесо над строками синхронного текста листает текст.
+    private void LyricsLines_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (BrowseLyrics(e.Delta)) e.Handled = true;
     }
 
     // Строки стоят на месте, меняется только текст в них: сдвиг на строку возвращает прежнюю картинку, и она плавно едет к новой.

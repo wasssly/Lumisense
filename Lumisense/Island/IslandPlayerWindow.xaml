@@ -370,7 +370,7 @@
                                 <ScaleTransform ScaleX="0.5" ScaleY="0.5" />
                             </Ellipse.RenderTransform>
                         </Ellipse>
-                        <StackPanel x:Name="LyricsLines" VerticalAlignment="Center">
+                        <StackPanel x:Name="LyricsLines" VerticalAlignment="Center" PreviewMouseWheel="LyricsLines_PreviewMouseWheel">
                             <Grid Height="40"><TextBlock x:Name="LyricLine0" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
                             <Grid Height="40"><TextBlock x:Name="LyricLine1" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
                             <Grid x:Name="LyricRow2" Height="40">
