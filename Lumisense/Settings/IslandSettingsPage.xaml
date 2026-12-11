@@ -585,6 +585,36 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Листание текста песни колесом" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <TextBlock Text="В раскрытом острове колесо над строками синхронного текста листает его (одна строка за щелчок), с зажатым Alt — над всем островом. Через 3 секунды без прокрутки текст возвращается к играющей строке."
+                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWheelBrowseLyricsCheckBox" AutomationProperties.Name="Листание текста песни колесом"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Перемотка колесом с Shift" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <TextBlock Text="С зажатым Shift колесо над островом перематывает трек вперёд и назад на шаг перемотки."
+                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWheelSeekCheckBox" AutomationProperties.Name="Перемотка колесом с Shift"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Подсветка слов в тексте песни" Style="{StaticResource SettingsRowTitleStyle}" />
                                         <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />

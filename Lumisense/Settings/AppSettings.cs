@@ -283,6 +283,12 @@ public class AppSettings
     // Word roll для строк песни в свёрнутом острове.
     public bool IslandLyricsWordRoll { get; set; } = true;
 
+    // Колесо листает синхронный текст в раскрытом острове (над строками или с Alt).
+    public bool IslandWheelBrowseLyrics { get; set; } = true;
+
+    // Колесо при зажатом Shift перематывает трек на шаг перемотки.
+    public bool IslandWheelSeek { get; set; } = true;
+
     // Read along: слова читаемой строки песни в раскрытом острове подсвечиваются пилюлей, которая едет от слова к слову.
     public bool IslandReadAlong { get; set; } = true;
 

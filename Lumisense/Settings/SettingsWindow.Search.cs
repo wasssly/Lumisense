@@ -270,6 +270,8 @@ public partial class SettingsWindow
         AddLazy("Мерцание, пока ищется текст песни", "Остров", "Island", "IslandLyricsShimmerCheckBox", "текст песни поиск lyrics shimmer");
         AddLazy("Название трека катается по буквам", "Остров", "Island", "IslandWordRollCheckBox", "word roll анимация название трек буквы");
         AddLazy("Строки песни в свёрнутом острове катаются по буквам", "Остров", "Island", "IslandLyricsWordRollCheckBox", "word roll анимация строка песни текст буквы свёрнутый");
+        AddLazy("Листание текста песни колесом", "Остров", "Island", "IslandWheelBrowseLyricsCheckBox", "колесо мышь листать текст песни строки alt scroll wheel lyrics browse");
+        AddLazy("Перемотка колесом с Shift", "Остров", "Island", "IslandWheelSeekCheckBox", "колесо мышь перемотка shift scroll wheel seek");
         AddLazy("Подсветка слов в тексте песни", "Остров", "Island", "IslandReadAlongCheckBox", "бета beta read along слова подсветка пилюля текст песни караоке");
         AddLazy("Размытие движения при растяжении", "Остров", "Island", "IslandMotionBlurCheckBox", "motion blur растяжение");
         AddLazy("Действия контекстного меню острова", "Остров", "Island", "IslandMenuPlayPauseCheckBox", "контекстное меню пауза следующий предыдущий скрыть развернуть now playing скорость тон совместимость настройки context menu actions");

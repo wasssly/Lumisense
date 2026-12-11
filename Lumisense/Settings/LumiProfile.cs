@@ -453,6 +453,8 @@ public static class LumiProfileIO
         target.IslandLyricsShimmer = source.IslandLyricsShimmer;
         target.IslandWordRoll = source.IslandWordRoll;
         target.IslandLyricsWordRoll = source.IslandLyricsWordRoll;
+        target.IslandWheelBrowseLyrics = source.IslandWheelBrowseLyrics;
+        target.IslandWheelSeek = source.IslandWheelSeek;
         target.IslandReadAlong = source.IslandReadAlong;
         if (MiniPlayerSizePreset.IsKnown(source.MiniPlayerSizePreset))
             target.MiniPlayerSizePreset = source.MiniPlayerSizePreset;

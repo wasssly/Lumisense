@@ -2285,10 +2285,18 @@ internal partial class IslandPlayerWindow : Window
     {
         if (IsAway || e.Delta == 0) return;
 
-        // Alt + колесо над всем островом листает текст песни; без клавиш колесо меняет громкость.
+        // Alt + колесо над всем островом листает текст песни (если включено); без клавиш колесо меняет громкость.
         if (IsKeyDown(VkAlt) && BrowseLyrics(e.Delta))
         {
             e.Handled = true;
+            return;
+        }
+
+        // Shift + колесо перематывает трек (отключается в настройках); громкость при этом не трогается.
+        if (Settings.IslandWheelSeek && IsKeyDown(VkShift))
+        {
+            e.Handled = true;
+            SeekByWheel(e.Delta);
             return;
         }
 
@@ -3288,8 +3296,17 @@ internal partial class IslandPlayerWindow : Window
         }
     }
 
-    private bool CanBrowseLyrics => _state == State.Open && _lyricsShown && _lyrics.Kind == LyricsKind.Synced
+    private bool CanBrowseLyrics => Settings.IslandWheelBrowseLyrics && _state == State.Open && _lyricsShown && _lyrics.Kind == LyricsKind.Synced
         && _lyrics.Lines.Count > 0 && LyricsLines.Visibility == Visibility.Visible;
+
+    private void SeekByWheel(int delta)
+    {
+        double duration = _host.PlaybackState.Current.DurationSeconds;
+        if (duration <= 0) return;
+
+        double target = Math.Clamp(_host.CurrentPlaybackSeconds + (delta > 0 ? 1 : -1) * PlaybackSteps.SeekSeconds, 0, duration);
+        _host.ExternalSeekRatio(target / duration);
+    }
 
     // Колесо листает строки синхронного текста: один щелчок — одна строка (дробные шаги тачпада копятся). false — листать нечего.
     private bool BrowseLyrics(int delta)
@@ -3350,6 +3367,9 @@ internal partial class IslandPlayerWindow : Window
     // Без клавиш колесо над строками синхронного текста листает текст.
     private void LyricsLines_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        // С Shift колесо отдаётся перемотке (если она включена): событие идёт дальше, к Island_MouseWheel.
+        if (Settings.IslandWheelSeek && IsKeyDown(VkShift)) return;
+
         if (BrowseLyrics(e.Delta)) e.Handled = true;
     }
 
