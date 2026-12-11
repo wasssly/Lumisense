@@ -225,4 +225,22 @@ public sealed class LyricsMatcherTests
 
         Assert.Equal(1, ranked[0].Id);
     }
+
+    [Fact]
+    public void RankMatches_TwoVariantsThatAgreeBeatALoneOutlierEvenFromLrclib()
+    {
+        var outlier = SyncedAt("00:13.50", 1, "LRCLIB");
+        var ranked = LyricsMatcher.RankMatches([outlier, SyncedAt("00:12.00", 2), SyncedAt("00:12.20", 3)], "Song", "Artist", 200);
+
+        Assert.Equal(1, ranked[^1].Id);
+    }
+
+    [Fact]
+    public void RankMatches_DoesNotPunishAnyoneWhenTwoCampsAreTheSameSize()
+    {
+        var ranked = LyricsMatcher.RankMatches(
+            [SyncedAt("00:12.00", 1, "LRCLIB"), SyncedAt("00:12.20", 2), SyncedAt("00:14.00", 3), SyncedAt("00:14.20", 4)], "Song", "Artist", 200);
+
+        Assert.Equal(1, ranked[0].Id);
+    }
 }

@@ -176,15 +176,21 @@ public static class LyricsMatcher
         if (result.HasSyncedLyrics && durationSeconds > 0 && LastTimestampSeconds(result.SyncedLyrics) > durationSeconds + 3) score -= 1.5;
 
         // Синхронный текст версии, которая длиннее или короче трека больше чем на ~3 с, чаще всего сдвинут (другое вступление, обрезанный конец).
-        if (result.HasSyncedLyrics && durationSeconds > 0 && result.Duration > 0 && Math.Abs(durationSeconds - result.Duration) > SyncedDurationTolerance) score -= 0.8;
+        if (result.HasSyncedLyrics && durationSeconds > 0 && result.Duration > 0)
+        {
+            double gap = Math.Abs(durationSeconds - result.Duration);
+            // Версия, длина которой отличается больше чем на секунду, часто имеет другое вступление: штраф растёт с разницей, а точная длина
+            // (до секунды) получает небольшую надбавку.
+            if (gap <= 1) score += 0.6;
+            else score -= Math.Min(2.0, (gap - 1) * 0.5);
+        }
 
         if (NormalizeKey(result.TrackName) == rawTitleKey) score += 1;
         return score;
     }
 
-    // Сверка вариантов между собой: когда синхронных вариантов трёх и больше, правильные обычно сходятся по времени первой строки, а версия
-    // с другим вступлением выбивается (сдвиг на 1–2 секунды). Тому, кто расходится с медианой больше чем на ConsensusTolerance, оценка снижается,
-    // и вперёд выходит вариант, подтверждённый остальными.
+    // Правильные синхронные тексты сходятся по времени первой строки, версия с другим вступлением выбивается. Берётся единственная
+    // самая большая группа (от двух) в пределах ConsensusTolerance; остальным оценка снижается. Медиана ошибалась при двух лагерях.
     private static void ApplyTimingConsensus(List<(OnlineLyricsResult Result, double Score)> scored)
     {
         var firstLines = new List<(int Index, double Time)>();
@@ -196,17 +202,31 @@ public static class LyricsMatcher
             if (time > 0) firstLines.Add((i, time));
         }
 
-        if (firstLines.Count < 3) return;
+        if (firstLines.Count < 2) return;
 
-        double median = firstLines.Select(item => item.Time).OrderBy(time => time).ElementAt(firstLines.Count / 2);
-        foreach (var (index, time) in firstLines)
+        // Для каждого варианта — кто с ним сходится по времени; лучшая группа — с наибольшим числом сошедшихся.
+        List<int> best = [];
+        bool tie = false;
+        foreach (var (_, centre) in firstLines)
         {
-            if (Math.Abs(time - median) > ConsensusToleranceSeconds)
-                scored[index] = (scored[index].Result, scored[index].Score - ConsensusPenalty);
+            List<int> group = [.. firstLines.Where(item => Math.Abs(item.Time - centre) <= ConsensusToleranceSeconds).Select(item => item.Index)];
+            if (group.Count > best.Count)
+            {
+                best = group;
+                tie = false;
+            }
+            else if (group.Count == best.Count && !group.SequenceEqual(best)) tie = true;
+        }
+
+        if (best.Count < 2 || tie) return;
+
+        foreach (var (index, _) in firstLines)
+        {
+            if (!best.Contains(index)) scored[index] = (scored[index].Result, scored[index].Score - ConsensusPenalty);
         }
     }
 
-    private const double SyncedDurationTolerance = 3, ConsensusToleranceSeconds = 0.8, ConsensusPenalty = 1.2;
+    private const double ConsensusToleranceSeconds = 0.6, ConsensusPenalty = 1.5;
 
     private static readonly System.Text.RegularExpressions.Regex FractionTimestampPattern =
         new(@"\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]", System.Text.RegularExpressions.RegexOptions.Compiled);
