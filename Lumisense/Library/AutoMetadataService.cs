@@ -13,7 +13,7 @@ public static partial class AutoMetadataService
 {
     public sealed record Candidate(
         string Title, string Artist, string Album, int Year, int TrackNumber,
-        string? ReleaseId, int Score, string Source, int DurationSeconds = 0);
+        string? ReleaseId, int Score, string Source, int DurationSeconds = 0, string? CoverUrl = null);
 
     private const int MaxCoverBytes = 8 * 1024 * 1024;
 
@@ -31,6 +31,52 @@ public static partial class AutoMetadataService
         stem = stem.Replace('_', ' ').Trim();
         int dash = stem.IndexOf(" - ", StringComparison.Ordinal);
         return dash > 0 ? (stem[..dash].Trim(), stem[(dash + 3)..].Trim()) : (string.Empty, stem);
+    }
+
+    // Мусор в названии из имён файлов и роликов: «(Official Video)», «[Lyrics]», «| Official Audio», « - Topic».
+    private static readonly Regex JunkBrackets = new(
+        @"\s*[\(\[\{]\s*(?:official\s*(?:music\s*)?(?:video|audio|lyric\s*video|visuali[sz]er)|lyrics?(?:\s*video)?|audio|video|visuali[sz]er|music\s*video|hd|hq|4k|premiere|full\s*(?:song|track|version)|клип|официальн\w*(?:\s+\w+)?|текст(?:\s+песни)?|аудио|видео)\s*[\)\]\}]",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Regex JunkTail = new(@"\s*[|/]\s*(?:official|lyrics?|audio|video|клип|текст).*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex TitleSeparator = new(@"\s[-–—]\s");
+
+    private static string TidyQueryPart(string value)
+    {
+        string text = (value ?? string.Empty).Replace('_', ' ').Replace('\u00A0', ' ');
+        text = JunkBrackets.Replace(text, " ");
+        text = JunkTail.Replace(text, string.Empty);
+        text = Regex.Replace(text, @"\s+-\s+Topic$", string.Empty, RegexOptions.IgnoreCase);
+        return Regex.Replace(text, @"\s+", " ").Trim().Trim('-', '–', '—').Trim();
+    }
+
+    // Приводит пару «исполнитель / название» к тому, что понимают источники: в теге названия часто стоит «Исполнитель - Название»,
+    // и запрос с повторённым исполнителем ничего не находит. Общая для ручного и автоматического поиска.
+    public static (string Artist, string Title) CleanQuery(string artist, string title)
+    {
+        artist = TidyQueryPart(artist);
+        title = TidyQueryPart(title);
+        if (title.Length == 0) return (artist, title);
+
+        var split = TitleSeparator.Match(title);
+        if (!split.Success) return (artist, title);
+
+        string left = title[..split.Index].Trim();
+        string right = title[(split.Index + split.Length)..].Trim();
+        if (left.Length == 0 || right.Length == 0) return (artist, title);
+
+        string known = Normalize(artist);
+        if (known.Length == 0) return (left, right);
+
+        bool Same(string part)
+        {
+            string n = Normalize(part);
+            return n.Length > 0 && (n == known || (n.Length >= 3 && known.Length >= 3 && (n.Contains(known) || known.Contains(n))));
+        }
+
+        if (Same(left)) return (artist, right);
+        if (Same(right)) return (artist, left);
+        return (artist, title);
     }
 
     private static string Quote(string value) => "\"" + value.Replace("\\", " ").Replace("\"", " ").Trim() + "\"";
@@ -111,11 +157,15 @@ public static partial class AutoMetadataService
         return result.OrderByDescending(c => c.Score).ThenByDescending(c => c.ReleaseId is not null).Take(8).ToList();
     }
 
-    // Обложка релиза из Cover Art Archive; если у релиза её нет — первая находка iTunes по «исполнитель название».
+    // Обложка варианта. Сначала та, что отдал сам источник (Яндекс, YouTube Music, Deezer, iTunes присылают её вместе с треком), затем обложка
+    // релиза из Cover Art Archive, затем поиск по нескольким каталогам с несколькими формулировками запроса. Раньше после Cover Art Archive
+    // пробовался один iTunes по «исполнитель название», поэтому для треков из Яндекса и YouTube Music обложка часто не находилась.
     public static async Task<byte[]?> FindCoverAsync(Candidate candidate, CancellationToken token)
     {
         try
         {
+            if (candidate.CoverUrl is { Length: > 0 } own && await DownloadCoverAsync(own, token) is { } fromSource) return fromSource;
+
             if (candidate.ReleaseId is { Length: > 0 } id)
             {
                 using var response = await CoverArtProviders.Http.GetAsync(
@@ -124,11 +174,57 @@ public static partial class AutoMetadataService
                     return await CoverArtProviders.ReadBytesWithLimitAsync(response.Content, MaxCoverBytes, token);
             }
 
-            var found = await CoverArtProviders.SearchItunesAsync($"{candidate.Artist} {candidate.Title}", token);
-            if (found.Count == 0) return null;
-            using var itunes = await CoverArtProviders.Http.GetAsync(found[0].FullUrl, token);
-            return itunes.IsSuccessStatusCode
-                ? await CoverArtProviders.ReadBytesWithLimitAsync(itunes.Content, MaxCoverBytes, token)
+            var (artist, title) = CleanQuery(candidate.Artist, candidate.Title);
+            string knownArtist = Normalize(artist);
+            var queries = new List<string>();
+            void AddQuery(string query)
+            {
+                query = query.Trim();
+                if (query.Length > 0 && !queries.Contains(query, StringComparer.OrdinalIgnoreCase)) queries.Add(query);
+            }
+
+            AddQuery($"{artist} {title}");
+            if (candidate.Album.Length > 0 && Normalize(candidate.Album) != Normalize(title)) AddQuery($"{artist} {candidate.Album}");
+            if (artist.Length == 0) AddQuery(title);
+
+            Func<string, CancellationToken, Task<List<CoverArtProviders.ArtResult>>>[] providers =
+                [CoverArtProviders.SearchItunesAsync, CoverArtProviders.SearchDeezerAsync, CoverArtProviders.SearchYandexMusicAsync];
+            foreach (string query in queries)
+            {
+                foreach (var provider in providers)
+                {
+                    foreach (var result in await provider(query, token))
+                    {
+                        // С известным исполнителем берётся только обложка, в подписи которой он есть: иначе подставится чужой альбом.
+                        if (knownArtist.Length > 0 && !Normalize(result.Label).Contains(knownArtist)) continue;
+                        if (await DownloadCoverAsync(result.FullUrl, token) is { } bytes) return bytes;
+                    }
+                }
+            }
+
+            return null;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static async Task<byte[]?> DownloadCoverAsync(string url, CancellationToken token)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
+        if (!CoverArtProviders.TrustedImageHosts.Any(host => uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase)
+                                                           || uri.Host.EndsWith("." + host, StringComparison.OrdinalIgnoreCase))) return null;
+
+        try
+        {
+            using var response = await CoverArtProviders.Http.GetAsync(uri, token);
+            return response.IsSuccessStatusCode
+                ? await CoverArtProviders.ReadBytesWithLimitAsync(response.Content, MaxCoverBytes, token)
                 : null;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

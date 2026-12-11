@@ -342,8 +342,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     private (string Artist, string Title) QueryFor(FolderRow row)
     {
         var (guessArtist, guessTitle) = GuessFromFileName(row.FilePath);
-        return (row.CurrentArtist.Length > 0 ? row.CurrentArtist : guessArtist,
-                row.CurrentTitle.Length > 0 ? row.CurrentTitle : guessTitle);
+        // Поля «Искать как» показывают тот же запрос, с которым пойдёт поиск: без «Исполнитель - » в названии.
+        return AutoMetadataService.CleanQuery(row.CurrentArtist.Length > 0 ? row.CurrentArtist : guessArtist,
+                                              row.CurrentTitle.Length > 0 ? row.CurrentTitle : guessTitle);
     }
 
     private void UpdateUi()

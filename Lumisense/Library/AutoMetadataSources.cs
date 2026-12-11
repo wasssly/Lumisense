@@ -59,6 +59,28 @@ public static partial class AutoMetadataService
     public static async Task<SearchOutcome> SearchAsync(string artist, string title, string album, CancellationToken token,
         SearchSources sources = SearchSources.All, bool queryAll = false)
     {
+        // «Исполнитель / Исполнитель - Название» превращается в «Исполнитель / Название», как и при автоматическом поиске.
+        var (cleanArtist, cleanTitle) = CleanQuery(artist, title);
+        if (cleanTitle.Length == 0) (cleanArtist, cleanTitle) = (artist.Trim(), title.Trim());
+
+        var outcome = await SearchCoreAsync(cleanArtist, cleanTitle, album, token, sources, queryAll);
+        if (outcome.Candidates.Count > 0 || cleanArtist.Length == 0 || outcome.MusicBrainzBusy) return outcome;
+
+        // Ничего не нашлось: ещё одна попытка только по названию (исполнитель в тегах бывает записан не так, как в каталогах).
+        try
+        {
+            var byTitle = await SearchCoreAsync(string.Empty, cleanTitle, album, token, sources, queryAll);
+            return byTitle.Candidates.Count > 0 ? byTitle : outcome;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !token.IsCancellationRequested)
+        {
+            return outcome;
+        }
+    }
+
+    private static async Task<SearchOutcome> SearchCoreAsync(string artist, string title, string album, CancellationToken token,
+        SearchSources sources, bool queryAll)
+    {
         var all = new List<Candidate>();
         bool busy = false;
         bool failed = false;
@@ -178,9 +200,11 @@ public static partial class AutoMetadataService
             int number = item.TryGetProperty("trackNumber", out var n) && n.TryGetInt32(out int num) ? num : 0;
             int seconds = item.TryGetProperty("trackTimeMillis", out var tm) && tm.TryGetInt32(out int ms) ? ms / 1000 : 0;
 
+            string? artwork = item.TryGetProperty("artworkUrl100", out var art) ? art.GetString() : null;
+            string? coverUrl = artwork is { Length: > 0 } ? Regex.Replace(artwork, @"\d+x\d+bb(?=\.\w+$)", "1200x1200bb") : null;
             int score = MatchScore(queryArtist, queryTitle, artist, title);
             if (score >= MinSecondarySourceScore)
-                result.Add(new Candidate(title, artist, album, year, number, null, score, "iTunes", seconds));
+                result.Add(new Candidate(title, artist, album, year, number, null, score, "iTunes", seconds, coverUrl));
         }
 
         return result.OrderByDescending(x => x.Score).Take(6).ToList();
@@ -219,9 +243,13 @@ public static partial class AutoMetadataService
 
             // В ответе поиска Deezer нет года и номера трека, поэтому они остаются пустыми и в файле не меняются.
             int seconds = item.TryGetProperty("duration", out var du) && du.TryGetInt32(out int dur) ? dur : 0;
+            string? coverUrl = null;
+            if (item.TryGetProperty("album", out var albumObject))
+                coverUrl = albumObject.TryGetProperty("cover_xl", out var xl) && xl.ValueKind == JsonValueKind.String ? xl.GetString()
+                    : albumObject.TryGetProperty("cover_big", out var big) && big.ValueKind == JsonValueKind.String ? big.GetString() : null;
             int score = MatchScore(queryArtist, queryTitle, artist, title);
             if (score >= MinSecondarySourceScore)
-                result.Add(new Candidate(title, artist, album, 0, 0, null, score, "Deezer", seconds));
+                result.Add(new Candidate(title, artist, album, 0, 0, null, score, "Deezer", seconds, coverUrl));
         }
 
         return result.OrderByDescending(x => x.Score).Take(6).ToList();

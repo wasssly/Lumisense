@@ -53,9 +53,12 @@ public static partial class AutoMetadataService
 
             string album = "";
             int year = 0, number = 0;
+            string? coverUri = item.TryGetProperty("coverUri", out var coverEl) && coverEl.ValueKind == JsonValueKind.String ? coverEl.GetString() : null;
             if (item.TryGetProperty("albums", out var albums) && albums.ValueKind == JsonValueKind.Array && albums.GetArrayLength() > 0)
             {
                 var first = albums[0];
+                if (string.IsNullOrEmpty(coverUri))
+                    coverUri = first.TryGetProperty("coverUri", out var albumCover) && albumCover.ValueKind == JsonValueKind.String ? albumCover.GetString() : null;
                 album = first.TryGetProperty("title", out var at) && at.ValueKind == JsonValueKind.String ? at.GetString() ?? "" : "";
                 year = first.TryGetProperty("year", out var y) && y.TryGetInt32(out int yy) ? yy : 0;
                 if (first.TryGetProperty("trackPosition", out var pos) && pos.TryGetProperty("index", out var idx) && idx.TryGetInt32(out int index))
@@ -63,9 +66,11 @@ public static partial class AutoMetadataService
             }
 
             int seconds = item.TryGetProperty("durationMs", out var dm) && dm.TryGetInt32(out int ms) ? ms / 1000 : 0;
+            // coverUri приходит без схемы и с маркером размера «%%».
+            string? coverUrl = coverUri is { Length: > 0 } && coverUri.Contains("%%") ? "https://" + coverUri.Replace("%%", "1000x1000") : null;
             int score = MatchScore(queryArtist, queryTitle, artist, title);
             if (score >= MinSecondarySourceScore)
-                result.Add(new Candidate(title, artist, album, year, number, null, score, "Yandex Music", seconds));
+                result.Add(new Candidate(title, artist, album, year, number, null, score, "Yandex Music", seconds, coverUrl));
         }
 
         return result.OrderByDescending(x => x.Score).Take(6).ToList();
@@ -147,10 +152,29 @@ public static partial class AutoMetadataService
             int score = MatchScore(queryArtist, queryTitle, groups[0].Split([" & ", ", "], StringSplitOptions.None)[0], title);
             if (score < MinSecondarySourceScore) score = MatchScore(queryArtist, queryTitle, artist, title);
             if (score >= MinSecondarySourceScore)
-                result.Add(new Candidate(title, artist, album, 0, 0, null, score, "YouTube Music", seconds));
+                result.Add(new Candidate(title, artist, album, 0, 0, null, score, "YouTube Music", seconds, YouTubeCoverUrl(row)));
         }
 
         return result.OrderByDescending(x => x.Score).Take(6).ToList();
+    }
+
+    // Квадратная обложка из ответа: берётся самая крупная миниатюра и растягивается до 600 px (размер зашит в конец ссылки).
+    private static string? YouTubeCoverUrl(JsonElement row)
+    {
+        foreach (var thumbnails in FindProperties(row, "thumbnails").Take(1))
+        {
+            if (thumbnails.ValueKind != JsonValueKind.Array || thumbnails.GetArrayLength() == 0) continue;
+
+            var last = thumbnails[thumbnails.GetArrayLength() - 1];
+            if (!last.TryGetProperty("url", out var urlElement) || urlElement.ValueKind != JsonValueKind.String) continue;
+
+            string url = urlElement.GetString() ?? "";
+            return url.Contains("googleusercontent.com") || url.Contains("ggpht.com")
+                ? Regex.Replace(url, @"=w\d+-h\d+[^/]*$", "=w600-h600-l90-rj")
+                : null;
+        }
+
+        return null;
     }
 
     private static List<string> RunsOfColumn(JsonElement column)

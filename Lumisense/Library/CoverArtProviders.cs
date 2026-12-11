@@ -79,7 +79,7 @@ public static class CoverArtProviders
     public static readonly HashSet<string> TrustedImageHosts = new(StringComparer.OrdinalIgnoreCase)
     {
         "mzstatic.com", "apple.com", "deezer.com", "dzcdn.net", "coverartarchive.org", "archive.org", "yandex.net",
-        "genius.com", "rapgenius.com", "sndcdn.com"
+        "genius.com", "rapgenius.com", "sndcdn.com", "googleusercontent.com", "ggpht.com"
     };
 
     // Единая карточка результата независимо от источника. Source — только для UI (подпись/фильтр
