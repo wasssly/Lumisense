@@ -116,6 +116,7 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         if (_isInitializing || IslandCoverGlowValueText is null) return;
 
         _settings.IslandCoverGlowPercent = (int)Math.Round(e.NewValue);
+        NewFeatureBadges.Dismiss("IslandCoverGlow");
         IslandCoverGlowValueText.Text = $"{_settings.IslandCoverGlowPercent}%";
         SaveIslandSettings();
     }
@@ -125,6 +126,7 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         if (_isInitializing || IslandCornerRadiusValueText is null) return;
 
         _settings.IslandCornerRadiusPercent = (int)Math.Round(e.NewValue);
+        NewFeatureBadges.Dismiss("IslandCornerRadius");
         IslandCornerRadiusValueText.Text = $"{_settings.IslandCornerRadiusPercent}%";
         SaveIslandSettings();
     }
@@ -161,6 +163,8 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         if (_isInitializing) return;
         if (ReferenceEquals(sender, IslandWordRollCheckBox)) NewFeatureBadges.Dismiss("IslandWordRoll");
         else if (ReferenceEquals(sender, IslandLyricsWordRollCheckBox)) NewFeatureBadges.Dismiss("IslandLyricsWordRoll");
+        else if (ReferenceEquals(sender, IslandWheelBrowseLyricsCheckBox)) NewFeatureBadges.Dismiss("IslandWheelBrowseLyrics");
+        else if (ReferenceEquals(sender, IslandWheelSeekCheckBox)) NewFeatureBadges.Dismiss("IslandWheelSeek");
 
 
         _settings.IslandTrackToast = IslandTrackToastCheckBox.IsChecked == true;
@@ -215,6 +219,9 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         _settings.IslandMoveKey = SettingsWindow.SelectedTag(IslandMoveKeyCombo, "Control");
         if (ReferenceEquals(sender, IslandMoveKeyCombo)) NewFeatureBadges.Dismiss("IslandMoveKey");
         if (ReferenceEquals(sender, IslandRingSideCombo)) NewFeatureBadges.Dismiss("IslandRingSide");
+        if (ReferenceEquals(sender, IslandCoverTransitionCombo)) NewFeatureBadges.Dismiss("IslandCoverTransition");
+        if (ReferenceEquals(sender, IslandLyricsOpenCombo)) NewFeatureBadges.Dismiss("IslandLyricsOpen");
+        if (ReferenceEquals(sender, IslandOpenCoverStyleCombo)) NewFeatureBadges.Dismiss("IslandOpenCoverStyle");
         SaveIslandSettings();
     }
 
