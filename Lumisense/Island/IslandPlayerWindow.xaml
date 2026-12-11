@@ -129,13 +129,14 @@
         <!-- Контур острова: линия целиком внутри силуэта (геометрия сдвинута внутрь на половину толщины), а не наполовину под обрезкой. -->
         <Path x:Name="RimLine" Fill="{x:Null}" Stroke="#40FFFFFF" StrokeThickness="1.5" StrokeLineJoin="Round" IsHitTestVisible="False" />
 
-            <Grid x:Name="CompactView" Width="210" Height="34" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Grid x:Name="CompactView" UseLayoutRounding="True" SnapsToDevicePixels="True" Width="210" Height="34" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <!-- Окно обрезки: длинная строка текста прокручивается внутри него. -->
+                <!-- Центрует раскладка, блок по размеру строки лежит на целом пикселе: центровка внутри блока давала мягкий текст. -->
                 <Grid x:Name="CompactTextHost" Margin="41,0" ClipToBounds="True">
                     <TextBlock x:Name="CompactTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5" FontWeight="SemiBold"
-                               TextAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               TextAlignment="Left" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                IsHitTestVisible="False" />
-                    <local:WordRollLayer x:Name="CompactTitleRoll" VerticalAlignment="Center" />
+                    <local:WordRollLayer x:Name="CompactTitleRoll" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     <!-- Бегущая строка в Canvas, как в мини-плеере: иначе layout обрезает блок по ширине окна. -->
                     <Canvas x:Name="CompactMarqueeCanvas" Height="18" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
                         <TextBlock x:Name="CompactMarqueeText" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5"
@@ -145,19 +146,42 @@
                             </TextBlock.RenderTransform>
                         </TextBlock>
                     </Canvas>
+                    <!-- Края гаснут градиентами поверх текста: маска прозрачности рисовала бы буквы через поверхность, и они мылились. -->
+                    <Rectangle x:Name="CompactFadeLeft" Width="14" HorizontalAlignment="Left" IsHitTestVisible="False" Visibility="Collapsed">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#FF000000" Offset="0" />
+                                <GradientStop Color="#00000000" Offset="1" />
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Rectangle x:Name="CompactFadeRight" Width="14" HorizontalAlignment="Right" IsHitTestVisible="False" Visibility="Collapsed">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#00000000" Offset="0" />
+                                <GradientStop Color="#FF000000" Offset="1" />
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
                 </Grid>
-                <local:IslandIndicator x:Name="CompactIndicator" Width="24" Height="16" HorizontalAlignment="Right"
-                                   VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False" />
-                <local:SvgPathIcon x:Name="DeviceIcon" Icon="IconAudioWave" Size="16" Foreground="White"
-                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"
-                                   Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-                    <local:SvgPathIcon.RenderTransform>
-                        <TransformGroup>
-                            <ScaleTransform x:Name="DeviceIconCounterScale" />
-                            <TranslateTransform x:Name="DeviceIconSnap" />
-                        </TransformGroup>
-                    </local:SvgPathIcon.RenderTransform>
-                </local:SvgPathIcon>
+                <!-- Значки у правого края едут за краем формы сдвигом (без раскладки), пока остров меняет ширину под строку песни. -->
+                <Grid x:Name="CompactSideIcons" IsHitTestVisible="False">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="CompactSideShift" />
+                    </Grid.RenderTransform>
+                    <local:IslandIndicator x:Name="CompactIndicator" Width="24" Height="16" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False" />
+                    <local:SvgPathIcon x:Name="DeviceIcon" Icon="IconAudioWave" Size="16" Foreground="White"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"
+                                       Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                        <local:SvgPathIcon.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="DeviceIconCounterScale" />
+                                <TranslateTransform x:Name="DeviceIconSnap" />
+                            </TransformGroup>
+                        </local:SvgPathIcon.RenderTransform>
+                    </local:SvgPathIcon>
+                </Grid>
             </Grid>
 
             <Grid x:Name="ToastView" Width="340" Height="68" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed">

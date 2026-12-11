@@ -13,6 +13,10 @@ public sealed class SpringValue
     public double Target { get; set; }
     public double Stiffness { get; set; } = 400;
     public double DampingRatio { get; set; } = 0.8;
+    // Расстояние и скорость, ниже которых пружина считается остановившейся. По умолчанию — практически точное попадание; острову нужен
+    // порог в доли пикселя: хвост пружины в сотые доли пикселя длился около секунды и всё это время держал текст на дробной координате.
+    public double RestDistance { get; set; } = 0.0004;
+    public double RestVelocity { get; set; } = 0.002;
 
     // true — ещё движется; false — остановилась (значение приравнено к цели).
     public bool Step(double deltaSeconds)
@@ -29,7 +33,7 @@ public sealed class SpringValue
             remaining -= h;
         }
 
-        if (Math.Abs(Target - Value) < 0.0004 && Math.Abs(Velocity) < 0.002)
+        if (Math.Abs(Target - Value) < RestDistance && Math.Abs(Velocity) < RestVelocity)
         {
             Value = Target;
             Velocity = 0;
