@@ -6,6 +6,7 @@ namespace Lumisense;
 // показывает внешний URL напрямую. Кэшируется в памяти, чтобы не бить по API на каждый трек.
 public static class DiscordCoverArtLookupService
 {
+    private const string UnknownTitle = "Неизвестная композиция";
     private const int CacheCapacity = 300;
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(12);
     private static readonly TimeSpan LookupTimeout = TimeSpan.FromSeconds(8);
@@ -37,26 +38,26 @@ public static class DiscordCoverArtLookupService
 
             // iTunes — самый широкий охват и быстрее всех; Deezer, Яндекс Музыка (русский каталог) и Genius (треки вне каталогов) — запасные.
             // MusicBrainz не входит: два и больше запросов на кандидата при лимите сервиса в один запрос в секунду.
-            // Берётся первый результат того же исполнителя: поиск нечёткий, и первым нередко приходит чужой трек.
+            // Берётся первый результат того же исполнителя И того же трека: поиск нечёткий, и иначе подставилась бы обложка другого трека исполнителя.
             var itunesResults = await CoverArtProviders.SearchItunesAsync(query, timeoutCts.Token);
-            CoverArtProviders.ArtResult? found = FirstByArtist(itunesResults, artist);
+            CoverArtProviders.ArtResult? found = FirstByArtistAndTitle(itunesResults, artist, title);
 
             if (found is null)
             {
                 var deezerResults = await CoverArtProviders.SearchDeezerAsync(query, timeoutCts.Token);
-                found = FirstByArtist(deezerResults, artist);
+                found = FirstByArtistAndTitle(deezerResults, artist, title);
             }
 
             if (found is null)
             {
                 var yandexResults = await CoverArtProviders.SearchYandexMusicAsync(query, timeoutCts.Token);
-                found = FirstByArtist(yandexResults, artist);
+                found = FirstByArtistAndTitle(yandexResults, artist, title);
             }
 
             if (found is null)
             {
                 var geniusResults = await CoverArtProviders.SearchGeniusAsync(query, timeoutCts.Token);
-                found = FirstByArtist(geniusResults, artist);
+                found = FirstByArtistAndTitle(geniusResults, artist, title);
             }
 
             url = found?.FullUrl;
@@ -79,14 +80,35 @@ public static class DiscordCoverArtLookupService
         return url;
     }
 
-    private static CoverArtProviders.ArtResult? FirstByArtist(IReadOnlyList<CoverArtProviders.ArtResult> results, string requestedArtist)
+    private static CoverArtProviders.ArtResult? FirstByArtistAndTitle(IReadOnlyList<CoverArtProviders.ArtResult> results, string requestedArtist, string requestedTitle)
     {
         foreach (var result in results)
         {
-            if (ArtistMatches(requestedArtist, result.Label)) return result;
+            if (ArtistMatches(requestedArtist, result.Label) && TitleMatches(requestedTitle, result.Tracks)) return result;
         }
 
         return null;
+    }
+
+    // Название трека совпало, если ключ (без «feat.», «Remastered» и т. п.) равен или один содержит другой (от 4 знаков, чтобы «a» не
+    // подходило всем). Без названия трека сверять не с чем; если источник не отдал названия треков, обложка не берётся.
+    internal static bool TitleMatches(string requestedTitle, string? tracks)
+    {
+        string wanted = LyricsMatcher.NormalizeKey(LyricsMatcher.CleanTitle(requestedTitle));
+        if (wanted.Length == 0 || wanted == LyricsMatcher.NormalizeKey(UnknownTitle)) return true;
+        if (string.IsNullOrEmpty(tracks)) return false;
+
+        foreach (string track in tracks.Split('\n'))
+        {
+            string found = LyricsMatcher.NormalizeKey(LyricsMatcher.CleanTitle(track));
+            if (found.Length == 0) continue;
+            if (found == wanted) return true;
+            if (Math.Min(found.Length, wanted.Length) >= 4
+                && (found.Contains(wanted, StringComparison.Ordinal) || wanted.Contains(found, StringComparison.Ordinal)))
+                return true;
+        }
+
+        return false;
     }
 
     // Label у iTunes и Deezer — «исполнитель — альбом». Исполнитель считается совпавшим, если один ключ содержит другой

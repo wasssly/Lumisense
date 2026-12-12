@@ -17,3 +17,19 @@ public sealed class DiscordCoverArtistMatchTests
         Assert.Equal(expected, DiscordCoverArtLookupService.ArtistMatches(requested, label));
     }
 }
+
+public sealed class DiscordCoverTitleMatchTests
+{
+    [Theory]
+    [InlineData("Навсегда", "Навсегда", true)]
+    [InlineData("Навсегда", "Другая песня\nНавсегда", true)]
+    [InlineData("Song (feat. X)", "Song", true)]
+    [InlineData("Навсегда", "Другая песня", false)]
+    [InlineData("Навсегда", null, false)]
+    [InlineData("Неизвестная композиция", "Любая", true)]
+    [InlineData("A", "B", false)]
+    public void TitleMatches_RequiresSameTrack(string requested, string? tracks, bool expected)
+    {
+        Assert.Equal(expected, DiscordCoverArtLookupService.TitleMatches(requested, tracks));
+    }
+}

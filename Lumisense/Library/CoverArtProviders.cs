@@ -84,7 +84,12 @@ public static class CoverArtProviders
 
     // Единая карточка результата независимо от источника. Source — только для UI (подпись/фильтр
     // в галерее результатов), на логику поиска не влияет.
-    public readonly record struct ArtResult(string ThumbUrl, string FullUrl, string Label, string Source);
+    // Tracks — названия треков, чья обложка совпала (через '\n'): у одной обложки альбома их несколько. Нужны Discord-поиску,
+    // чтобы не взять обложку другого трека того же исполнителя.
+    public readonly record struct ArtResult(string ThumbUrl, string FullUrl, string Label, string Source, string? Tracks = null);
+
+    private static ArtResult WithTrack(ArtResult entry, string? track) =>
+        string.IsNullOrWhiteSpace(track) ? entry : entry with { Tracks = entry.Tracks is null ? track : entry.Tracks + "\n" + track };
 
     public static async Task<List<ArtResult>> SearchItunesAsync(string query, CancellationToken token)
     {
@@ -117,17 +122,24 @@ public static class CoverArtProviders
         if (!doc.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
             return entries;
 
-        var seenArt = new HashSet<string>();
+        var seenArt = new Dictionary<string, int>();
         foreach (var item in results.EnumerateArray())
         {
             var artwork = item.TryGetProperty("artworkUrl100", out var artEl) ? artEl.GetString() : null;
-            if (string.IsNullOrEmpty(artwork) || !seenArt.Add(artwork)) continue;
+            if (string.IsNullOrEmpty(artwork)) continue;
+            var trackName = item.TryGetProperty("trackName", out var tnEl) ? tnEl.GetString() : null;
+            if (seenArt.TryGetValue(artwork, out int seenAt))
+            {
+                entries[seenAt] = WithTrack(entries[seenAt], trackName);
+                continue;
+            }
+            seenArt[artwork] = entries.Count;
 
             var trackArtist = item.TryGetProperty("artistName", out var aEl) ? aEl.GetString() : "";
             var collection = item.TryGetProperty("collectionName", out var cEl) ? cEl.GetString() : "";
             var label = string.IsNullOrEmpty(collection) ? trackArtist ?? "" : $"{trackArtist} — {collection}";
 
-            entries.Add(new ArtResult(WithItunesArtworkSize(artwork, 200), WithItunesArtworkSize(artwork, 1200), label, "iTunes"));
+            entries.Add(new ArtResult(WithItunesArtworkSize(artwork, 200), WithItunesArtworkSize(artwork, 1200), label, "iTunes", trackName));
         }
 
         return entries;
@@ -170,14 +182,21 @@ public static class CoverArtProviders
         if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
             return entries;
 
-        var seenArt = new HashSet<string>();
+        var seenArt = new Dictionary<string, int>();
         foreach (var item in data.EnumerateArray())
         {
             if (!item.TryGetProperty("album", out var album)) continue;
 
             var thumb = album.TryGetProperty("cover_medium", out var thumbEl) ? thumbEl.GetString() : null;
             thumb ??= album.TryGetProperty("cover_big", out var thumbBigEl) ? thumbBigEl.GetString() : null;
-            if (string.IsNullOrEmpty(thumb) || !seenArt.Add(thumb)) continue;
+            if (string.IsNullOrEmpty(thumb)) continue;
+            var trackTitle = item.TryGetProperty("title", out var trackTitleEl) ? trackTitleEl.GetString() : null;
+            if (seenArt.TryGetValue(thumb, out int seenAt))
+            {
+                entries[seenAt] = WithTrack(entries[seenAt], trackTitle);
+                continue;
+            }
+            seenArt[thumb] = entries.Count;
 
             var full = album.TryGetProperty("cover_xl", out var fullEl) ? fullEl.GetString() : null;
             full ??= album.TryGetProperty("cover_big", out var fullBigEl) ? fullBigEl.GetString() : null;
@@ -188,7 +207,7 @@ public static class CoverArtProviders
             var albumTitle = album.TryGetProperty("title", out var titleEl) ? titleEl.GetString() : "";
             var label = string.IsNullOrEmpty(albumTitle) ? trackArtist ?? "" : $"{trackArtist} — {albumTitle}";
 
-            entries.Add(new ArtResult(thumb, full, label, "Deezer"));
+            entries.Add(new ArtResult(thumb, full, label, "Deezer", trackTitle));
         }
 
         return entries;
@@ -235,7 +254,7 @@ public static class CoverArtProviders
             || items.ValueKind != JsonValueKind.Array)
             return entries;
 
-        var seenArt = new HashSet<string>();
+        var seenArt = new Dictionary<string, int>();
         foreach (var item in items.EnumerateArray())
         {
             var coverUri = item.TryGetProperty("coverUri", out var coverEl) ? coverEl.GetString() : null;
@@ -247,7 +266,14 @@ public static class CoverArtProviders
                 if (string.IsNullOrEmpty(coverUri))
                     coverUri = album.TryGetProperty("coverUri", out var albumCoverEl) ? albumCoverEl.GetString() : null;
             }
-            if (string.IsNullOrEmpty(coverUri) || !coverUri.Contains("%%") || !seenArt.Add(coverUri)) continue;
+            if (string.IsNullOrEmpty(coverUri) || !coverUri.Contains("%%")) continue;
+            var trackTitle = item.TryGetProperty("title", out var trackTitleEl) ? trackTitleEl.GetString() : null;
+            if (seenArt.TryGetValue(coverUri, out int seenAt))
+            {
+                entries[seenAt] = WithTrack(entries[seenAt], trackTitle);
+                continue;
+            }
+            seenArt[coverUri] = entries.Count;
 
             var artists = new List<string>();
             if (item.TryGetProperty("artists", out var artistsEl) && artistsEl.ValueKind == JsonValueKind.Array)
@@ -261,7 +287,7 @@ public static class CoverArtProviders
 
             var artistText = string.Join(", ", artists);
             var label = string.IsNullOrEmpty(albumTitle) ? artistText : $"{artistText} — {albumTitle}";
-            entries.Add(new ArtResult("https://" + coverUri.Replace("%%", "200x200"), "https://" + coverUri.Replace("%%", "1000x1000"), label, "Yandex Music"));
+            entries.Add(new ArtResult("https://" + coverUri.Replace("%%", "200x200"), "https://" + coverUri.Replace("%%", "1000x1000"), label, "Yandex Music", trackTitle));
         }
 
         return entries;
@@ -385,7 +411,7 @@ public static class CoverArtProviders
             var artist = ReadString(result, "artist_names");
             var title = ReadString(result, "title");
             var label = string.IsNullOrEmpty(artist) ? title ?? "" : $"{artist} — {title}";
-            results.Add(new ArtResult(thumb, full, label, "Genius"));
+            results.Add(new ArtResult(thumb, full, label, "Genius", title));
             if (results.Count >= 8) break;
         }
         return results;
