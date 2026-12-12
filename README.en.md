@@ -28,7 +28,7 @@ Your music stays on your disk: no streaming, no accounts, no subscriptions.
   <tr>
     <td valign="top" width="33%"><b>Uncompromising sound</b><br>Ten-band equalizer, limiter, ReplayGain and EBU R128 loudness measurement, crossfade, gapless transitions, WASAPI Exclusive.</td>
     <td valign="top" width="33%"><b>Live lyrics</b><br>Synced <code>.lrc</code>, LRCLIB search, styling presets and a full-screen Now Playing with an animated background.</td>
-    <td valign="top" width="33%"><b>Five window layouts</b><br>New, Glass, Vinyl, Compact and Poster, plus a mini player and a floating Island.</td>
+    <td valign="top" width="33%"><b>Six window layouts</b><br>Center, Classic, Glass, Vinyl, Compact and Poster, plus a mini player and a floating Island.</td>
   </tr>
   <tr>
     <td valign="top" width="33%"><b>A library without surprises</b><br>Folders, favorites, queue, five shuffle modes, tag and cover editor, online cover search.</td>
@@ -58,10 +58,10 @@ Sections are collapsed to keep the page easy to scan: expand the one you need.
 
 <br>
 
-- **Formats:** MP3, WAV, WMA, FLAC, M4A, AAC, OGG, OPUS, AIFF.
+- **Formats:** MP3, WAV, WMA, FLAC, M4A, AAC, OGG, OPUS, AIFF. OGG Vorbis and Ogg Opus are played by built-in decoders (NVorbis and Concentus).
 - **Controls:** play, pause, stop, previous and next track, seeking; repeat is off, whole playlist or a single track.
 - **Play next:** a separate queue with search and sorting; the queue and the shuffle history are kept between launches.
-- **Transitions:** gapless (beta) and crossfade on automatic track changes; tracks of the same album can be left unmixed.
+- **Transitions:** gapless (beta) and crossfade on automatic track changes; tracks of the same album can be left unmixed. The MP3 encoder delay and padding are trimmed so that joins stay gapless.
 - **Memory:** the last track and position are remembered; resuming on startup can be turned off.
 
 **Shuffle modes**
@@ -69,10 +69,12 @@ Sections are collapsed to keep the page easy to scan: expand the one you need.
 | Mode | How the next track is chosen |
 |:--|:--|
 | **Deck** (default) | The playlist is shuffled once, and a track does not repeat until all the others have played |
-| **Random** | Any track from the whole playlist; repeats are possible, but never twice in a row |
-| **Favorites more often** | Favorites come up three times as often as the rest |
+| **Random** | Any track from the whole playlist; recently played tracks are skipped, and the window grows with the playlist (up to 150 tracks in a large one) |
+| **Favorites more often** | Favorites come up three times as often as the rest; recent repeats are filtered out the same way |
 | **Rarely played more often** | Tracks you have listened to least (by play count) come up more often |
-| **By folder** | A folder or album plays in a row, then a random one that has not played yet; folders do not repeat until all have played |
+| **By folder** | A folder or album plays in a row, then a random one that has not played yet; folders do not repeat until all have played. It also works with several root folders |
+
+A manual track pick, switching folders on or off and changing the playlist do not reset the deck round: played tracks do not come back, and new folders join the rest of the round.
 
 </details>
 
@@ -81,12 +83,12 @@ Sections are collapsed to keep the page easy to scan: expand the one you need.
 
 <br>
 
-- **Equalizer:** ten bands, presets and your own settings; switching it on is click-free, and a disabled equalizer does not process the sound.
+- **Equalizer:** ten bands, presets and your own settings; switching it on is click-free, and a disabled equalizer does not process the sound. Parametric AutoEq profiles can be imported.
 - **Speed and pitch** without changing the source file; speed can also change pitch, "like on a record".
 - **Loudness:** ReplayGain (track and album modes, preamp, Opus R128). For files without tags the player measures loudness by EBU R128 in the background and levels it to −18 LUFS. The volume curve is logarithmic or linear.
 - **Limiter:** transparently attenuates only peaks above −0.1 dBFS (about 2 ms of latency).
 - **Space:** stereo width, crossfeed for headphones, loudness compensation, mono mode and balance.
-- **Output:** any Windows device; the equalizer and balance can be remembered per device. WASAPI Shared (default) or Exclusive with automatic fallback to Shared, adjustable latency and elevated process priority. If the saved device disappears, sound is restored on the system one.
+- **Output:** any Windows device; the equalizer and balance can be remembered per device. WASAPI Shared (default) or Exclusive with automatic fallback to Shared, adjustable latency and elevated process priority. If the saved device disappears, sound is restored on the system one. In Exclusive mode on 16- and 24-bit devices the output is dithered.
 - **Signal path:** a line in the output settings shows which processing stages are on; "bit-perfect" is shown only with no processing, in Exclusive mode and at the file's sample rate.
 - **MP3 export** with the current speed and pitch; the original is never overwritten. Encoding is done by the built-in LAME (libmp3lame), no Windows codecs required.
 
@@ -100,8 +102,8 @@ Sections are collapsed to keep the page easy to scan: expand the one you need.
 - **Contents:** files, folders (nested and empty), grouping by folder, collapsible groups, disabling individual folders; new files in watched folders are picked up automatically.
 - **Working with the list:** search, a virtualized list for large collections, selection with `Ctrl` and `Shift`, drag and drop; if a file is already in the playlist, the player expands its folder and highlights the track.
 - **Favorites:** a separate view; the heart animation is "Fill", "Sparks", "Ring" or off.
-- **Unavailable files** are not removed from the playlist: you can find a replacement or delete just the entry.
-- **Tags and covers:** an editor for tags, properties and cover art; badges with format, bitrate, sample rate and file size.
+- **Unavailable files** stay in the playlist, and their list is shown right in the player window: you can find a replacement or remove only the entry; files are never deleted from the disk.
+- **Tags and covers:** an editor for tags, properties and cover art; badges with format, bitrate, sample rate and file size. Experimental automatic tag and cover lookup works for a track and for a whole folder; the unofficial Yandex Music and YouTube Music are switched on separately. A file can be renamed by its tags.
 - **Cover search:** iTunes, Deezer and MusicBrainz; the unofficial Yandex Music, Genius and SoundCloud are off by default. Results are cached locally.
 - **Track context menu:** the order of items is changed by dragging, unneeded ones can be hidden.
 - **File names:** template-based normalization.
@@ -114,7 +116,7 @@ Sections are collapsed to keep the page easy to scan: expand the one you need.
 <br>
 
 - **Formats:** synced `.lrc`; plain text from `.txt` and the Comment tag. Manual loading works too.
-- **Auto search:** built-in LRCLIB; the choice takes the title, artist and duration into account. Search policy: local sources only, automatic exact search, or manual.
+- **Auto search:** built-in LRCLIB; the choice takes the title, artist and duration into account. Search policy: local sources only, automatic exact search, or manual. If several synced versions are found, the group whose first-line time agrees across most versions wins; credit lines, section markers, instrumental placeholders and comments that do not look like lyrics are discarded.
 - **Styling:** size, alignment, active-line highlight, scale, glow, blur and fading of neighboring lines, transition style. Built-in presets (Classic, Apple Music, Karaoke, Minimal) and your own.
 - **Now Playing:** clicking a line seeks the track; if several lyrics variants are found, you can switch between them.
 - **Cache** of lyrics and covers is stored locally and can be cleared in settings.
@@ -127,10 +129,11 @@ Sections are collapsed to keep the page easy to scan: expand the one you need.
 | Kugou | Yes | HTTPS only |
 | Paxsenix | Yes | Unofficial proxy to Apple Music lyrics |
 | Better Lyrics | — | Without a key it finds only tracks from its own cache |
-| Binimum | — | A catalog of TTML links |
+| BiniLyrics (Binimum) | — | A catalog of TTML links |
 | LyricsPlus | — | A fallback address when the main one fails |
 | Deezer | — | Unofficial interface (anonymous token), may stop responding |
 | LRCMUX | — | An aggregator with an LRCLIB-compatible interface |
+| Unison | — | A shared database of synced lyrics (TTML, LRC); the source is labeled "Unison" |
 
 Results come after LRCLIB and are labeled with their source.
 
@@ -143,20 +146,20 @@ Results come after LRCLIB and are labeled with their source.
 
 | Mode | What it is |
 |:--|:--|
-| **Main window** | Layouts "New" (large cover), "Glass", "Vinyl", "Compact", "Poster" |
+| **Main window** | Layouts "Center" (default: centered cover, controls in a capsule), "Classic" (large cover), "Glass", "Vinyl", "Compact", "Poster" |
 | **Mini player** | Transparency (slider, mouse wheel, numeric input), edge snapping, size presets, a marquee for long names, a background matching the cover color, gestures. The cover is standard, a spinning vinyl or a static circle; progress ring thickness 2–4 |
-| **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). Progress ring, a spectrum-driven equalizer, a device connection card, drag-and-drop file intake |
+| **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). The expanded cover is plain, a record, "Glow" or "Stack", switched by "Deck" or "Ribbon"; the title and lyric lines roll in letter by letter, a pill follows the words of the line being read, and a long line scrolls in the collapsed island. The wheel over the lyrics browses them, `Shift` + wheel seeks the track, `Ctrl` + right button moves the island temporarily. Progress ring, spectrum, background ("Glow", "Dot matrix", "Wave", "Cover aura"), a device connection card, drag-and-drop of files; it hides while Now Playing is open |
 | **Now Playing** | A full-screen mode with the cover, controls and lyrics; background: "Clouds from the cover colors", "Mesh gradient" or "Colored orbs" |
 
 **Appearance**
 
-- **Progress bar:** a regular slider, Waveform (the shape of the sound; computed once when a track loads, main window only), "Material" and "Material Slider"; cover change animation is "Slide" or "Carousel".
+- **Progress bar:** a regular slider, Waveform (the shape of the sound; computed once when a track loads, main window only), "Material" and "Material Slider"; cover change animation is "Slide" or "Carousel". Sliders and switches come as default, Material or Miuix; settings cards as default, "Glass" or "Depth".
 - **Settings navigation:** a side panel, tabs on top or a floating bottom bar (labels hidden, shown under the icons, or only for the selected item).
 - **Icons:** six sets (Duotone, Outline, Bold, Fill, Thin, Font Awesome) switch without a restart. Six app icons (Glass, Spotlight, Backlit, Stripes, Beam, Duotone) for windows, tray and shortcuts.
 - **Theme:** light and dark, system or custom accent, Mica/Acrylic, scale 85–135%, "Reduce motion" mode, Russian and English languages.
 - **Track change notification:** position, monitor, size, width, cover side, alignment, transparency; closes on click.
 - **Games and overlays:** compatibility mode is turned on manually, or automatically for full-screen games and known overlays (RTSS, Xbox Game Bar, Steam, NVIDIA, AMD).
-- **Autoscroll** in settings with the middle mouse button: the first click turns it on, the second turns it off.
+- **Autoscroll** in settings with the middle mouse button: the first click turns it on, the second turns it off. The wheel scrolls settings smoothly, sliders mark the default value and have a reset button, and a setting found by search is highlighted.
 
 </details>
 
@@ -169,7 +172,7 @@ Results come after LRCLIB and are labeled with their source.
 - **Global hotkeys** (unassigned by default, with a reset-all button): play/pause, next and previous, stop, volume, mute, shuffle, repeat, favorite, lyrics, mini player, seek forward and back, delete track.
 - **Tray:** its own menu (controls and "Settings"), minimizing to the tray instead of closing, starting with Windows, including minimized.
 - **Shortcuts** on the desktop and in the Start menu (separate options in the installer).
-- **Discord Rich Presence** with privacy settings: track data, timeline, the "GitHub" and "Download Lumisense" buttons (switched on separately) and cover art (searched by title and artist through iTunes, then Deezer; only a result by the same artist is used).
+- **Discord Rich Presence** with privacy settings: track data, timeline, the "GitHub" and "Download Lumisense" buttons (switched on separately) and cover art (searched by title and artist through iTunes, then Deezer, Yandex Music and Genius; only a result by the same artist is used). Activity is hidden while paused by default; this can be changed in settings. Without cover art the app icon is shown.
 
 </details>
 
@@ -180,6 +183,7 @@ Results come after LRCLIB and are labeled with their source.
 
 - **Statistics:** a play counter and a separate window; a play is counted by the time actually played, seeking to the end does not count.
 - **Profile:** export and import of all settings into a single `.lumi` file.
+- **Feedback:** the "Report a problem" button on the About page copies a ready issue text without personal data.
 - **Reliability:** versioned settings migrations, validation and repair of values at startup, backups and local restore points before a reset.
 - **Diagnostics:** audio output, background operations, performance (CPU, memory, handles, leak checks), a log size limit. Nothing is sent anywhere.
 - **Changelog:** categories, search and sorting; optional auto-translation (off by default).
@@ -204,7 +208,7 @@ The player works locally and sends nothing on its own until you turn on an onlin
 | Lyrics auto search | LRCLIB | Title and artist |
 | Additional lyrics sources | Only the services you ticked | Title and artist |
 | Cover search | iTunes, Deezer, MusicBrainz and others | The search string, when you run a search in the search window |
-| Cover for Discord | iTunes, then Deezer | Title and artist |
+| Cover for Discord | iTunes, then Deezer, Yandex Music and Genius | Title and artist |
 | Changelog auto-translation | Google Translate (unofficial) | The public text of the changelog |
 
 The full table of requests and the rules for storing data and logs are in [docs/NETWORK_AND_PRIVACY.md](docs/NETWORK_AND_PRIVACY.md).
@@ -225,7 +229,7 @@ dotnet test .\Lumisense.Tests\Lumisense.Tests.csproj -c Release   # tests
 
 In Visual Studio, open `Lumisense/Lumisense.csproj`. The rules for working on the code are in [AGENTS.md](AGENTS.md).
 
-<details>
+<details open>
 <summary><b>Technologies</b></summary>
 
 <br>
@@ -236,6 +240,7 @@ In Visual Studio, open `Lumisense/Lumisense.csproj`. The rules for working on th
 | [WPF-UI](https://github.com/lepoco/wpfui) | Fluent components, window styling, the tray icon |
 | [NAudio](https://github.com/naudio/NAudio) | Decoding and playback |
 | SoundTouch.Net | Speed and pitch |
+| [NVorbis](https://github.com/NVorbis/NVorbis), [Concentus](https://github.com/lostromb/concentus) | Decoding OGG Vorbis and Ogg Opus |
 | [LAME](https://lame.sourceforge.io/) (`libmp3lame`, LGPL, loaded dynamically) | MP3 export |
 | [ATL.NET](https://github.com/Zeugma440/atldotnet) | Tags and covers |
 | [SharpVectors](https://github.com/ElinamLLC/SharpVectors) | SVG |
@@ -248,7 +253,7 @@ Icons: Phosphor (MIT) and Font Awesome Free 7 (CC BY 4.0, https://fontawesome.co
 
 </details>
 
-<details>
+<details open>
 <summary><b>Repository layout</b></summary>
 
 <br>
@@ -263,18 +268,21 @@ Lumisense/
 ├── tools/                    — scripts for release preparation, measurements and shell integration cleanup
 ├── Lumisense.Tests/          — unit tests
 ├── Lumisense/                — the player's source code
-│   ├── MainWindow*           — main window; the logic is split across MainWindow.*.cs files
-│   ├── MiniPlayerWindow*     — mini player
-│   ├── IslandPlayerWindow*   — Island
-│   ├── NowPlayingWindow*     — full-screen Now Playing
-│   ├── SettingsWindow*       — settings
-│   ├── Audio*, Playback*     — audio output, recovery, playback coordination
-│   ├── *SampleProvider.cs    — processing chain: equalizer, speed/pitch, limiter, stereo width, volume
-│   ├── Lyrics*, *LyricsSource.cs — loading, parsing and lyrics sources
-│   ├── CoverArt*             — cover search and properties
-│   ├── Update*, Velopack*    — update check and installation
-│   ├── AppSettings.cs, LumiProfile.cs — settings and profiles
-│   ├── LocalizationService.cs, LocalizationResources.cs — Russian and English localization
+│   ├── MainWindow/           — the main window; logic split across MainWindow.*.cs
+│   ├── MiniPlayer/           — the mini player
+│   ├── Island/               — the Island: window, shape, sliders, background and animations
+│   ├── NowPlaying/           — the full-screen Now Playing
+│   ├── Settings/             — the settings window (SettingsWindow.*.cs), *SettingsPage pages, AppSettings, LumiProfile
+│   ├── Audio/                — audio output, recovery, playback coordination, the processing chain
+│   │                           (equalizer, speed and pitch, limiter, stereo width, volume)
+│   ├── Lyrics/               — loading, parsing, matching and lyrics sources (*LyricsSource.cs)
+│   ├── Library/              — playlist, favorites, tags, covers and automatic tag lookup, shuffle
+│   ├── Integrations/         — Discord, tray, hotkeys, game overlays, autostart
+│   ├── Toast/                — the track change notification
+│   ├── Updates/              — update check and install, the changelog window
+│   ├── Dialogs/, Controls/   — dialogs, statistics, diagnostics; shared controls and animations
+│   ├── Infrastructure/       — logs, metrics, background tasks, error recovery
+│   ├── Localization/         — Russian and English localization
 │   ├── Changelog/            — change history
 │   ├── Icons/                — SVG icon sets and app icons
 │   └── lib/                  — libmp3lame.dll and the LAME license notice
