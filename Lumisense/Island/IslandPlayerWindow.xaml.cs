@@ -3102,6 +3102,8 @@ internal partial class IslandPlayerWindow : Window
         CompactMarqueeCanvas.BeginAnimation(OpacityProperty, null);
         CompactMarqueeCanvas.Visibility = Visibility.Collapsed;
         CompactFadeLeft.Visibility = CompactFadeRight.Visibility = Visibility.Collapsed;
+        CompactFadeLeft.BeginAnimation(OpacityProperty, null);
+        CompactFadeRight.BeginAnimation(OpacityProperty, null);
         CompactTitle.Visibility = IsCircle ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -3122,8 +3124,10 @@ internal partial class IslandPlayerWindow : Window
         CompactTitle.Visibility = Visibility.Hidden;
         CompactMarqueeCanvas.Visibility = Visibility.Visible;
         CompactMarqueeCanvas.Opacity = 1;
-        // Края окна плавно гаснут, чтобы буквы не резались по прямой.
+        // Края окна гаснут только там, где текст реально обрезан: в начале строки слева, а в конце справа чёрной полосы нет.
         CompactFadeLeft.Visibility = CompactFadeRight.Visibility = Visibility.Visible;
+        CompactFadeLeft.Opacity = 0;
+        CompactFadeRight.Opacity = 1;
         if (ReduceMotion) return;
 
         // Новая строка проявляется, как и обычная: без этого длинная строка возникала сразу на полной яркости.
@@ -3142,6 +3146,16 @@ internal partial class IslandPlayerWindow : Window
             BeginTime = TimeSpan.FromSeconds(pause),
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
             FillBehavior = FillBehavior.HoldEnd
+        });
+
+        var ramp = TimeSpan.FromMilliseconds(260);
+        CompactFadeLeft.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, ramp)
+        {
+            BeginTime = TimeSpan.FromSeconds(pause), FillBehavior = FillBehavior.HoldEnd
+        });
+        CompactFadeRight.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, ramp)
+        {
+            BeginTime = TimeSpan.FromSeconds(pause + Math.Max(0, scrollSeconds - 0.26)), FillBehavior = FillBehavior.HoldEnd
         });
     }
 
