@@ -71,13 +71,16 @@ public partial class App : Application
             System.Windows.Controls.ToolTip.OpenedEvent,
             new RoutedEventHandler((sender, _) => LocalizationService.Apply(sender)));
 
-        // Внутри обычного выпадающего списка лежит скрытый TextBox: правый клик по нему открывал меню «Копировать/Вырезать/Вставить».
-        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TextBox), FrameworkElement.ContextMenuOpeningEvent,
-            new System.Windows.Controls.ContextMenuEventHandler((sender, args) =>
-            {
-                if (sender is System.Windows.Controls.TextBox { TemplatedParent: System.Windows.Controls.ComboBox { IsEditable: false } })
-                    args.Handled = true;
-            }));
+        // Меню «Копировать/Вырезать/Вставить» WPF-UI задаёт самому ComboBox (DefaultControlContextMenu), а не только его TextBox.
+        // Обычному (нередактируемому) списку оно не нужно: гасим открытие на уровне ComboBox и его скрытого TextBox.
+        var hideEditMenu = new System.Windows.Controls.ContextMenuEventHandler((sender, args) =>
+        {
+            if (sender is System.Windows.Controls.ComboBox { IsEditable: false }
+                || sender is System.Windows.Controls.TextBox { TemplatedParent: System.Windows.Controls.ComboBox { IsEditable: false } })
+                args.Handled = true;
+        });
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ComboBox), FrameworkElement.ContextMenuOpeningEvent, hideEditMenu);
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TextBox), FrameworkElement.ContextMenuOpeningEvent, hideEditMenu);
 
         try { AttachConsole(AttachParentProcess); } catch { /* нет родительской консоли — и ладно */ }
 
