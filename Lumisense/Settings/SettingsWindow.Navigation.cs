@@ -30,6 +30,8 @@ public partial class SettingsWindow
         // Защита от раннего вызова до присвоения полей страниц в InitializeComponent (например, из-за IsChecked в XAML).
         if (PageAppearance is null) return;
 
+        long navStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool cold = _pagesToWarm?.Any(page => LazyPageKeyOf(page) == key) == true;
         EnsurePageBuilt(key);
 
         PageAppearance.Visibility = key == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
@@ -116,6 +118,15 @@ public partial class SettingsWindow
             if (_navigationStyle == "Pills" && TopNavScroll.ScrollableWidth > 1) checkedButton.BringIntoView();
             else if (FloatingLabelsStacked && FloatingNavScroll.ScrollableWidth > 1) checkedButton.BringIntoView();
         }
+
+        // Замер для журнала: сколько длился сам переход и сколько прошло до первого простоя (раскладка и отрисовка страницы).
+        double handlerMs = System.Diagnostics.Stopwatch.GetElapsedTime(navStart).TotalMilliseconds;
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            double idleMs = System.Diagnostics.Stopwatch.GetElapsedTime(navStart).TotalMilliseconds;
+            if (idleMs > 30)
+                Logger.Info($"TRACE settings-nav: {key}: обработчик {handlerMs:F0}ms, до простоя {idleMs:F0}ms, не прогрета={cold}");
+        }));
     }
 
     // Страницы, вынесенные в отдельные UserControl, разбираются при первом показе или в прогреве, а не при создании окна.
@@ -708,9 +719,10 @@ public partial class SettingsWindow
 
     private void StartPageWarmUp()
     {
+        // PageAppearance первой: если окно открыто на другой странице, она была единственной непрогретой (первый заход ~190 мс, рывок).
         _pagesToWarm = new Queue<FrameworkElement>(new FrameworkElement[]
         {
-            PageWindow, PagePlayback, PageProgress, PageLibrary, PageCover, PageLyrics, PageIntegrations, PageNotifications,
+            PageAppearance, PageWindow, PagePlayback, PageProgress, PageLibrary, PageCover, PageLyrics, PageIntegrations, PageNotifications,
             PageEqualizer, PageMiniPlayer, PageIsland, PageHotkeys, PageProfile, PageUpdates, PageAbout
         });
         // Раскладка страниц блокирует UI-поток на десятки миллисекунд каждая; во время появления окна и первых движений мыши
@@ -733,9 +745,22 @@ public partial class SettingsWindow
         }
 
         FrameworkElement page = _pagesToWarm.Dequeue();
+        if (!TryWarmPage(page))
+        {
+            _pagesToWarm = null;
+            return;
+        }
+
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WarmUpNextPage));
+    }
+
+    private bool TryWarmPage(FrameworkElement page)
+    {
         try
         {
-            if (LazyPageKeyOf(page) is { } lazyKey) EnsurePageBuilt(lazyKey);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            string? lazyKey = LazyPageKeyOf(page);
+            if (lazyKey is not null) EnsurePageBuilt(lazyKey);
 
             // Страницу, которую пользователь уже открывал, трогать не нужно.
             if (IsLoaded && page.Visibility == Visibility.Collapsed)
@@ -744,16 +769,61 @@ public partial class SettingsWindow
                 page.UpdateLayout();
                 page.Visibility = Visibility.Collapsed;
             }
+
+            if (clock.ElapsedMilliseconds > 16) Logger.Info($"TRACE settings-warmup: {lazyKey}={clock.ElapsedMilliseconds}ms");
+            return true;
         }
         catch (Exception ex)
         {
             Logger.Warn($"Прогрев страницы настроек не удался: {ex.Message}");
             page.Visibility = Visibility.Collapsed;
-            _pagesToWarm = null;
-            return;
+            return false;
         }
+    }
 
-        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WarmUpNextPage));
+    // Курсор задержался на пункте навигации: страница прогревается до клика, иначе её первая раскладка попадает ровно на анимацию
+    // перехода. Задержка отсекает пролёт курсора через несколько пунктов, чтобы не раскладывать страницы подряд.
+    private readonly DispatcherTimer _hoverWarmTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
+    private string? _hoverWarmKey;
+
+    private void InitializeHoverWarm()
+    {
+        _hoverWarmTimer.Tick += (_, _) =>
+        {
+            _hoverWarmTimer.Stop();
+            if (_hoverWarmKey is { } key) WarmPageOnHover(key);
+        };
+
+        foreach (System.Windows.Controls.RadioButton radio in NavCategoriesPanel.Children.OfType<System.Windows.Controls.RadioButton>())
+        {
+            radio.MouseEnter += (_, _) =>
+            {
+                _hoverWarmKey = radio.Tag as string;
+                _hoverWarmTimer.Stop();
+                _hoverWarmTimer.Start();
+            };
+            radio.MouseLeave += (_, _) => _hoverWarmTimer.Stop();
+        }
+    }
+
+    private void WarmPageOnHover(string key)
+    {
+        if (_isWindowClosed || !IsLoaded || _pagesToWarm is not { Count: > 0 } queue) return;
+
+        // «О плеере» показывает две страницы сразу.
+        string[] keys = key == "About" ? new[] { "About", "Updates" } : new[] { key };
+        List<FrameworkElement> targets = queue.Where(page => LazyPageKeyOf(page) is { } pageKey && keys.Contains(pageKey)).ToList();
+        if (targets.Count == 0) return;
+
+        _pagesToWarm = new Queue<FrameworkElement>(queue.Where(page => !targets.Contains(page)));
+        foreach (FrameworkElement page in targets)
+        {
+            if (!TryWarmPage(page))
+            {
+                _pagesToWarm = null;
+                return;
+            }
+        }
     }
 
     // ----- Въезд страницы на пружине (таблетки и плавающая панель) -----
