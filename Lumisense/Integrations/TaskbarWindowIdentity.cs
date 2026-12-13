@@ -10,6 +10,7 @@ namespace Lumisense;
 internal static class TaskbarWindowIdentity
 {
     public const string Settings = "Wasssly.Lumisense.Settings";
+    public const string Diagnostics = "Wasssly.Lumisense.Diagnostics";
 
     private static readonly Guid IidIPropertyStore = new("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
     private static readonly PropertyKey AppUserModelIdKey = new(

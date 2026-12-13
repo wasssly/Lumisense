@@ -39,6 +39,9 @@ internal partial class DiagnosticsWindow : FluentWindow
         LocalizationService.Apply(this);
 
         // Во время замера окно сворачивается: без собственной кнопки на панели задач его нечем вернуть, и оно «теряется».
+        ShowInTaskbar = true;
+        TaskbarWindowIdentity.AssignWhenSourceReady(this, TaskbarWindowIdentity.Diagnostics);
+
         foreach (ResourceScenario scenario in ResourceScenarios.All)
         {
             ScenarioCombo.Items.Add(new ComboBoxItem
