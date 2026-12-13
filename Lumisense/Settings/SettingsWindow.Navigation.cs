@@ -219,8 +219,8 @@ public partial class SettingsWindow
         double width = FloatingNavScroll.ActualWidth, height = FloatingNavScroll.ActualHeight;
         if (width <= 0 || height <= 0) return;
 
+        // Здесь нет ничего, что нужно сохранять: раньше на каждое изменение размера панели писался весь settings.json (~0,9 МБ).
         FloatingNavScroll.Clip = new System.Windows.Media.RectangleGeometry(new Rect(0, 0, width, height), height / 2, height / 2);
-        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 
     private static void DetachFromParent(FrameworkElement element)
