@@ -23,7 +23,9 @@ internal sealed record ScenarioResult(
     bool Started,
     IReadOnlyList<ResourceSample> Samples,
     int InputDetections,
-    string? FailureReason);
+    string? FailureReason,
+    UiHitchSummary? Hitches = null,
+    string? Context = null);
 
 // Сценарный замер: плеер сам ставит воспроизведение и режим окна, ждёт, пока всё устоится, замеряет минуту и возвращает всё как было.
 internal static class ResourceScenarioRunner
@@ -39,7 +41,9 @@ internal static class ResourceScenarioRunner
         IProgress<(double Fraction, ResourceSample Last)>? progress,
         CancellationToken token,
         TimeSpan? settleTime = null,
-        TimeSpan? measureTime = null)
+        TimeSpan? measureTime = null,
+        bool trackUiHitches = false,
+        Func<string>? describeContext = null)
     {
         if (!host.HasTrack)
             return new ScenarioResult(false, Array.Empty<ResourceSample>(), 0, LocalizationService.Translate("Сначала откройте трек: без трека замерять нечего."));
@@ -52,16 +56,19 @@ internal static class ResourceScenarioRunner
             // Окна и воспроизведение устаиваются: без прогрева замер захватил бы сам переход.
             await Task.Delay(settleTime ?? SettleTime, token);
 
+            // Состояние окон и настроек снимается уже после переключения: в отчёте нужно то, что реально работало во время замера.
+            string? context = describeContext?.Invoke();
             var session = new ResourceSession
             {
                 Title = scenario.Title,
                 Duration = measureTime ?? MeasureTime,
                 SampleInterval = TimeSpan.FromSeconds(1),
                 LoadMode = true,
-                TrackUserInput = true
+                TrackUserInput = true,
+                TrackUiHitches = trackUiHitches
             };
             IReadOnlyList<ResourceSample> samples = await session.RunAsync(null, progress, token);
-            return new ScenarioResult(true, samples, session.InputDetections, null);
+            return new ScenarioResult(true, samples, session.InputDetections, null, session.Hitches, context);
         }
         finally
         {

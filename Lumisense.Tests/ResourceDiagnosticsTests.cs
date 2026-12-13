@@ -88,6 +88,29 @@ public sealed class ResourceDiagnosticsTests
     }
 
     [Fact]
+    public void Report_ContainsHitchesAndContextWhenGiven()
+    {
+        List<ResourceSample> samples = Series(5, minute => Sample(minute, 150));
+        var hitches = new UiHitchSummary(2, 1, 130, new List<(double AtSeconds, double Ms)> { (12, 130), (42, 60) });
+
+        string report = ResourceReport.Build("Title", samples, 0, loadMode: true, 0, hitches, "Windows=MainWindow");
+
+        Assert.Contains("Windows=MainWindow", report);
+        Assert.Contains("130", report);
+        Assert.Contains("12", report);
+    }
+
+    [Fact]
+    public void Report_WithoutHitchesAndContextStaysUnchanged()
+    {
+        List<ResourceSample> samples = Series(5, minute => Sample(minute, 150));
+
+        string report = ResourceReport.Build("Title", samples, 0, loadMode: true);
+
+        Assert.DoesNotContain("Windows=", report);
+    }
+
+    [Fact]
     public void Sampler_ReadsTheCurrentProcess()
     {
         using var sampler = new ResourceSampler();

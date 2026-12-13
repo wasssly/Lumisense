@@ -255,7 +255,9 @@ internal static class ResourceTrend
 
 internal static class ResourceReport
 {
-    public static string Build(string title, IReadOnlyList<ResourceSample> samples, double warmupMinutes, bool loadMode, int inputDetections = 0)
+    public static string Build(
+        string title, IReadOnlyList<ResourceSample> samples, double warmupMinutes, bool loadMode, int inputDetections = 0,
+        UiHitchSummary? hitches = null, string? context = null)
     {
         ResourceSummary summary = ResourceTrend.Summarize(samples, warmupMinutes);
         ResourceAssessment assessment = ResourceTrend.Assess(summary);
@@ -277,6 +279,15 @@ internal static class ResourceReport
         text.AppendLine(LocalizationService.Format("Записано на диск: {0} КиБ", F(summary.DiskWrittenKiB)));
         if (summary.TrackChanges > 0)
             text.AppendLine(LocalizationService.Format("Смен трека за проверку: {0}", summary.TrackChanges));
+        if (hitches is not null)
+            text.Append(hitches.Describe());
+        if (!string.IsNullOrWhiteSpace(context))
+        {
+            text.AppendLine();
+            text.AppendLine(LocalizationService.Translate("Состояние на момент замера:"));
+            text.AppendLine(context.TrimEnd());
+        }
+
         if (inputDetections > 0)
         {
             text.AppendLine();
@@ -346,6 +357,133 @@ internal static class ResourceReport
     }
 }
 
+// Подвисания интерфейса: средняя нагрузка процессора прячет микрофризы, поэтому отдельно считаем, насколько позже срабатывал
+// таймер на потоке UI. Время в отчёте идёт от начала замера, чтобы по периоду (раз в секунду, раз в 30 секунд) найти причину.
+internal sealed record UiHitchSummary(int Count, int OverHundred, double MaxMs, IReadOnlyList<(double AtSeconds, double Ms)> Worst, string? ThreadLoad = null)
+{
+    public string Describe()
+    {
+        if (Count == 0)
+            return LocalizationService.Format("Подвисания интерфейса: задержек дольше {0} мс не было", UiHitchMonitor.ThresholdMs) + Environment.NewLine + ThreadLoad;
+
+        var text = new StringBuilder();
+        text.AppendLine(LocalizationService.Format("Подвисания интерфейса (задержка дольше {0} мс): {1}, из них дольше 100 мс: {2}, максимум {3} мс",
+            UiHitchMonitor.ThresholdMs, Count, OverHundred, Math.Round(MaxMs)));
+        text.AppendLine(LocalizationService.Format("Самые долгие (секунда замера — задержка): {0}",
+            string.Join("; ", Worst.Select(item => LocalizationService.Format("{0} с — {1} мс", Math.Round(item.AtSeconds), Math.Round(item.Ms))))));
+        text.Append(ThreadLoad);
+        return text.ToString();
+    }
+}
+
+internal sealed class UiHitchMonitor : IDisposable
+{
+    public const double ThresholdMs = 40;
+    private const double TickMs = 20;
+    private const int WorstShown = 12;
+    private const int MaxStored = 500;
+
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(TickMs) };
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly List<(double AtSeconds, double Ms)> _hitches = new();
+    private double _lastMs;
+    private int _count, _overHundred;
+    private double _maxMs;
+
+    // Нагрузка по потокам процесса за время работы монитора: показывает, кто тратит процессор (UI, отрисовка, звук, фоновые задачи).
+    private readonly uint _uiThreadId = GetCurrentThreadId();
+    private readonly Dictionary<int, TimeSpan> _threadStart = ReadThreads();
+
+    // Частота кадров WPF за замер: на мониторе 120–240 Гц элементы без ограничения кадров перерисовываются вдвое-втрое чаще.
+    private int _frames;
+    private readonly long _ticksAtStart = FrameClock.Ticks;
+    private TimeSpan _lastFrame = TimeSpan.MinValue;
+
+    private void OnFrame(object? sender, EventArgs e)
+    {
+        TimeSpan time = ((System.Windows.Media.RenderingEventArgs)e).RenderingTime;
+        if (time == _lastFrame) return;
+
+        _lastFrame = time;
+        _frames++;
+    }
+
+    public UiHitchMonitor()
+    {
+        _lastMs = _clock.Elapsed.TotalMilliseconds;
+        _timer.Tick += (_, _) => OnTick();
+        _timer.Start();
+        System.Windows.Media.CompositionTarget.Rendering += OnFrame;
+    }
+
+    private void OnTick()
+    {
+        double now = _clock.Elapsed.TotalMilliseconds;
+        double late = now - _lastMs - TickMs;
+        _lastMs = now;
+        if (late < ThresholdMs) return;
+
+        _count++;
+        if (late >= 100) _overHundred++;
+        if (late > _maxMs) _maxMs = late;
+        if (_hitches.Count < MaxStored) _hitches.Add((now / 1000.0, late));
+    }
+
+    public UiHitchSummary Summarize()
+    {
+        var worst = _hitches.OrderByDescending(item => item.Ms).Take(WorstShown).OrderBy(item => item.AtSeconds).ToList();
+        return new UiHitchSummary(_count, _overHundred, _maxMs, worst, DescribeThreads());
+    }
+
+    private static Dictionary<int, TimeSpan> ReadThreads()
+    {
+        var result = new Dictionary<int, TimeSpan>();
+        try
+        {
+            using Process process = Process.GetCurrentProcess();
+            foreach (ProcessThread thread in process.Threads)
+            {
+                try { result[thread.Id] = thread.TotalProcessorTime; }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or PlatformNotSupportedException) { }
+
+        return result;
+    }
+
+    private string DescribeThreads()
+    {
+        double seconds = _clock.Elapsed.TotalSeconds;
+        if (seconds <= 0) return string.Empty;
+
+        var now = ReadThreads();
+        var top = now
+            .Select(item => (Id: item.Key, Share: (item.Value - _threadStart.GetValueOrDefault(item.Key)).TotalSeconds / seconds * 100.0))
+            .Where(item => item.Share >= 0.5)
+            .OrderByDescending(item => item.Share)
+            .Take(8)
+            .Select(item => LocalizationService.Format("{0}: {1}%",
+                item.Id == _uiThreadId ? LocalizationService.Translate("поток интерфейса") : LocalizationService.Format("поток {0}", item.Id),
+                Math.Round(item.Share, 1)));
+
+        var text = new StringBuilder();
+        text.AppendLine(LocalizationService.Format("Нагрузка по потокам (доля одного ядра): {0}", string.Join("; ", top)));
+        text.AppendLine(LocalizationService.Format("Отрисовка WPF: уровень {0}, кадров в секунду: {1}, общих тиков анимаций в секунду: {2}",
+            System.Windows.Media.RenderCapability.Tier >> 16, Math.Round(_frames / seconds), Math.Round((FrameClock.Ticks - _ticksAtStart) / seconds)));
+        return text.ToString();
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    public void Dispose()
+    {
+        _timer.Stop();
+        System.Windows.Media.CompositionTarget.Rendering -= OnFrame;
+    }
+}
+
 // Одна проверка: измеряет ресурсы заданное время и по желанию сама переключает треки, чтобы набрать много смен без участия человека.
 internal sealed class ResourceSession
 {
@@ -361,6 +499,11 @@ internal sealed class ResourceSession
 
     public int InputDetections { get; private set; }
 
+    // Считать подвисания UI-потока за время замера (создаётся на потоке интерфейса, поэтому включается только из окна диагностики).
+    public bool TrackUiHitches { get; init; }
+
+    public UiHitchSummary? Hitches { get; private set; }
+
     public async Task<IReadOnlyList<ResourceSample>> RunAsync(
         Action? nextTrack, IProgress<(double Fraction, ResourceSample Last)>? progress, CancellationToken token)
     {
@@ -372,6 +515,8 @@ internal sealed class ResourceSession
         int trackChanges = 0;
         uint lastInput = TrackUserInput ? UserInputMonitor.LastInputTick() : 0u;
         InputDetections = 0;
+        Hitches = null;
+        using UiHitchMonitor? hitchMonitor = TrackUiHitches ? new UiHitchMonitor() : null;
 
         try
         {
@@ -409,6 +554,7 @@ internal sealed class ResourceSession
             // Остановка пользователем: возвращаем то, что успели измерить.
         }
 
+        Hitches = hitchMonitor?.Summarize();
         return samples;
     }
 }

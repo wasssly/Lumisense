@@ -13,7 +13,8 @@ internal partial class DiagnosticsWindow : FluentWindow
 {
     private const double WatchWarmupMinutes = 30;
 
-    private sealed record RunOutcome(IReadOnlyList<ResourceSample> Samples, int InputDetections, string? Failure);
+    private sealed record RunOutcome(
+        IReadOnlyList<ResourceSample> Samples, int InputDetections, string? Failure, UiHitchSummary? Hitches = null, string? Context = null);
 
     private readonly AppSettings _settings;
     private readonly IDiagnosticsHost _host;
@@ -37,6 +38,7 @@ internal partial class DiagnosticsWindow : FluentWindow
         AccessibilityPreferences.ApplyToWindow(this, settings);
         LocalizationService.Apply(this);
 
+        // Во время замера окно сворачивается: без собственной кнопки на панели задач его нечем вернуть, и оно «теряется».
         foreach (ResourceScenario scenario in ResourceScenarios.All)
         {
             ScenarioCombo.Items.Add(new ComboBoxItem
@@ -125,15 +127,17 @@ internal partial class DiagnosticsWindow : FluentWindow
             Duration = TimeSpan.FromSeconds(60),
             SampleInterval = TimeSpan.FromSeconds(1),
             LoadMode = true,
-            TrackUserInput = true
+            TrackUserInput = true,
+            TrackUiHitches = true
         };
         await RunAsync(
             session.Title, warmupMinutes: 0, loadMode: true, QuickButton, minimize: false,
             status: LocalizationService.Translate("Идёт проверка…"),
             async (progress, token) =>
             {
+                string context = DescribeContext();
                 IReadOnlyList<ResourceSample> samples = await session.RunAsync(null, progress, token);
-                return new RunOutcome(samples, session.InputDetections, null);
+                return new RunOutcome(samples, session.InputDetections, null, session.Hitches, context);
             });
     }
 
@@ -151,7 +155,7 @@ internal partial class DiagnosticsWindow : FluentWindow
 
         string title = LocalizationService.Translate(scenario.Title);
         System.Windows.MessageBoxResult answer = LocalizedMessageBox.Show(
-            LocalizationService.Format("Начать замер «{0}»? Плеер сам переключит режим окна и воспроизведение и вернёт всё как было. На время замера (около 70 секунд) не двигайте мышь, не нажимайте клавиши и не запускайте другие программы. Окно диагностики свернётся и вернётся с результатом.", title),
+            LocalizationService.Format("Начать замер «{0}»? Плеер сам переключит режим окна и воспроизведение и вернёт всё как было. На время замера (около 70 секунд) не двигайте мышь, не нажимайте клавиши и не запускайте другие программы. Окна диагностики и настроек свернутся и вернутся с результатом.", title),
             LocalizationService.Translate("Замер по сценарию"),
             System.Windows.MessageBoxButton.YesNo,
             System.Windows.MessageBoxImage.Information,
@@ -163,8 +167,9 @@ internal partial class DiagnosticsWindow : FluentWindow
             status: LocalizationService.Translate("Подготовка: переключаю режим и жду 8 секунд, затем замер…"),
             async (progress, token) =>
             {
-                ScenarioResult result = await ResourceScenarioRunner.RunAsync(scenario, _host, progress, token);
-                return new RunOutcome(result.Samples, result.InputDetections, result.FailureReason);
+                ScenarioResult result = await ResourceScenarioRunner.RunAsync(
+                    scenario, _host, progress, token, trackUiHitches: true, describeContext: DescribeContext);
+                return new RunOutcome(result.Samples, result.InputDetections, result.FailureReason, result.Hitches, result.Context);
             });
     }
 
@@ -220,7 +225,10 @@ internal partial class DiagnosticsWindow : FluentWindow
         });
 
         if (minimize)
+        {
+            MinimizeSettingsWindows();
             WindowState = WindowState.Minimized;
+        }
 
         RunOutcome outcome = new(Array.Empty<ResourceSample>(), 0, null);
         bool cancelled = false;
@@ -247,6 +255,7 @@ internal partial class DiagnosticsWindow : FluentWindow
 
         if (minimize)
         {
+            RestoreSettingsWindows();
             WindowState = WindowState.Normal;
             Activate();
         }
@@ -259,9 +268,62 @@ internal partial class DiagnosticsWindow : FluentWindow
         _lastSamples = outcome.Samples;
         _lastReport = outcome.Samples.Count == 0
             ? string.Empty
-            : ResourceReport.Build(title, outcome.Samples, warmupMinutes, loadMode, outcome.InputDetections);
+            : ResourceReport.Build(title, outcome.Samples, warmupMinutes, loadMode, outcome.InputDetections, outcome.Hitches, outcome.Context);
         ResultBox.Text = _lastReport;
         CopyButton.IsEnabled = SaveButton.IsEnabled = _lastReport.Length > 0;
+    }
+
+    // Окно настроек остаётся открытым и искажает замер (его слайдеры, страницы и фон тоже живут на этом же потоке),
+    // поэтому на время сценарного замера оно сворачивается и потом возвращается в прежнее состояние.
+    private readonly List<(Window Window, WindowState State)> _minimizedForRun = new();
+
+    private void MinimizeSettingsWindows()
+    {
+        _minimizedForRun.Clear();
+        foreach (SettingsWindow window in System.Windows.Application.Current.Windows.OfType<SettingsWindow>())
+        {
+            if (!window.IsVisible || window.WindowState == WindowState.Minimized) continue;
+
+            _minimizedForRun.Add((window, window.WindowState));
+            window.WindowState = WindowState.Minimized;
+        }
+    }
+
+    private void RestoreSettingsWindows()
+    {
+        foreach ((Window window, WindowState state) in _minimizedForRun)
+        {
+            if (window.IsLoaded) window.WindowState = state;
+        }
+
+        _minimizedForRun.Clear();
+    }
+
+    // Что реально работало во время замера: по этим строкам видно, чем объяснить нагрузку (остров, фон, подсветка строк и т. д.).
+    private string DescribeContext()
+    {
+        var lines = new List<string>();
+        string[] open = System.Windows.Application.Current.Windows.OfType<Window>()
+            .Where(window => window.IsVisible && window.WindowState != WindowState.Minimized)
+            .Select(window => window.GetType().Name)
+            .Distinct()
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+        lines.Add("Windows=" + string.Join(", ", open));
+        if (_minimizedForRun.Count > 0)
+            lines.Add("MinimizedForRun=" + string.Join(", ", _minimizedForRun.Select(item => item.Window.GetType().Name)));
+
+        lines.Add($"MiniPlayerStyle={_settings.MiniPlayerStyle}, MiniPlayerArtworkStyle={_settings.MiniPlayerArtworkStyle}, " +
+                  $"MiniPlayerProgressStyle={_settings.MiniPlayerProgressStyle}, MiniPlayerShowProgress={_settings.MiniPlayerShowProgress}, " +
+                  $"MiniPlayerShowArtworkProgress={_settings.MiniPlayerShowArtworkProgress}");
+        lines.Add($"IslandShape={_settings.IslandShape}, IslandBackdrop={_settings.IslandBackdrop}, IslandProgressRim={_settings.IslandProgressRim}, " +
+                  $"IslandRingSide={_settings.IslandRingSide}, IslandBlurTransitions={_settings.IslandBlurTransitions}, IslandMotionBlur={_settings.IslandMotionBlur}");
+        lines.Add($"ProgressBarStyle={_settings.ProgressBarStyle}, NowPlayingBackground={_settings.NowPlayingBackground}, " +
+                  $"NowPlayingProgressStyle={_settings.NowPlayingProgressStyle}, MainWindowLayout={_settings.MainWindowLayout}");
+        lines.Add($"LyricsDisplayMode={_settings.LyricsDisplayMode}, SyncedLyricsHighlightEffect={_settings.SyncedLyricsHighlightEffect}, " +
+                  $"SyncedLyricsBlurInactive={_settings.SyncedLyricsBlurInactive}, SyncedLyricsTransition={_settings.SyncedLyricsTransition}");
+        lines.Add($"ReduceMotion={_settings.ReduceMotion}, DisabledAnimationAreas={_settings.DisabledAnimationAreas.Count}, Theme={_settings.Theme}");
+        return string.Join(Environment.NewLine, lines);
     }
 
     private void CopyButton_Click(object sender, RoutedEventArgs e)
