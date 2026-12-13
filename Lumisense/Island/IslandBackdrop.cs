@@ -38,6 +38,7 @@ internal sealed class IslandBackdrop : FrameworkElement
     private readonly LevelSprings _springs = new(Bands, RiseSeconds, FallSeconds);
     private readonly float[] _spectrum = new float[SpectrumAnalyzer.Bands];
     private readonly Dictionary<(uint Rgb, int Step), Brush> _shades = [];
+    private readonly Point[] _wavePoints = new Point[WaveSamples + 1];
     private readonly long _start = Stopwatch.GetTimestamp();
     private Color[] _palette = [Colors.White, Colors.White, Colors.White];
     private Brush _waveFill = Brushes.Transparent;
@@ -218,19 +219,20 @@ internal sealed class IslandBackdrop : FrameworkElement
     // Гладкая волна спектра вдоль низа карточки: холм посередине (басы), спад к краям.
     private void DrawWave(DrawingContext dc, double w, double h)
     {
-        var points = new Point[WaveSamples + 1];
+        Point[] points = _wavePoints;
         for (int i = 0; i <= WaveSamples; i++)
         {
             double x = w * i / WaveSamples, share = Math.Abs(x / w - 0.5) * 2;
             points[i] = new Point(x, h - WaveBase - Sample(share) * h * WaveReach);
         }
 
+        // LineTo по точке вместо PolyLineTo(points[1..]): срезы выделяли два массива на каждый кадр, геометрия та же.
         var area = new StreamGeometry();
         using (StreamGeometryContext context = area.Open())
         {
             context.BeginFigure(new Point(0, h), true, true);
             context.LineTo(points[0], false, false);
-            context.PolyLineTo(points[1..], false, true);
+            for (int i = 1; i < points.Length; i++) context.LineTo(points[i], false, true);
             context.LineTo(new Point(w, h), false, false);
         }
 
@@ -241,7 +243,7 @@ internal sealed class IslandBackdrop : FrameworkElement
         using (StreamGeometryContext context = line.Open())
         {
             context.BeginFigure(points[0], false, false);
-            context.PolyLineTo(points[1..], true, true);
+            for (int i = 1; i < points.Length; i++) context.LineTo(points[i], true, true);
         }
 
         line.Freeze();
