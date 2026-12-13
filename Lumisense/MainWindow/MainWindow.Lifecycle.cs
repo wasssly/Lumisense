@@ -208,7 +208,8 @@ public partial class MainWindow
         _settings.PlayCounts = PlayCountManager.GetAll();
 
         if (asyncSave)
-            FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+            // Снимки списков выше уже отдельные копии; сериализацию большого JSON уводим с UI-потока.
+            FireAndForget(Task.Run(() => SettingsManager.SaveAsync(_settings)), "SaveSettingsAsync");
         else
             SettingsManager.Save(_settings, forceBackup: true);
     }

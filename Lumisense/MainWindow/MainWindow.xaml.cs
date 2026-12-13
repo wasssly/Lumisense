@@ -389,7 +389,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private void SettingsCheckpointTimer_Tick(object? sender, EventArgs e)
     {
         if (_isExiting) return;
-        FireAndForget(SettingsManager.SaveIfChangedAsync(_settings), "SaveSettingsCheckpointAsync");
+        // Проба и отпечаток обходят весь плейлист: на UI-потоке это раз в секунду съедало кадры при больших библиотеках.
+        FireAndForget(Task.Run(() => SettingsManager.SaveIfChangedAsync(_settings)), "SaveSettingsCheckpointAsync");
     }
 
     // Запуск с файлом из Проводника: восстановление плейлиста идёт в конструкторе и не должно загружать последний трек.

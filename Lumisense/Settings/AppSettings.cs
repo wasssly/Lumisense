@@ -793,6 +793,9 @@ public static class SettingsManager
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, MaxDepth = 16 };
     private static readonly SemaphoreSlim SaveGate = new(1, 1);
+
+    // Сериализация, публикация снимка и номер ревизии идут под одним замком: снимки из фона и из UI-потока не поменяются номерами.
+    private static readonly object SnapshotGate = new();
     private static long NextSaveRevision;
     private static long LastWrittenRevision;
     private static string? LastObservedSettingsJson;
@@ -966,11 +969,18 @@ public static class SettingsManager
     {
         try
         {
-            var json = JsonSerializer.Serialize(settings, JsonOptions);
-            // Публикуем готовый JSON до I/O: если процесс оборвётся в WriteJsonAtomic,
-            // аварийный обработчик сможет сохранить тот же снимок без чтения WPF-состояния.
-            Volatile.Write(ref LastObservedSettingsJson, json);
-            WriteJsonAtomic(json, Interlocked.Increment(ref NextSaveRevision), forceBackup);
+            string json;
+            long revision;
+            lock (SnapshotGate)
+            {
+                json = JsonSerializer.Serialize(settings, JsonOptions);
+                // Публикуем готовый JSON до I/O: если процесс оборвётся в WriteJsonAtomic,
+                // аварийный обработчик сможет сохранить тот же снимок без чтения WPF-состояния.
+                Volatile.Write(ref LastObservedSettingsJson, json);
+                revision = Interlocked.Increment(ref NextSaveRevision);
+            }
+
+            WriteJsonAtomic(json, revision, forceBackup);
             return true;
         }
         catch (Exception ex)
@@ -997,16 +1007,21 @@ public static class SettingsManager
         }
     }
 
-    // Сериализация — коротко на вызывающем потоке, запись и замена файла — в фоне; SemaphoreSlim не даёт двум
-    // автосохранениям поменять результаты местами. Финальный Save() при закрытии остаётся синхронным.
+    // Сериализация идёт на вызывающем потоке, поэтому периодические сохранения запускают через Task.Run, а запись и замена
+    // файла — всегда в фоне; SemaphoreSlim не даёт двум автосохранениям поменять результаты местами. Финальный Save() синхронный.
     public static async Task SaveAsync(AppSettings settings)
     {
-        string json;
         try
         {
-            json = JsonSerializer.Serialize(settings, JsonOptions);
-            Volatile.Write(ref LastObservedSettingsJson, json);
-            var revision = Interlocked.Increment(ref NextSaveRevision);
+            string json;
+            long revision;
+            lock (SnapshotGate)
+            {
+                json = JsonSerializer.Serialize(settings, JsonOptions);
+                Volatile.Write(ref LastObservedSettingsJson, json);
+                revision = Interlocked.Increment(ref NextSaveRevision);
+            }
+
             await Task.Run(() => WriteJsonAtomic(json, revision)).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -1025,39 +1040,44 @@ public static class SettingsManager
         try
         {
             string json;
-            string probe;
-            ulong bulk;
-            string? observed = Volatile.Read(ref LastObservedSettingsJson);
-            try
+            long revision;
+            lock (SnapshotGate)
             {
-                probe = JsonSerializer.Serialize(settings, ChangeProbeOptions);
-                bulk = ComputeBulkFingerprint(settings);
+                string probe;
+                ulong bulk;
+                string? observed = Volatile.Read(ref LastObservedSettingsJson);
+                try
+                {
+                    probe = JsonSerializer.Serialize(settings, ChangeProbeOptions);
+                    bulk = ComputeBulkFingerprint(settings);
 
-                // Ничего не менялось с прошлой проверки, и сохранённый снимок тот же (любой Save подменяет строку): полный JSON не нужен.
-                if (observed is not null && ReferenceEquals(observed, LastProbeObserved) &&
-                    bulk == LastBulkFingerprint && string.Equals(probe, LastProbeJson, StringComparison.Ordinal))
+                    // Ничего не менялось с прошлой проверки, и сохранённый снимок тот же (любой Save подменяет строку): полный JSON не нужен.
+                    if (observed is not null && ReferenceEquals(observed, LastProbeObserved) &&
+                        bulk == LastBulkFingerprint && string.Equals(probe, LastProbeJson, StringComparison.Ordinal))
+                        return;
+
+                    json = JsonSerializer.Serialize(settings, JsonOptions);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warn($"Не удалось подготовить snapshot настроек ({SettingsFilePath}): {ex.Message}");
                     return;
+                }
 
-                json = JsonSerializer.Serialize(settings, JsonOptions);
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn($"Не удалось подготовить snapshot настроек ({SettingsFilePath}): {ex.Message}");
-                return;
-            }
+                LastProbeJson = probe;
+                LastBulkFingerprint = bulk;
 
-            LastProbeJson = probe;
-            LastBulkFingerprint = bulk;
+                if (string.Equals(json, observed, StringComparison.Ordinal))
+                {
+                    LastProbeObserved = observed;
+                    return;
+                }
 
-            if (string.Equals(json, observed, StringComparison.Ordinal))
-            {
-                LastProbeObserved = observed;
-                return;
+                LastProbeObserved = json;
+                Volatile.Write(ref LastObservedSettingsJson, json);
+                revision = Interlocked.Increment(ref NextSaveRevision);
             }
 
-            LastProbeObserved = json;
-            Volatile.Write(ref LastObservedSettingsJson, json);
-            var revision = Interlocked.Increment(ref NextSaveRevision);
             await Task.Run(() => WriteJsonAtomic(json, revision)).ConfigureAwait(false);
         }
         catch (Exception ex)
