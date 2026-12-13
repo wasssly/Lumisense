@@ -10,9 +10,7 @@ public abstract class MaterialWaveElement : FrameworkElement
     // Время выхода амплитуды на максимум или в ноль.
     private const double AmplitudeEaseSeconds = 0.4;
 
-    // Не чаще 60 раз в секунду: на мониторах 120–240 Гц перерисовка волнистой линии на каждом кадре даёт лишнюю нагрузку
-    // на процессор. Порог чуть ниже 1/60 с, чтобы на 60 Гц не терялись кадры.
-    private const double MinFrameIntervalSeconds = 0.0155;
+    // Не чаще 60 раз в секунду, в общих кадрах с остальными анимациями: см. FrameClock.
 
     // Скорость бега волны (px/с) задаёт потомок: у полосы и кольца вокруг обложки она своя.
     protected abstract double WaveSpeed { get; }
@@ -109,7 +107,7 @@ public abstract class MaterialWaveElement : FrameworkElement
         // WPF может вызвать событие несколько раз за один кадр.
         if (now == _lastFrame) return;
 
-        if (_lastFrame != TimeSpan.Zero && (now - _lastFrame).TotalSeconds < MinFrameIntervalSeconds) return;
+        if (!FrameClock.IsTick(e)) return;
 
         double dt = _lastFrame == TimeSpan.Zero ? 0.0 : Math.Min((now - _lastFrame).TotalSeconds, 0.1);
         _lastFrame = now;

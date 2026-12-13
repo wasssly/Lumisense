@@ -199,7 +199,12 @@ public partial class NowPlayingWindow
             return;
         }
 
+        // Общий счётчик кадров (FrameClock): не чаще 60 раз в секунду и в тех же кадрах, что остальные анимации окна.
+        // Пропущенный кадр время не теряет: _dynamicLastTime остаётся прежним, и следующий шаг будет больше.
+        if (!FrameClock.IsTick(e)) return;
+
         double delta = _dynamicLastTime == TimeSpan.MinValue ? 0 : (args.RenderingTime - _dynamicLastTime).TotalSeconds;
+
         _dynamicLastTime = args.RenderingTime;
         delta = Math.Clamp(delta, 0, 0.1);
 

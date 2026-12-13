@@ -97,6 +97,9 @@ public sealed class LyricsLineSpringShifter
 
     private void OnRendering(object? sender, EventArgs e)
     {
+        // Не чаще 60 раз в секунду, в общих кадрах с остальными анимациями (FrameClock); время до пропущенного кадра копится в delta.
+        if (!FrameClock.IsTick(e)) return;
+
         TimeSpan now = ((RenderingEventArgs)e).RenderingTime;
         double delta = _lastFrame == TimeSpan.MinValue ? 1.0 / 60 : (now - _lastFrame).TotalSeconds;
         // Событие может прийти дважды за один кадр с тем же временем.

@@ -35,7 +35,7 @@ public partial class NowPlayingWindow : Window
     private bool _lyricsVariantsLrcLibLoaded;
     private bool _lyricsVariantsExtraLoaded;
     private bool _lyricsVariantBusy;
-    private DispatcherTimer? _ambientMotionTimer;
+    private FrameTimer? _ambientMotionTimer;
     private double _ambientMotionTime;
     private double _ambientSpeed = 1.0;
     private double _ambientTargetSpeed = 1.0;
@@ -1614,10 +1614,9 @@ public partial class NowPlayingWindow : Window
     {
         if (_ambientMotionTimer is not null) return;
 
-        _ambientMotionTimer = new DispatcherTimer(DispatcherPriority.Render)
-        {
-            Interval = TimeSpan.FromMilliseconds(33)
-        };
+        // Облака и mesh тикают в общих кадрах FrameClock (до 60 кадров/с, раньше таймер на 33 мс давал 30 и попадал в
+        // отдельные кадры). Скорость не меняется: шаг считается по реальному времени.
+        _ambientMotionTimer = new FrameTimer();
         _ambientMotionTimer.Tick += AmbientMotionTimer_Tick;
 
         // Возобновляем и останавливаем фоновые анимации при показе, сворачивании и скрытии окна.

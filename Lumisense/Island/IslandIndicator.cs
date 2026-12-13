@@ -114,6 +114,10 @@ internal sealed class IslandIndicator : FrameworkElement
 
     private void OnRendering(object? sender, EventArgs e)
     {
+        // Общий счётчик кадров (FrameClock): не чаще 60 раз в секунду и в тех же кадрах, что подсветка и волна острова.
+        // Пропущенный кадр время не теряет: оно копится до следующего.
+        if (!FrameClock.IsTick(e)) return;
+
         long now = Stopwatch.GetTimestamp();
         double step = Math.Min(Stopwatch.GetElapsedTime(_last, now).TotalSeconds, LongestStep);
         if (step <= 0) return;

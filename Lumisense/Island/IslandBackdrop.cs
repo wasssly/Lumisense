@@ -18,7 +18,7 @@ internal sealed class IslandBackdrop : FrameworkElement
     }
 
     private const int Bands = 16, PatchCount = 4, MatrixRows = 4, OpacitySteps = 64, WaveSamples = 48;
-    private const double RiseSeconds = 0.04, FallSeconds = 0.27, LongestStep = 0.05, ShortestStep = 0.016;
+    private const double RiseSeconds = 0.04, FallSeconds = 0.27, LongestStep = 0.05;
     private const double GlowBase = 0.16, GlowGain = 0.5, GlowWidth = 0.26, GlowWidthGain = 0.1, GlowHeight = 0.3, GlowHeightGain = 0.4, DriftRange = 0.06;
     private const double ColumnPitch = 8, RowPitch = 6.5, DotRadius = 1.5, MatrixBottom = 7, SideInset = 6, EdgeClearance = 3;
     private const double UnlitOpacity = 0.08, LitOpacity = 0.85, LitReach = 1.1, Absent = 0.01;
@@ -146,9 +146,10 @@ internal sealed class IslandBackdrop : FrameworkElement
 
     private void OnRendering(object? sender, EventArgs e)
     {
+        if (!FrameClock.IsTick(e)) return;
+
         long now = Stopwatch.GetTimestamp();
         double step = Stopwatch.GetElapsedTime(_last, now).TotalSeconds;
-        if (step < ShortestStep) return;
 
         _last = now;
         if (!_active) Stop();
