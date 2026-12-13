@@ -173,6 +173,96 @@ internal partial class DiagnosticsWindow : FluentWindow
             });
     }
 
+    // Страницы окна настроек в порядке меню; ключи те же, что принимает SettingsWindow.NavigateToPage.
+    private static readonly string[] SettingsPageKeys =
+    {
+        "Appearance", "Window", "Playback", "Progress", "Library", "Cover", "Lyrics", "Integrations",
+        "Notifications", "Equalizer", "MiniPlayer", "Island", "Hotkeys", "Profile", "About"
+    };
+
+    private async void SettingsTourButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsRunning)
+        {
+            _cts?.Cancel();
+            return;
+        }
+
+        SettingsWindow? settingsWindow = System.Windows.Application.Current.Windows.OfType<SettingsWindow>()
+            .FirstOrDefault(window => window.IsVisible && window.WindowState != WindowState.Minimized);
+        if (settingsWindow is null)
+        {
+            LocalizedMessageBox.Show(
+                LocalizationService.Translate("Откройте окно настроек (оно должно быть развёрнуто) и запустите проход снова."),
+                LocalizationService.Translate("Проход по настройкам"),
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information,
+                System.Windows.MessageBoxResult.OK);
+            return;
+        }
+
+        const int PauseMs = 450;
+        var session = new ResourceSession
+        {
+            Title = LocalizationService.Translate("Проход по настройкам"),
+            Duration = TimeSpan.FromMilliseconds(SettingsPageKeys.Length * 2 * (PauseMs + 250) + 3000),
+            SampleInterval = TimeSpan.FromSeconds(1),
+            LoadMode = true,
+            TrackUserInput = true,
+            TrackUiHitches = true
+        };
+
+        await RunAsync(
+            session.Title, warmupMinutes: 0, loadMode: true, SettingsTourButton, minimize: false,
+            status: LocalizationService.Translate("Идёт проход по страницам настроек…"),
+            async (progress, token) =>
+            {
+                string context = DescribeContext();
+                Task<string> tour = TourSettingsPagesAsync(settingsWindow, PauseMs, token);
+                IReadOnlyList<ResourceSample> samples = await session.RunAsync(null, progress, token);
+                string table = await tour;
+                return new RunOutcome(samples, session.InputDetections, null, session.Hitches, context + Environment.NewLine + table);
+            });
+    }
+
+    // Два круга по страницам: первый показывает цену открытия ещё не прогретой страницы, второй — повторного. Время до простоя
+    // (ApplicationIdle) — это то, сколько интерфейс реально занят после переключения; в скобках — только обработчик NavItem_Checked.
+    private static async Task<string> TourSettingsPagesAsync(SettingsWindow window, int pauseMs, CancellationToken token)
+    {
+        var first = new Dictionary<string, (double Idle, double Handler, double WriteMiB, int Gen2)>();
+        var second = new Dictionary<string, (double Idle, double Handler, double WriteMiB, int Gen2)>();
+        for (int round = 0; round < 2; round++)
+        {
+            foreach (string key in SettingsPageKeys)
+            {
+                token.ThrowIfCancellationRequested();
+                double writeBefore = ResourceSampler.CurrentIoWriteMiB();
+                int gen2Before = GC.CollectionCount(2);
+                long start = Stopwatch.GetTimestamp();
+                window.NavigateToPage(key);
+                double handler = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                double idle = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                (round == 0 ? first : second)[key] = (idle, handler, ResourceSampler.CurrentIoWriteMiB() - writeBefore, GC.CollectionCount(2) - gen2Before);
+                await Task.Delay(pauseMs, token);
+            }
+        }
+
+        var text = new System.Text.StringBuilder();
+        text.AppendLine();
+        text.AppendLine(LocalizationService.Translate("Страницы настроек, мс до простоя (в скобках обработчик): первый заход / повторный"));
+        foreach (string key in SettingsPageKeys)
+        {
+            var a = first[key];
+            var b = second[key];
+            text.AppendLine(LocalizationService.Format("{0}: {1} ({2}) / {3} ({4}); запись на диск {5} / {6} МиБ, сборок 2-го поколения {7} / {8}", key,
+                Math.Round(a.Idle), Math.Round(a.Handler), Math.Round(b.Idle), Math.Round(b.Handler),
+                Math.Round(a.WriteMiB, 2), Math.Round(b.WriteMiB, 2), a.Gen2, b.Gen2));
+        }
+
+        return text.ToString();
+    }
+
     private async void LeakButton_Click(object sender, RoutedEventArgs e)
     {
         if (IsRunning)
@@ -207,7 +297,7 @@ internal partial class DiagnosticsWindow : FluentWindow
         Func<IProgress<(double Fraction, ResourceSample Last)>, CancellationToken, Task<RunOutcome>> work)
     {
         _cts = new CancellationTokenSource();
-        Wpf.Ui.Controls.Button[] all = { QuickButton, ScenarioButton, LeakButton };
+        Wpf.Ui.Controls.Button[] all = { QuickButton, ScenarioButton, SettingsTourButton, LeakButton };
         foreach (Wpf.Ui.Controls.Button button in all) button.IsEnabled = button == runButton;
         runButton.Content = LocalizationService.Translate("Остановить");
         CopyButton.IsEnabled = false;
@@ -260,7 +350,7 @@ internal partial class DiagnosticsWindow : FluentWindow
             Activate();
         }
 
-        runButton.Content = LocalizationService.Translate(runButton == LeakButton ? "Запустить проверку" : runButton == ScenarioButton ? "Запустить замер" : "Запустить проверку");
+        runButton.Content = LocalizationService.Translate(runButton == ScenarioButton ? "Запустить замер" : runButton == SettingsTourButton ? "Запустить проход" : "Запустить проверку");
         foreach (Wpf.Ui.Controls.Button button in all) button.IsEnabled = true;
         RunProgress.Visibility = Visibility.Collapsed;
         StatusText.Text = outcome.Failure ?? LocalizationService.Translate(cancelled ? "Проверка остановлена" : "Проверка завершена");

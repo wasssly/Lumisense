@@ -106,6 +106,13 @@ internal sealed class ResourceSampler : IDisposable
         }
     }
 
+    // Сколько МиБ процесс записал с запуска: для замера записи отдельным действием (например, переключением страницы).
+    internal static double CurrentIoWriteMiB()
+    {
+        using Process process = Process.GetCurrentProcess();
+        return ReadIoWriteMiB(process.Handle);
+    }
+
     private static double ReadIoWriteMiB(IntPtr process)
     {
         try

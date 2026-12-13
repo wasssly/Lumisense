@@ -63,6 +63,17 @@
                 <Border Padding="16" Margin="0,0,0,12" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
+                        <TextBlock Text="Проход по настройкам" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,0,0,12"
+                                   Text="Плеер сам переключает все страницы настроек два раза подряд и записывает, сколько каждая открывается впервые и повторно, а также подвисания интерфейса. Окно настроек должно быть открыто, лучше сразу после запуска плеера: тогда видно открытие непрогретых страниц. Не двигайте мышь и не нажимайте клавиши (около 30 секунд)." />
+                        <ui:Button x:Name="SettingsTourButton" Content="Запустить проход" Appearance="Secondary" HorizontalAlignment="Left"
+                                   Click="SettingsTourButton_Click" />
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="16" Margin="0,0,0,12" CornerRadius="8"
+                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+                    <StackPanel>
                         <TextBlock Text="Проверка утечек памяти" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,0,0,12"
                                    Text="Долгий замер с автоматической сменой треков. Нужен плейлист хотя бы на 100 треков с включённым перемешиванием. Окно диагностики можно свернуть, но не закрывать до конца проверки." />
