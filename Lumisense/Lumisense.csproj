@@ -27,7 +27,8 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <PublishReadyToRun>false</PublishReadyToRun>
+    <!-- Заранее скомпилированный код сборок приложения и NuGet-библиотек: меньше работы JIT при запуске и первом открытии окон. Цена — больший размер публикации. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
     <TieredPGO>false</TieredPGO>
 
   </PropertyGroup>
