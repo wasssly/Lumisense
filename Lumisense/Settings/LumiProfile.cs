@@ -55,6 +55,7 @@ public static class LumiProfileIO
         clone.PlayCounts = new Dictionary<string, int>();
         clone.TotalListenSeconds = 0;
         clone.StatsStartedAt = null;
+        clone.ListenSecondsByDay = new Dictionary<string, int>();
 
         return clone;
     }

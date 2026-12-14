@@ -286,6 +286,12 @@ internal static class SettingsIntegrityService
         settings.MiniPlayerArtworkProgressThickness = ClampFinite(
             settings.MiniPlayerArtworkProgressThickness, 2.0, 4.0, defaults.MiniPlayerArtworkProgressThickness);
         settings.TotalListenSeconds = Math.Max(0, double.IsFinite(settings.TotalListenSeconds) ? settings.TotalListenSeconds : 0);
+        // Ручная правка или порча файла не должна ломать окно статистики: берём только валидные даты и неотрицательные значения.
+        settings.ListenSecondsByDay = (settings.ListenSecondsByDay ?? new Dictionary<string, int>())
+            .Where(kv => kv.Value > 0 && DateTime.TryParseExact(kv.Key, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
+            .OrderByDescending(kv => kv.Key, StringComparer.Ordinal).Take(AppSettings.ListenHistoryMaxDays)
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
         settings.LastPositionSeconds = Math.Max(0, double.IsFinite(settings.LastPositionSeconds) ? settings.LastPositionSeconds : 0);
 
         settings.PlayerViewMode = AllowedOrNull(settings.PlayerViewMode, "Square", "Rectangular", "Mini");

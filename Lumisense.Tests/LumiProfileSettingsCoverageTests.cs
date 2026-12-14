@@ -20,7 +20,8 @@ public sealed class LumiProfileSettingsCoverageTests
         nameof(AppSettings.SavedQueue), nameof(AppSettings.ShuffleHistory), nameof(AppSettings.ShuffleHistoryIndex), nameof(AppSettings.ShuffleBag),
         nameof(AppSettings.LastTrackPath), nameof(AppSettings.LastPositionSeconds),
         nameof(AppSettings.WasPlayingOnClose), nameof(AppSettings.WasMiniPlayerOnClose),
-        nameof(AppSettings.PlayCounts), nameof(AppSettings.TotalListenSeconds), nameof(AppSettings.StatsStartedAt)
+        nameof(AppSettings.PlayCounts), nameof(AppSettings.TotalListenSeconds), nameof(AppSettings.StatsStartedAt),
+        nameof(AppSettings.ListenSecondsByDay)
     };
 
     // Не переносятся по другим причинам (причина указана рядом).

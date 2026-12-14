@@ -786,6 +786,26 @@ public class AppSettings
     // Момент начала сбора статистики (первое прослушивание после появления этой версии), null — накоплений не было;
     // ISO 8601 ("O"), парсится через DateTime.TryParse, некорректное значение не показываем.
     public string? StatsStartedAt { get; set; }
+
+    // Дата "yyyy-MM-dd" → секунды прослушивания за день; хранится не больше ListenHistoryMaxDays записей
+    // (~25 байт на день), поэтому растёт ограниченно и пишется вместе с обычным сохранением настроек.
+    public const int ListenHistoryMaxDays = 365;
+    public Dictionary<string, int> ListenSecondsByDay { get; set; } = new();
+
+    public void AddListenSeconds(double seconds, DateTime now)
+    {
+        int whole = (int)Math.Round(seconds);
+        if (whole <= 0) return;
+        ListenSecondsByDay ??= new Dictionary<string, int>();
+        string key = now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        ListenSecondsByDay[key] = ListenSecondsByDay.TryGetValue(key, out int old) ? old + whole : whole;
+        if (ListenSecondsByDay.Count <= ListenHistoryMaxDays) return;
+
+        // Формат даты сортируется как строка, поэтому старейшие ключи — минимальные.
+        foreach (var stale in ListenSecondsByDay.Keys.OrderBy(k => k, StringComparer.Ordinal)
+                     .Take(ListenSecondsByDay.Count - ListenHistoryMaxDays).ToList())
+            ListenSecondsByDay.Remove(stale);
+    }
 }
 
 // Загрузка и сохранение настроек в %AppData%\Lumisense\settings.json

@@ -216,6 +216,7 @@ public partial class MainWindow
         if (!_playbackClock.IsRunning) return;
         _playbackClock.Stop();
         _settings.TotalListenSeconds += _playbackClock.Elapsed.TotalSeconds;
+        _settings.AddListenSeconds(_playbackClock.Elapsed.TotalSeconds, DateTime.Now);
         _playbackClock.Reset();
     }
 
