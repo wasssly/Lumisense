@@ -188,6 +188,8 @@ public static class IconPacks
         "IconSpeaker2", "IconSpeakerMute", "IconSpeed", "IconStop", "IconSun", "IconSync",
         "IconTelegram", "IconWindow", "IconWrench",
         "IconHeadphones", "IconBluetooth", "IconMonitor", "IconUsb", "IconSpeakerHifi", "IconAudioWave", "IconDigitalOutput",
+        "IconArrowRight", "IconArrowUpRight", "IconTag", "IconPieSlice", "IconWarning", "IconSave",
+        "IconClock", "IconFolderOpen", "IconPulse", "IconChecklist",
         "IconEqualizer", "IconSliders", "IconPlug", "IconProfile", "IconPalette", "IconImage", "IconDownload", "IconLibrary", "IconIsland",
     };
 
