@@ -2,34 +2,37 @@ using System.Windows;
 
 namespace Lumisense;
 
-// Все системные диалоги проходят через один слой: MessageBox не входит в visual tree,
-// поэтому обычный обход окна не может перевести его текст при открытии.
+// Все диалоги проходят через один слой: он переводит текст (окно вне visual tree не переводится обходом)
+// и показывает AppMessageWindow в стиле WPF UI вместо системного MessageBox.
 public static class LocalizedMessageBox
 {
+    private static MessageBoxResult Display(Window? owner, string text, string caption, MessageBoxButton button,
+        MessageBoxImage icon, MessageBoxResult defaultResult) =>
+        AppMessageWindow.Show(owner, LocalizationService.Translate(text), LocalizationService.Translate(caption),
+            button, icon, defaultResult);
+
     public static MessageBoxResult Show(string messageBoxText) =>
-        MessageBox.Show(LocalizationService.Translate(messageBoxText));
+        Display(null, messageBoxText, "", MessageBoxButton.OK, MessageBoxImage.None, MessageBoxResult.None);
 
     public static MessageBoxResult Show(string messageBoxText, string caption) =>
-        MessageBox.Show(LocalizationService.Translate(messageBoxText), LocalizationService.Translate(caption));
+        Display(null, messageBoxText, caption, MessageBoxButton.OK, MessageBoxImage.None, MessageBoxResult.None);
 
     public static MessageBoxResult Show(string messageBoxText, string caption,
         MessageBoxButton button, MessageBoxImage icon) =>
-        MessageBox.Show(LocalizationService.Translate(messageBoxText), LocalizationService.Translate(caption), button, icon);
+        Display(null, messageBoxText, caption, button, icon, MessageBoxResult.None);
 
     public static MessageBoxResult Show(string messageBoxText, string caption,
         MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult) =>
-        MessageBox.Show(LocalizationService.Translate(messageBoxText), LocalizationService.Translate(caption),
-            button, icon, defaultResult);
+        Display(null, messageBoxText, caption, button, icon, defaultResult);
 
     public static MessageBoxResult Show(Window owner, string messageBoxText, string caption) =>
-        MessageBox.Show(owner, LocalizationService.Translate(messageBoxText), LocalizationService.Translate(caption));
+        Display(owner, messageBoxText, caption, MessageBoxButton.OK, MessageBoxImage.None, MessageBoxResult.None);
 
     public static MessageBoxResult Show(Window owner, string messageBoxText, string caption,
         MessageBoxButton button, MessageBoxImage icon) =>
-        MessageBox.Show(owner, LocalizationService.Translate(messageBoxText), LocalizationService.Translate(caption), button, icon);
+        Display(owner, messageBoxText, caption, button, icon, MessageBoxResult.None);
 
     public static MessageBoxResult Show(Window owner, string messageBoxText, string caption,
         MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult) =>
-        MessageBox.Show(owner, LocalizationService.Translate(messageBoxText), LocalizationService.Translate(caption),
-            button, icon, defaultResult);
+        Display(owner, messageBoxText, caption, button, icon, defaultResult);
 }
