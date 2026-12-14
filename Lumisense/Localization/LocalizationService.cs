@@ -1666,7 +1666,7 @@ public static class LocalizationService
         ["Минуту измеряет, сколько процессора и памяти занимает плеер. Включите музыку и оставьте плеер в том виде, в каком вы им обычно пользуетесь (главное окно, мини-плеер или трей)."] = "Measures for a minute how much processor and memory the player uses. Start some music and leave the player the way you normally use it (main window, mini player or tray).",
         ["Запустить проверку"] = "Start check",
         ["Проверка утечек памяти"] = "Memory leak check",
-        ["Долгий замер с автоматической сменой треков. Нужен плейлист хотя бы на 100 треков с включённым перемешиванием. Окно диагностики можно свернуть, но не закрывать до конца проверки."] = "A long measurement with automatic track changes. It needs a playlist of at least 100 tracks with shuffle on. You can minimize the diagnostics window, but do not close it until the check is finished.",
+        ["Долгий замер с автоматической сменой треков. Нужен плейлист хотя бы на 100 треков с включённым перемешиванием. Окно диагностики можно свернуть, но не закрывать до конца проверки. Во время проверки не пользуйтесь самим плеером (не ставьте на паузу, не меняйте треки, настройки и окна) и не отправляйте компьютер в сон; другие программы можно использовать как обычно."] = "A long measurement with automatic track changes. It needs a playlist of at least 100 tracks with shuffle on. You can minimize the diagnostics window, but do not close it until the check is finished. During the check, do not use the player itself (do not pause, or change tracks, settings or windows) and do not put the computer to sleep; other programs can be used as usual.",
         ["30 минут"] = "30 minutes",
         ["1 час"] = "1 hour",
         ["2 часа"] = "2 hours",
