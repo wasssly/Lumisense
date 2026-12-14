@@ -44,7 +44,6 @@ public partial class MainWindow
         MoreActionsPopup.PopupAnimation = PopupAnimation.None;
         MoreMenuHeader.Visibility = Visibility.Visible;
         MoreMenuSurface.Padding = new Thickness(8, 0, 0, 8);
-        MoreMenuSurface.ClipToBounds = true;
         MoreActionsItemsPanel.Margin = new Thickness(0, 0, 8, 0);
         SetMoreMenuCross(1);
 
@@ -57,8 +56,9 @@ public partial class MainWindow
         if (SpringMotion.Reduced(null)) return;
 
         _moreMenuItems = [.. MoreActionsItemsPanel.Children.OfType<UIElement>().Where(item => item.Visibility == Visibility.Visible)];
-        MoreMenuSurface.Width = MoreActionsButton.ActualWidth;
-        MoreMenuSurface.Height = MoreActionsButton.ActualHeight;
+        // Поверхность сразу имеет итоговый размер, а растёт только её обрезка: так разметка кнопок считается один раз, а не на
+        // каждом кадре пружины (перерасчёт при изменении Width/Height и давал рывки).
+        SetMoreMenuClip(MoreActionsButton.ActualWidth, MoreActionsButton.ActualHeight, 4);
         foreach (UIElement item in _moreMenuItems)
         {
             item.Opacity = 0;
@@ -66,6 +66,14 @@ public partial class MainWindow
         }
 
         SetMoreMenuCross(0);
+    }
+
+    private void SetMoreMenuClip(double width, double height, double radius)
+    {
+        width = Math.Max(0, width);
+        height = Math.Max(0, height);
+        MoreMenuSurface.Clip = new RectangleGeometry(
+            new Rect(Math.Max(0, _moreMenuFinal.Width - width), 0, width, height), radius, radius);
     }
 
     private void SetMoreMenuCross(double x)
@@ -89,8 +97,8 @@ public partial class MainWindow
         if (!_moreMenuSpring || SpringMotion.Reduced(null)) return;
 
         System.Windows.Size final = _moreMenuFinal;
-        var width = new SpringValue { Value = MoreMenuSurface.Width, Target = final.Width };
-        var height = new SpringValue { Value = MoreMenuSurface.Height, Target = final.Height };
+        var width = new SpringValue { Value = MoreActionsButton.ActualWidth, Target = final.Width };
+        var height = new SpringValue { Value = MoreActionsButton.ActualHeight, Target = final.Height };
         var cross = new SpringValue { Value = 0, Target = 1 };
         MotionTokens.MenuWidth.ApplyTo(width);
         MotionTokens.MenuHeight.ApplyTo(height);
@@ -109,9 +117,7 @@ public partial class MainWindow
         _moreMenuTrack = new SpringTrack(
             () =>
             {
-                MoreMenuSurface.Width = Math.Max(0, width.Value);
-                MoreMenuSurface.Height = Math.Max(0, height.Value);
-                MoreMenuSurface.CornerRadius = new CornerRadius(4 + 4 * Math.Clamp(cross.Value, 0, 1));
+                SetMoreMenuClip(width.Value, height.Value, 4 + 4 * Math.Clamp(cross.Value, 0, 1));
                 SetMoreMenuCross(cross.Value);
 
                 double elapsed = clock.Elapsed.TotalSeconds;
@@ -132,6 +138,7 @@ public partial class MainWindow
         {
             KeepAlive = () => Array.Exists(started, begun => !begun),
             Settled = FinishMoreMenuFrame,
+            FullRate = true,
         };
         SpringRunner.Start(_moreMenuTrack);
     }
@@ -139,9 +146,7 @@ public partial class MainWindow
     // Меню доехало до размера: выставляем авторазмер, чтобы поверхность следовала за содержимым (например, при смене языка).
     private void FinishMoreMenuFrame()
     {
-        MoreMenuSurface.ClearValue(FrameworkElement.WidthProperty);
-        MoreMenuSurface.ClearValue(FrameworkElement.HeightProperty);
-        MoreMenuSurface.CornerRadius = new CornerRadius(8);
+        MoreMenuSurface.ClearValue(UIElement.ClipProperty);
         SetMoreMenuCross(1);
         foreach (UIElement item in _moreMenuItems)
         {
@@ -160,13 +165,11 @@ public partial class MainWindow
             _moreMenuTrack = null;
         }
 
-        MoreMenuSurface.ClearValue(FrameworkElement.WidthProperty);
-        MoreMenuSurface.ClearValue(FrameworkElement.HeightProperty);
+        MoreMenuSurface.ClearValue(UIElement.ClipProperty);
         MoreMenuHost.ClearValue(FrameworkElement.WidthProperty);
         MoreMenuHost.ClearValue(FrameworkElement.HeightProperty);
         MoreMenuSurface.CornerRadius = new CornerRadius(8);
         MoreMenuSurface.Padding = new Thickness(8);
-        MoreMenuSurface.ClipToBounds = false;
         MoreActionsItemsPanel.Margin = new Thickness(0);
         MoreMenuHeader.Visibility = Visibility.Collapsed;
         foreach (UIElement item in MoreActionsItemsPanel.Children.OfType<UIElement>())

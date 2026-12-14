@@ -61,6 +61,10 @@ internal sealed class SpringTrack
     // Вызывается один раз, когда трек остановился.
     public Action? Settled { get; init; }
 
+    // Короткие жесты (меню «Ещё») двигаются в каждом кадре монитора, а не в общих 60 тиках FrameClock: на 120–180 Гц лимит
+    // в 60 кадров выглядел как нехватка fps. Остальные анимации лимит сохраняют.
+    public bool FullRate { get; init; }
+
     public SpringTrack(Action apply, params SpringValue[] springs)
     {
         _apply = apply;
@@ -118,7 +122,7 @@ internal static class SpringRunner
 
         // Не чаще 60 раз в секунду, в общих кадрах с остальными анимациями (FrameClock): пружины на мониторе 180 Гц иначе
         // добавляли бы по 120 лишних кадров в секунду на время движения. Время до пропущенного кадра копится в delta.
-        if (!FrameClock.IsTick(e)) return;
+        if (!Active.Exists(t => t.FullRate) && !FrameClock.IsTick(e)) return;
 
         double delta = _lastFrame == TimeSpan.MinValue ? 1.0 / 60 : (args.RenderingTime - _lastFrame).TotalSeconds;
         _lastFrame = args.RenderingTime;
