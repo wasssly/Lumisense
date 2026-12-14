@@ -412,7 +412,7 @@
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
-                                                <TextBlock Text="↗" FontSize="18" FontWeight="SemiBold" Margin="7,1,0,0"
+                                                <local:SvgPathIcon Icon="IconArrowUpRight" Size="16" Margin="7,1,0,0"
                                                            VerticalAlignment="Center" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
                                                            Visibility="{Binding HasGitHubRelease, Converter={StaticResource BoolToVisibilityConverter}}" />
                                             </StackPanel>

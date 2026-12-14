@@ -75,7 +75,7 @@
                                 <Image x:Name="CurrentCoverImage" Stretch="UniformToFill" />
                             </Border>
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="→" FontSize="20" Opacity="0.6" VerticalAlignment="Bottom" Margin="12,0,12,28" />
+                        <local:SvgPathIcon Grid.Column="1" Icon="IconArrowRight" Size="20" Opacity="0.6" VerticalAlignment="Bottom" Margin="12,0,12,28" />
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Найдено" FontSize="11" Opacity="0.6" Margin="0,0,0,4" />
                             <Border Width="84" Height="84" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource ControlFillColorSecondaryBrush}">
