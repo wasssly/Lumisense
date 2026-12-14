@@ -7,6 +7,8 @@ public partial class MainWindow : IDiagnosticsHost
 
     bool IDiagnosticsHost.IsPlaying => _isPlaying;
 
+    string? IDiagnosticsHost.CurrentTrackPath => _currentTrackPath;
+
     bool IDiagnosticsHost.IsMiniMode => _isMiniMode;
 
     bool IDiagnosticsHost.IsMainWindowVisible => IsVisible && !_isMiniMode;

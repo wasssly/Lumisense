@@ -22,7 +22,11 @@ internal sealed record ResourceSample(
     int UserObjects,
     int Gen2Collections,
     int TrackChanges,
-    double IoWriteMiB = 0);
+    double IoWriteMiB = 0,
+    // Живая управляемая куча (после сборки 2-го поколения), нативная часть (закрытая память минус выделенная куча) и число окон.
+    double ManagedLiveMiB = 0,
+    double NativeMiB = 0,
+    int Windows = 0);
 
 internal sealed record ResourceSummary(
     int SampleCount,
@@ -49,7 +53,19 @@ internal sealed record ResourceSummary(
     int UserObjects,
     int Gen2Delta,
     int TrackChanges,
-    double DiskWrittenKiB = 0);
+    double DiskWrittenKiB = 0,
+    ResourceTrendExtras? Extras = null);
+
+// Дополнения к сводке: медианный рост (не зависит от одиночных скачков), наклон в последней трети (отличает плато от продолжающегося роста)
+// и отдельные ряды для живой управляемой кучи, нативной памяти и числа окон.
+internal sealed record ResourceTrendExtras(
+    double PrivateMedianGrowthMiB, double PrivateLateSlope,
+    double HandlesMedianGrowth, double HandlesLateSlope,
+    double GdiMedianGrowth, double GdiLateSlope,
+    double UserMedianGrowth, double UserLateSlope,
+    double LiveEndMiB, double LiveSlopePerHour, double LiveGrowthMiB, double LiveMedianGrowthMiB, double LiveLateSlope,
+    double NativeEndMiB, double NativeSlopePerHour, double NativeGrowthMiB, double NativeMedianGrowthMiB, double NativeLateSlope,
+    int WindowsStart, int WindowsEnd);
 
 internal enum ResourceVerdict { NotEnoughData, Normal, SuspectedLeak }
 
@@ -66,8 +82,20 @@ internal sealed class ResourceSampler : IDisposable
 
     public ResourceSampler() => _lastCpu = _process.TotalProcessorTime;
 
-    public ResourceSample Read(int trackChanges)
+    private double _liveMiB;
+    private long _liveGcIndex;
+
+    // forceGc: полная сборка мусора перед измерением, чтобы «живая» куча не включала ещё не собранный мусор (нужна проверке утечек,
+    // но вызывает короткую паузу, поэтому фоновое наблюдение её не использует и берёт данные последней сборки 2-го поколения).
+    public ResourceSample Read(int trackChanges, bool forceGc = false)
     {
+        if (forceGc)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+
         _process.Refresh();
         double seconds = _clock.Elapsed.TotalSeconds;
         TimeSpan cpu = _process.TotalProcessorTime;
@@ -76,6 +104,8 @@ internal sealed class ResourceSampler : IDisposable
         _lastSeconds = seconds;
 
         IntPtr handle = _process.Handle;
+        (double live, double committed) = ReadHeap(forceGc);
+        double privateMiB = _process.PrivateMemorySize64 / MiB;
         return new ResourceSample(
             seconds / 60.0,
             Math.Max(0.0, cpuPercent),
@@ -88,7 +118,46 @@ internal sealed class ResourceSampler : IDisposable
             ReadGuiObjects(handle, 1),
             GC.CollectionCount(2),
             trackChanges,
-            ReadIoWriteMiB(handle));
+            ReadIoWriteMiB(handle),
+            live,
+            Math.Max(0.0, privateMiB - committed),
+            CountWindows());
+    }
+
+    private (double Live, double Committed) ReadHeap(bool forced)
+    {
+        GCMemoryInfo last = GC.GetGCMemoryInfo(GCKind.Any);
+        if (forced)
+        {
+            _liveMiB = GC.GetTotalMemory(forceFullCollection: false) / MiB;
+        }
+        else
+        {
+            GCMemoryInfo full = GC.GetGCMemoryInfo(GCKind.FullBlocking);
+            GCMemoryInfo background = GC.GetGCMemoryInfo(GCKind.Background);
+            GCMemoryInfo gen2 = background.Index > full.Index ? background : full;
+            if (gen2.Index > _liveGcIndex)
+            {
+                _liveGcIndex = gen2.Index;
+                _liveMiB = gen2.PromotedBytes / MiB;
+            }
+        }
+
+        return (_liveMiB, last.TotalCommittedBytes / MiB);
+    }
+
+    // Окна можно считать только на потоке интерфейса; из других потоков и в тестах без приложения возвращается 0.
+    private static int CountWindows()
+    {
+        try
+        {
+            System.Windows.Application? app = System.Windows.Application.Current;
+            return app is not null && app.Dispatcher.CheckAccess() ? app.Windows.Count : 0;
+        }
+        catch (InvalidOperationException)
+        {
+            return 0;
+        }
     }
 
     public void Dispose() => _process.Dispose();
@@ -177,6 +246,8 @@ internal static class ResourceTrend
     private const double HandlesSlopeLimit = 40, HandlesGrowthLimit = 100;
     private const double GdiSlopeLimit = 20, GdiGrowthLimit = 50;
     private const double UserSlopeLimit = 10, UserGrowthLimit = 25;
+    private const double LiveSlopeLimitMiBPerHour = 15, LiveGrowthLimitMiB = 20;
+    private const double NativeSlopeLimitMiBPerHour = 20, NativeGrowthLimitMiB = 30;
     private const double MinimumTrendMinutes = 20;
 
     // Наклон линии наименьших квадратов, единиц в час; нужен хотя бы три измерения с разным временем.
@@ -195,6 +266,31 @@ internal static class ResourceTrend
         }
 
         return denominator <= 0.0 ? 0.0 : numerator / denominator * 60.0;
+    }
+
+    public static double Median(IEnumerable<double> values)
+    {
+        double[] sorted = values.OrderBy(value => value).ToArray();
+        if (sorted.Length == 0) return 0.0;
+
+        int mid = sorted.Length / 2;
+        return sorted.Length % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0;
+    }
+
+    // Разница медиан последней и первой трети: одиночный скачок (открыли окно, прогрелся кэш) её почти не меняет.
+    public static double MedianGrowth(IReadOnlyList<ResourceSample> samples, Func<ResourceSample, double> value)
+    {
+        if (samples.Count < 3) return 0.0;
+
+        int third = Math.Max(1, samples.Count / 3);
+        return Median(samples.Skip(samples.Count - third).Select(value)) - Median(samples.Take(third).Select(value));
+    }
+
+    // Наклон только в последней трети: у кэша, вышедшего на плато, он около нуля, у утечки остаётся тем же.
+    public static double LateSlopePerHour(IReadOnlyList<ResourceSample> samples, Func<ResourceSample, double> value)
+    {
+        int count = Math.Max(3, samples.Count / 3);
+        return SlopePerHour(samples.Skip(Math.Max(0, samples.Count - count)).ToList(), value);
     }
 
     public static ResourceSummary Summarize(IReadOnlyList<ResourceSample> samples, double warmupMinutes)
@@ -236,22 +332,53 @@ internal static class ResourceTrend
             last.UserObjects,
             last.Gen2Collections - first.Gen2Collections,
             samples[^1].TrackChanges,
-            Math.Max(0.0, (samples[^1].IoWriteMiB - samples[0].IoWriteMiB) * 1024.0));
+            Math.Max(0.0, (samples[^1].IoWriteMiB - samples[0].IoWriteMiB) * 1024.0),
+            BuildExtras(steady));
     }
+
+    private static ResourceTrendExtras BuildExtras(IReadOnlyList<ResourceSample> steady)
+    {
+        ResourceSample first = steady[0];
+        ResourceSample last = steady[^1];
+        return new ResourceTrendExtras(
+            MedianGrowth(steady, sample => sample.PrivateMiB), LateSlopePerHour(steady, sample => sample.PrivateMiB),
+            MedianGrowth(steady, sample => sample.Handles), LateSlopePerHour(steady, sample => sample.Handles),
+            MedianGrowth(steady, sample => sample.GdiObjects), LateSlopePerHour(steady, sample => sample.GdiObjects),
+            MedianGrowth(steady, sample => sample.UserObjects), LateSlopePerHour(steady, sample => sample.UserObjects),
+            last.ManagedLiveMiB, SlopePerHour(steady, sample => sample.ManagedLiveMiB), last.ManagedLiveMiB - first.ManagedLiveMiB,
+            MedianGrowth(steady, sample => sample.ManagedLiveMiB), LateSlopePerHour(steady, sample => sample.ManagedLiveMiB),
+            last.NativeMiB, SlopePerHour(steady, sample => sample.NativeMiB), last.NativeMiB - first.NativeMiB,
+            MedianGrowth(steady, sample => sample.NativeMiB), LateSlopePerHour(steady, sample => sample.NativeMiB),
+            first.Windows, last.Windows);
+    }
+
+    // Рост считается устойчивым, если он виден и по линии тренда, и по медианам (не одиночный скачок),
+    // и продолжается в последней трети замера (не плато после разогрева кэшей).
+    private static bool Growing(double slope, double slopeLimit, double growth, double growthLimit, double medianGrowth, double lateSlope) =>
+        slope > slopeLimit && growth > growthLimit && medianGrowth > growthLimit / 2 && lateSlope > slopeLimit / 2;
 
     public static ResourceAssessment Assess(ResourceSummary summary)
     {
         if (!summary.TrendReliable)
             return new ResourceAssessment(ResourceVerdict.NotEnoughData, Array.Empty<string>());
 
+        ResourceTrendExtras x = summary.Extras ?? new ResourceTrendExtras(
+            summary.PrivateGrowthMiB, summary.PrivateSlopePerHour, summary.HandlesGrowth, summary.HandlesSlopePerHour,
+            summary.GdiGrowth, summary.GdiSlopePerHour, summary.UserGrowth, summary.UserSlopePerHour,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
         var reasons = new List<string>();
-        if (summary.PrivateSlopePerHour > PrivateSlopeLimitMiBPerHour && summary.PrivateGrowthMiB > PrivateGrowthLimitMiB)
+        if (Growing(summary.PrivateSlopePerHour, PrivateSlopeLimitMiBPerHour, summary.PrivateGrowthMiB, PrivateGrowthLimitMiB, x.PrivateMedianGrowthMiB, x.PrivateLateSlope))
             reasons.Add(LocalizationService.Format("Закрытая память растёт на {0} МиБ в час", Format(summary.PrivateSlopePerHour)));
-        if (summary.HandlesSlopePerHour > HandlesSlopeLimit && summary.HandlesGrowth > HandlesGrowthLimit)
+        if (x.LiveEndMiB > 0 && Growing(x.LiveSlopePerHour, LiveSlopeLimitMiBPerHour, x.LiveGrowthMiB, LiveGrowthLimitMiB, x.LiveMedianGrowthMiB, x.LiveLateSlope))
+            reasons.Add(LocalizationService.Format("Живая управляемая куча (после сборки мусора) растёт на {0} МиБ в час", Format(x.LiveSlopePerHour)));
+        if (x.NativeEndMiB > 0 && Growing(x.NativeSlopePerHour, NativeSlopeLimitMiBPerHour, x.NativeGrowthMiB, NativeGrowthLimitMiB, x.NativeMedianGrowthMiB, x.NativeLateSlope))
+            reasons.Add(LocalizationService.Format("Нативная память (вне управляемой кучи) растёт на {0} МиБ в час", Format(x.NativeSlopePerHour)));
+        if (Growing(summary.HandlesSlopePerHour, HandlesSlopeLimit, summary.HandlesGrowth, HandlesGrowthLimit, x.HandlesMedianGrowth, x.HandlesLateSlope))
             reasons.Add(LocalizationService.Format("Число дескрипторов растёт на {0} в час", Format(summary.HandlesSlopePerHour)));
-        if (summary.GdiSlopePerHour > GdiSlopeLimit && summary.GdiGrowth > GdiGrowthLimit)
+        if (Growing(summary.GdiSlopePerHour, GdiSlopeLimit, summary.GdiGrowth, GdiGrowthLimit, x.GdiMedianGrowth, x.GdiLateSlope))
             reasons.Add(LocalizationService.Format("Число GDI-объектов растёт на {0} в час", Format(summary.GdiSlopePerHour)));
-        if (summary.UserSlopePerHour > UserSlopeLimit && summary.UserGrowth > UserGrowthLimit)
+        if (Growing(summary.UserSlopePerHour, UserSlopeLimit, summary.UserGrowth, UserGrowthLimit, x.UserMedianGrowth, x.UserLateSlope))
             reasons.Add(LocalizationService.Format("Число USER-объектов растёт на {0} в час", Format(summary.UserSlopePerHour)));
 
         return new ResourceAssessment(reasons.Count > 0 ? ResourceVerdict.SuspectedLeak : ResourceVerdict.Normal, reasons);
@@ -281,8 +408,16 @@ internal static class ResourceReport
             F(summary.PrivateStartMiB), F(summary.PrivateEndMiB), F(summary.PrivatePeakMiB)));
         text.AppendLine(LocalizationService.Format("Управляемая куча: {0} МиБ, сборок мусора 2-го поколения за период: {1}",
             F(summary.ManagedEndMiB), summary.Gen2Delta));
+        if (summary.Extras is { LiveEndMiB: > 0 } extras)
+        {
+            text.AppendLine(LocalizationService.Format("Живая управляемая куча (после сборки мусора): {0} МиБ, нативная часть: {1} МиБ",
+                F(extras.LiveEndMiB), F(extras.NativeEndMiB)));
+        }
+
         text.AppendLine(LocalizationService.Format("Дескрипторы: {0}, потоки: {1}, GDI-объекты: {2}, USER-объекты: {3}",
             summary.Handles, summary.Threads, summary.GdiObjects, summary.UserObjects));
+        if (summary.Extras is { WindowsEnd: > 0 } windows)
+            text.AppendLine(LocalizationService.Format("Открытых окон: {0} в начале, {1} в конце", windows.WindowsStart, windows.WindowsEnd));
         text.AppendLine(LocalizationService.Format("Записано на диск: {0} КиБ", F(summary.DiskWrittenKiB)));
         if (summary.TrackChanges > 0)
             text.AppendLine(LocalizationService.Format("Смен трека за проверку: {0}", summary.TrackChanges));
@@ -307,6 +442,11 @@ internal static class ResourceReport
             text.AppendLine(LocalizationService.Format("Рост закрытой памяти после разогрева: {0} МиБ в час", F(summary.PrivateSlopePerHour)));
             text.AppendLine(LocalizationService.Format("Рост за час: дескрипторы {0}, GDI {1}, USER {2}",
                 F(summary.HandlesSlopePerHour), F(summary.GdiSlopePerHour), F(summary.UserSlopePerHour)));
+            if (summary.Extras is { LiveEndMiB: > 0 } trend)
+            {
+                text.AppendLine(LocalizationService.Format("Рост за час: живая управляемая куча {0} МиБ, нативная часть {1} МиБ; за последнюю треть замера: {2} и {3} МиБ",
+                    F(trend.LiveSlopePerHour), F(trend.NativeSlopePerHour), F(trend.LiveLateSlope), F(trend.NativeLateSlope)));
+            }
         }
 
         text.AppendLine();
@@ -336,7 +476,7 @@ internal static class ResourceReport
     public static string BuildCsv(IReadOnlyList<ResourceSample> samples)
     {
         var text = new StringBuilder();
-        text.AppendLine("Minute,CpuPercentOfOneCore,PrivateMiB,WorkingSetMiB,ManagedMiB,Handles,Threads,GdiObjects,UserObjects,Gen2Collections,TrackChanges");
+        text.AppendLine("Minute,CpuPercentOfOneCore,PrivateMiB,WorkingSetMiB,ManagedMiB,Handles,Threads,GdiObjects,UserObjects,Gen2Collections,TrackChanges,IoWriteMiB,ManagedLiveMiB,NativeMiB,Windows");
         foreach (ResourceSample s in samples)
         {
             text.AppendLine(string.Join(",",
@@ -345,7 +485,11 @@ internal static class ResourceReport
                 s.PrivateMiB.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
                 s.WorkingSetMiB.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
                 s.ManagedMiB.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
-                s.Handles, s.Threads, s.GdiObjects, s.UserObjects, s.Gen2Collections, s.TrackChanges));
+                s.Handles, s.Threads, s.GdiObjects, s.UserObjects, s.Gen2Collections, s.TrackChanges,
+                s.IoWriteMiB.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
+                s.ManagedLiveMiB.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
+                s.NativeMiB.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
+                s.Windows));
         }
 
         return text.ToString();
@@ -511,6 +655,14 @@ internal sealed class ResourceSession
 
     public UiHitchSummary? Hitches { get; private set; }
 
+    // Если задано, TrackChanges считает реальные смены трека (путь изменился), а не запросы «Далее»; запросы идут в NextTrackRequests.
+    public Func<string?>? CurrentTrack { get; init; }
+
+    public int NextTrackRequests { get; private set; }
+
+    // Полная сборка мусора перед измерением раз в этот интервал: так «живая» куча в ряду не включает несобранный мусор.
+    public TimeSpan ForceGcInterval { get; init; } = TimeSpan.Zero;
+
     public async Task<IReadOnlyList<ResourceSample>> RunAsync(
         Action? nextTrack, IProgress<(double Fraction, ResourceSample Last)>? progress, CancellationToken token)
     {
@@ -520,6 +672,9 @@ internal sealed class ResourceSession
         TimeSpan nextSample = TimeSpan.Zero;
         TimeSpan nextSwitch = NextTrackInterval > TimeSpan.Zero ? NextTrackInterval : TimeSpan.MaxValue;
         int trackChanges = 0;
+        NextTrackRequests = 0;
+        string? lastTrack = CurrentTrack?.Invoke();
+        TimeSpan nextGc = ForceGcInterval > TimeSpan.Zero ? ForceGcInterval : TimeSpan.MaxValue;
         uint lastInput = TrackUserInput ? UserInputMonitor.LastInputTick() : 0u;
         InputDetections = 0;
         Hitches = null;
@@ -541,13 +696,27 @@ internal sealed class ResourceSession
                 if (clock.Elapsed >= nextSwitch)
                 {
                     nextTrack?.Invoke();
-                    trackChanges++;
+                    NextTrackRequests++;
+                    if (CurrentTrack is null) trackChanges++;
                     nextSwitch += NextTrackInterval;
+                }
+
+                if (CurrentTrack is not null)
+                {
+                    string? track = CurrentTrack();
+                    if (track is not null && !string.Equals(track, lastTrack, StringComparison.OrdinalIgnoreCase)) trackChanges++;
+                    if (track is not null) lastTrack = track;
                 }
 
                 if (clock.Elapsed >= nextSample)
                 {
-                    ResourceSample sample = sampler.Read(trackChanges);
+                    bool forceGc = clock.Elapsed >= nextGc;
+                    if (forceGc)
+                    {
+                        while (nextGc <= clock.Elapsed) nextGc += ForceGcInterval;
+                    }
+
+                    ResourceSample sample = sampler.Read(trackChanges, forceGc);
                     samples.Add(sample);
                     progress?.Report((Math.Min(1.0, clock.Elapsed / Duration), sample));
                     nextSample += SampleInterval;

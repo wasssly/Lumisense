@@ -164,4 +164,77 @@ public sealed class ResourceDiagnosticsTests
         Assert.NotEmpty(samples);
         Assert.True(samples.Count < 20);
     }
+
+    [Fact]
+    public void ASingleSpike_IsNotReportedAsALeak()
+    {
+        // Одно окно открыли и закрыли в конце замера: линия тренда пошла вверх, но медианы последней и первой трети почти равны.
+        List<ResourceSample> samples = Series(120, minute => Sample(minute, minute >= 112 ? 450 : 150));
+
+        Assert.Equal(ResourceVerdict.Normal, ResourceTrend.Assess(ResourceTrend.Summarize(samples, 10)).Verdict);
+    }
+
+    [Fact]
+    public void GrowthOfTheLiveManagedHeap_IsReportedSeparately()
+    {
+        List<ResourceSample> samples = Series(120, minute => Sample(minute, 300) with { ManagedLiveMiB = 100 + minute * 0.5 });
+
+        ResourceAssessment assessment = ResourceTrend.Assess(ResourceTrend.Summarize(samples, 10));
+
+        Assert.Equal(ResourceVerdict.SuspectedLeak, assessment.Verdict);
+        Assert.Contains(assessment.Reasons, reason => reason.Contains("управляемая куча", StringComparison.OrdinalIgnoreCase)
+                                                      || reason.Contains("managed heap", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void GrowthOfNativeMemoryOnly_IsReportedSeparately()
+    {
+        List<ResourceSample> samples = Series(120, minute => Sample(minute, 300) with { ManagedLiveMiB = 100, NativeMiB = 100 + minute });
+
+        ResourceAssessment assessment = ResourceTrend.Assess(ResourceTrend.Summarize(samples, 10));
+
+        Assert.Equal(ResourceVerdict.SuspectedLeak, assessment.Verdict);
+        Assert.Single(assessment.Reasons);
+    }
+
+    [Fact]
+    public void MedianGrowthAndLateSlope_AreExactForLinearData()
+    {
+        List<ResourceSample> samples = Series(60, minute => Sample(minute, 100 + minute));
+
+        Assert.Equal(40.0, ResourceTrend.MedianGrowth(samples, sample => sample.PrivateMiB), 6);
+        Assert.Equal(60.0, ResourceTrend.LateSlopePerHour(samples, sample => sample.PrivateMiB), 6);
+    }
+
+    [Fact]
+    public void Csv_ContainsTheExtendedColumns()
+    {
+        List<ResourceSample> samples = Series(3, minute => Sample(minute, 150) with { ManagedLiveMiB = 80, NativeMiB = 70, Windows = 4 });
+
+        string csv = ResourceReport.BuildCsv(samples);
+
+        Assert.Contains("ManagedLiveMiB,NativeMiB,Windows", csv.Split('\n')[0]);
+        Assert.Contains(",80,70,4", csv.Split('\n')[1]);
+    }
+
+    [Fact]
+    public async Task Session_CountsOnlyRealTrackChangesWhenTheTrackIsObserved()
+    {
+        string track = "a.mp3";
+        var session = new ResourceSession
+        {
+            Title = "test",
+            Duration = TimeSpan.FromSeconds(1.5),
+            SampleInterval = TimeSpan.FromMilliseconds(250),
+            NextTrackInterval = TimeSpan.FromMilliseconds(500),
+            CurrentTrack = () => track
+        };
+
+        // Первый запрос ничего не меняет (конец плейлиста), остальные меняют трек.
+        int requests = 0;
+        IReadOnlyList<ResourceSample> samples = await session.RunAsync(() => { if (requests++ > 0) track = "b" + requests + ".mp3"; }, null, CancellationToken.None);
+
+        Assert.True(session.NextTrackRequests >= 2);
+        Assert.True(samples[^1].TrackChanges < session.NextTrackRequests);
+    }
 }

@@ -6,8 +6,8 @@
         xmlns:local="clr-namespace:Lumisense"
         Title="Диагностика производительности"
         Icon="/Icons/app/lumisense-diagnostics.ico"
-        Height="720" Width="640"
-        MinHeight="520" MinWidth="460"
+        Height="740" Width="880"
+        MinHeight="560" MinWidth="720"
         WindowBackdropType="Mica"
         ExtendsContentIntoTitleBar="True"
         WindowStartupLocation="CenterOwner"
@@ -17,16 +17,118 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <ui:TitleBar Grid.Row="0" Title="Диагностика производительности" ShowMaximize="False" />
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="24,4,24,24">
-                <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="4,0,4,16"
-                           Text="Плеер проверяет сам себя: нагрузку процессора, память, дескрипторы и графические объекты. Ничего не отправляется в сеть, отчёт сохраняется только по кнопке." />
+        <!-- Слева список проверок, справа выбранная; результат всегда внизу, чтобы не листать длинную страницу вниз за отчётом. -->
+        <Grid Grid.Row="1" Margin="16,4,16,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                <Border Padding="16" Margin="0,0,0,12" CornerRadius="8"
+            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" FontSize="11" Opacity="0.55" Margin="4,10,4,0"
+                           Text="Ничего не отправляется в сеть, отчёт сохраняется только по кнопке." />
+                <StackPanel x:Name="CheckNavPanel">
+                    <Grid Margin="0,0,0,2">
+                        <ui:Button x:Name="NavButton0" Tag="0" Click="NavButton_Click" HorizontalAlignment="Stretch"
+                                   HorizontalContentAlignment="Left" Appearance="Transparent" Padding="14,9,10,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SvgPathIcon Icon="IconPulse" Size="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="Наблюдение за ресурсами" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </ui:Button>
+                        <Border x:Name="NavBar0" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid Margin="0,0,0,2">
+                        <ui:Button x:Name="NavButton1" Tag="1" Click="NavButton_Click" HorizontalAlignment="Stretch"
+                                   HorizontalContentAlignment="Left" Appearance="Transparent" Padding="14,9,10,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SvgPathIcon Icon="IconPulse" Size="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="Быстрая проверка нагрузки" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </ui:Button>
+                        <Border x:Name="NavBar1" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid Margin="0,0,0,2">
+                        <ui:Button x:Name="NavButton2" Tag="2" Click="NavButton_Click" HorizontalAlignment="Stretch"
+                                   HorizontalContentAlignment="Left" Appearance="Transparent" Padding="14,9,10,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SvgPathIcon Icon="IconClock" Size="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="Замер по сценарию" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </ui:Button>
+                        <Border x:Name="NavBar2" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid Margin="0,0,0,2">
+                        <ui:Button x:Name="NavButton3" Tag="3" Click="NavButton_Click" HorizontalAlignment="Stretch"
+                                   HorizontalContentAlignment="Left" Appearance="Transparent" Padding="14,9,10,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SvgPathIcon Icon="IconChecklist" Size="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="Проход по настройкам" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </ui:Button>
+                        <Border x:Name="NavBar3" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid Margin="0,0,0,2">
+                        <ui:Button x:Name="NavButton4" Tag="4" Click="NavButton_Click" HorizontalAlignment="Stretch"
+                                   HorizontalContentAlignment="Left" Appearance="Transparent" Padding="14,9,10,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SvgPathIcon Icon="IconWarning" Size="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="Проверка утечек памяти" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </ui:Button>
+                        <Border x:Name="NavBar4" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid Margin="0,0,0,2">
+                        <ui:Button x:Name="NavButton5" Tag="5" Click="NavButton_Click" HorizontalAlignment="Stretch"
+                                   HorizontalContentAlignment="Left" Appearance="Transparent" Padding="14,9,10,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <local:SvgPathIcon Icon="IconWindow" Size="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="Закрытие окон" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </ui:Button>
+                        <Border x:Name="NavBar5" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                </StackPanel>
+            </DockPanel>
+
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,14,0">
+<Border x:Name="WatchCard" Padding="16" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
                         <TextBlock Text="Наблюдение за ресурсами" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
@@ -37,18 +139,22 @@
                     </StackPanel>
                 </Border>
 
-                <Border Padding="16" Margin="0,0,0,12" CornerRadius="8"
+                <Border x:Name="QuickCard" Padding="16" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
                         <TextBlock Text="Быстрая проверка нагрузки" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,0,0,12"
                                    Text="Минуту измеряет, сколько процессора и памяти занимает плеер. Включите музыку и оставьте плеер в том виде, в каком вы им обычно пользуетесь (главное окно, мини-плеер или трей)." />
                         <ui:Button x:Name="QuickButton" Content="Запустить проверку" Appearance="Secondary" HorizontalAlignment="Left"
-                                   Click="QuickButton_Click" />
+                                   Click="QuickButton_Click">
+                            <ui:Button.Icon>
+                                <local:SvgPathIcon Icon="IconPulse" Size="14" />
+                            </ui:Button.Icon>
+                        </ui:Button>
                     </StackPanel>
                 </Border>
 
-                <Border Padding="16" Margin="0,0,0,12" CornerRadius="8"
+                <Border x:Name="ScenarioCard" Padding="16" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
                         <TextBlock Text="Замер по сценарию" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
@@ -56,22 +162,30 @@
                                    Text="Плеер сам переключит воспроизведение и режим окна, подождёт 8 секунд, замерит минуту и вернёт всё как было. Окна диагностики и настроек на это время свернутся и вернутся с результатом. Не двигайте мышь, не нажимайте клавиши и не запускайте другие программы до конца замера (около 70 секунд), иначе результат исказится. Нужен загруженный трек." />
                         <ComboBox x:Name="ScenarioCombo" MinWidth="340" HorizontalAlignment="Left" Margin="0,0,0,12" />
                         <ui:Button x:Name="ScenarioButton" Content="Запустить замер" Appearance="Secondary" HorizontalAlignment="Left"
-                                   Click="ScenarioButton_Click" />
+                                   Click="ScenarioButton_Click">
+                            <ui:Button.Icon>
+                                <local:SvgPathIcon Icon="IconClock" Size="14" />
+                            </ui:Button.Icon>
+                        </ui:Button>
                     </StackPanel>
                 </Border>
 
-                <Border Padding="16" Margin="0,0,0,12" CornerRadius="8"
+                <Border x:Name="TourCard" Padding="16" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
                         <TextBlock Text="Проход по настройкам" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,0,0,12"
                                    Text="Плеер сам переключает все страницы настроек два раза подряд и записывает, сколько каждая открывается впервые и повторно, а также подвисания интерфейса. Окно настроек должно быть открыто, лучше сразу после запуска плеера: тогда видно открытие непрогретых страниц. Не двигайте мышь и не нажимайте клавиши (около 30 секунд)." />
                         <ui:Button x:Name="SettingsTourButton" Content="Запустить проход" Appearance="Secondary" HorizontalAlignment="Left"
-                                   Click="SettingsTourButton_Click" />
+                                   Click="SettingsTourButton_Click">
+                            <ui:Button.Icon>
+                                <local:SvgPathIcon Icon="IconChecklist" Size="14" />
+                            </ui:Button.Icon>
+                        </ui:Button>
                     </StackPanel>
                 </Border>
 
-                <Border Padding="16" Margin="0,0,0,12" CornerRadius="8"
+                <Border x:Name="LeakCard" Padding="16" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
                         <TextBlock Text="Проверка утечек памяти" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
@@ -88,30 +202,62 @@
                         </StackPanel>
                         <CheckBox x:Name="AutoNextCheckBox" IsChecked="True" Content="Сам переключать треки раз в 20 секунд" Margin="0,0,0,12" />
                         <ui:Button x:Name="LeakButton" Content="Запустить проверку" Appearance="Secondary" HorizontalAlignment="Left"
-                                   Click="LeakButton_Click" />
+                                   Click="LeakButton_Click">
+                            <ui:Button.Icon>
+                                <local:SvgPathIcon Icon="IconWarning" Size="14" />
+                            </ui:Button.Icon>
+                        </ui:Button>
                     </StackPanel>
                 </Border>
 
-                <ProgressBar x:Name="RunProgress" Height="6" Minimum="0" Maximum="100" Visibility="Collapsed" Margin="4,4,4,6" />
-                <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="4,0,4,12" />
-
-                <Border Padding="16" CornerRadius="8"
+                <Border x:Name="WindowsCard" Padding="16" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
-                        <TextBlock Text="Результат" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBox x:Name="ResultBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="170"
-                                 FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" />
-                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <ui:Button x:Name="CopyButton" Content="Копировать" Appearance="Secondary" IsEnabled="False"
-                                       Click="CopyButton_Click" Margin="0,0,8,0" />
-                            <ui:Button x:Name="SaveButton" Content="Сохранить отчёт" Appearance="Secondary" IsEnabled="False"
-                                       Click="SaveButton_Click" Margin="0,0,8,0" />
-                            <ui:Button x:Name="OpenFolderButton" Content="Открыть папку отчётов" Appearance="Secondary"
-                                       Click="OpenFolderButton_Click" />
-                        </StackPanel>
+                        <TextBlock Text="Закрытие окон" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,12"
+                                   Text="Плеер четыре раза открывает и закрывает окна «Статистика» и «Список изменений», затем собирает мусор и проверяет, остались ли закрытые окна в памяти. Это самый частый вид утечек в WPF (забытая подписка на событие). Не трогайте окна (около 25 секунд)." />
+                        <ui:Button x:Name="WindowsButton" Content="Запустить проверку" Appearance="Secondary" HorizontalAlignment="Left"
+                                   Click="WindowsButton_Click">
+                            <ui:Button.Icon>
+                                <local:SvgPathIcon Icon="IconWindow" Size="14" />
+                            </ui:Button.Icon>
+                        </ui:Button>
                     </StackPanel>
                 </Border>
+
+                                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <Border Grid.Row="2" Margin="16,0,16,16" Padding="16" CornerRadius="8"
+                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+            <StackPanel>
+                <ProgressBar x:Name="RunProgress" Height="6" Minimum="0" Maximum="100" Visibility="Collapsed" Margin="0,0,0,6" />
+                <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,0,0,8" />
+                <TextBlock Text="Результат" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <TextBox x:Name="ResultBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Height="150"
+                         FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <ui:Button x:Name="CopyButton" Content="Копировать" Appearance="Secondary" IsEnabled="False"
+                               Click="CopyButton_Click" Margin="0,0,8,0">
+                        <ui:Button.Icon>
+                            <local:SvgPathIcon Icon="IconCopy" Size="14" />
+                        </ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button x:Name="SaveButton" Content="Сохранить отчёт" Appearance="Secondary" IsEnabled="False"
+                               Click="SaveButton_Click" Margin="0,0,8,0">
+                        <ui:Button.Icon>
+                            <local:SvgPathIcon Icon="IconSave" Size="14" />
+                        </ui:Button.Icon>
+                    </ui:Button>
+                    <ui:Button x:Name="OpenFolderButton" Content="Открыть папку отчётов" Appearance="Secondary"
+                               Click="OpenFolderButton_Click">
+                        <ui:Button.Icon>
+                            <local:SvgPathIcon Icon="IconFolderOpen" Size="14" />
+                        </ui:Button.Icon>
+                    </ui:Button>
+                </StackPanel>
             </StackPanel>
-        </ScrollViewer>
+        </Border>
     </Grid>
 </ui:FluentWindow>

@@ -24,4 +24,7 @@ internal interface IDiagnosticsHost
     void SetNowPlayingOpen(bool open);
 
     void NextTrack();
+
+    // Путь проигрываемого трека: по нему проверка утечек отличает реальную смену трека от запроса «Далее», который ничего не сменил.
+    string? CurrentTrackPath => null;
 }

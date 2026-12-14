@@ -14,7 +14,7 @@ internal partial class DiagnosticsWindow : FluentWindow
     private const double WatchWarmupMinutes = 30;
 
     private sealed record RunOutcome(
-        IReadOnlyList<ResourceSample> Samples, int InputDetections, string? Failure, UiHitchSummary? Hitches = null, string? Context = null);
+        IReadOnlyList<ResourceSample> Samples, int InputDetections, string? Failure, UiHitchSummary? Hitches = null, string? Context = null, string? TextReport = null);
 
     private readonly AppSettings _settings;
     private readonly IDiagnosticsHost _host;
@@ -31,6 +31,7 @@ internal partial class DiagnosticsWindow : FluentWindow
         InitializeComponent();
         ResourceWatchdogCheckBox.IsChecked = settings.ResourceWatchdogEnabled;
         _isInitializing = false;
+        ShowSelectedCheck();
         AutomationNames.Set(ScenarioCombo, "Сценарий проверки");
         AutomationNames.Set(LeakDurationCombo, "Длительность проверки утечек");
         AutomationNames.Set(RunProgress, "Ход проверки");
@@ -67,6 +68,30 @@ internal partial class DiagnosticsWindow : FluentWindow
     }
 
     private bool IsRunning => _cts is not null;
+
+    // Пункты слева — обычные кнопки WPF UI: Click срабатывает всегда, в отличие от выбора в ListView, который на пунктах
+    // с наведением не срабатывал. Выбранный пункт отмечается акцентной полоской и заливкой кнопки.
+    private void NavButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string tag } && int.TryParse(tag, out int index))
+            ShowSelectedCheck(index);
+    }
+
+    private void ShowSelectedCheck(int index = 0)
+    {
+        Border[] cards = { WatchCard, QuickCard, ScenarioCard, TourCard, LeakCard, WindowsCard };
+        Wpf.Ui.Controls.Button[] buttons = { NavButton0, NavButton1, NavButton2, NavButton3, NavButton4, NavButton5 };
+        Border[] bars = { NavBar0, NavBar1, NavBar2, NavBar3, NavBar4, NavBar5 };
+        index = Math.Clamp(index, 0, cards.Length - 1);
+        for (int i = 0; i < cards.Length; i++)
+        {
+            cards[i].Visibility = i == index ? Visibility.Visible : Visibility.Collapsed;
+            bars[i].Visibility = i == index ? Visibility.Visible : Visibility.Collapsed;
+            // Фон красим вручную: смена Appearance на лету в WPF-UI обновляет заливку не всегда (см. MiniPlayerWindow.SetAccentButtonActive).
+            if (i == index) buttons[i].Background = (System.Windows.Media.Brush)FindResource("ControlFillColorSecondaryBrush");
+            else buttons[i].ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+        }
+    }
 
     private void RefreshWatch()
     {
@@ -282,15 +307,45 @@ internal partial class DiagnosticsWindow : FluentWindow
             Duration = TimeSpan.FromMinutes(minutes),
             SampleInterval = TimeSpan.FromSeconds(30),
             NextTrackInterval = autoNext ? TimeSpan.FromSeconds(20) : TimeSpan.Zero,
-            WarmupMinutes = Math.Min(10, minutes * 0.2)
+            WarmupMinutes = Math.Min(10, minutes * 0.2),
+            CurrentTrack = () => _host.CurrentTrackPath,
+            ForceGcInterval = TimeSpan.FromMinutes(5)
         };
         await RunAsync(
             session.Title, session.WarmupMinutes, loadMode: false, LeakButton, minimize: false,
             status: LocalizationService.Translate("Идёт проверка…"),
             async (progress, token) =>
             {
+                string context = DescribeContext() + Environment.NewLine +
+                                 $"Playing={_host.IsPlaying}, AutoNext={autoNext}, ForcedGcEveryMinutes=5";
                 IReadOnlyList<ResourceSample> samples = await session.RunAsync(autoNext ? _host.NextTrack : null, progress, token);
-                return new RunOutcome(samples, 0, null);
+                if (autoNext)
+                {
+                    context += Environment.NewLine + LocalizationService.Format("Запросов смены трека: {0}, реально сменилось: {1}",
+                        session.NextTrackRequests, samples.Count > 0 ? samples[^1].TrackChanges : 0);
+                }
+
+                return new RunOutcome(samples, 0, null, null, context);
+            });
+    }
+
+    private async void WindowsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsRunning)
+        {
+            _cts?.Cancel();
+            return;
+        }
+
+        const int Cycles = 4;
+        await RunAsync(
+            LocalizationService.Translate("Закрытие окон"), warmupMinutes: 0, loadMode: true, WindowsButton, minimize: false,
+            status: LocalizationService.Translate("Открываю и закрываю окна…"),
+            async (progress, token) =>
+            {
+                IReadOnlyList<WindowLifetimeCheck.Result> results =
+                    await WindowLifetimeCheck.RunAsync(_settings, Cycles, token);
+                return new RunOutcome(Array.Empty<ResourceSample>(), 0, null, TextReport: WindowLifetimeCheck.BuildReport(results, Cycles));
             });
     }
 
@@ -300,7 +355,7 @@ internal partial class DiagnosticsWindow : FluentWindow
         Func<IProgress<(double Fraction, ResourceSample Last)>, CancellationToken, Task<RunOutcome>> work)
     {
         _cts = new CancellationTokenSource();
-        Wpf.Ui.Controls.Button[] all = { QuickButton, ScenarioButton, SettingsTourButton, LeakButton };
+        Wpf.Ui.Controls.Button[] all = { QuickButton, ScenarioButton, SettingsTourButton, LeakButton, WindowsButton };
         foreach (Wpf.Ui.Controls.Button button in all) button.IsEnabled = button == runButton;
         runButton.Content = LocalizationService.Translate("Остановить");
         CopyButton.IsEnabled = false;
@@ -359,9 +414,9 @@ internal partial class DiagnosticsWindow : FluentWindow
         StatusText.Text = outcome.Failure ?? LocalizationService.Translate(cancelled ? "Проверка остановлена" : "Проверка завершена");
 
         _lastSamples = outcome.Samples;
-        _lastReport = outcome.Samples.Count == 0
+        _lastReport = outcome.TextReport ?? (outcome.Samples.Count == 0
             ? string.Empty
-            : ResourceReport.Build(title, outcome.Samples, warmupMinutes, loadMode, outcome.InputDetections, outcome.Hitches, outcome.Context);
+            : ResourceReport.Build(title, outcome.Samples, warmupMinutes, loadMode, outcome.InputDetections, outcome.Hitches, outcome.Context));
         ResultBox.Text = _lastReport;
         CopyButton.IsEnabled = SaveButton.IsEnabled = _lastReport.Length > 0;
     }
