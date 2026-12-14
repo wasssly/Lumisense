@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Lumisense;
@@ -235,5 +236,56 @@ public sealed class SettingsManagerTests : IDisposable
 
         Assert.False(File.Exists(Path.Combine(other, "settings.json")));
         Assert.False(SettingsManager.HasSavedSettingsFile);
+    }
+
+    // Следующие два теста идут по пути восстановления, который пишет предупреждение в обычный журнал приложения (Logger не подменяется).
+    [Fact]
+    public void Load_RestoresUserDataFromBackupWhenSettingsFileIsMissing()
+    {
+        SettingsManager.Save(WithUserData("kept.mp3"));
+        File.Delete(SettingsFile);
+
+        AppSettings loaded = SettingsManager.Load();
+
+        Assert.Equal(new[] { "kept.mp3" }, loaded.FavoriteTracks);
+        Assert.Equal("#FF8800", loaded.AccentColorHex);
+    }
+
+    [Fact]
+    public void Load_RestoresUserDataFromBackupWhenSettingsFileIsCorrupt()
+    {
+        SettingsManager.Save(WithUserData("kept.mp3"));
+        File.WriteAllText(SettingsFile, "{ \"AccentColorHex\": ");
+
+        AppSettings loaded = SettingsManager.Load();
+
+        Assert.Equal(new[] { "kept.mp3" }, loaded.FavoriteTracks);
+    }
+
+    [Fact]
+    public void Save_AfterRestoreWritesAValidSettingsFileAgain()
+    {
+        SettingsManager.Save(WithUserData("kept.mp3"));
+        File.WriteAllText(SettingsFile, "not json");
+        AppSettings restored = SettingsManager.Load();
+
+        Assert.True(SettingsManager.Save(restored));
+
+        Assert.Equal(new[] { "kept.mp3" }, SettingsManager.Load().FavoriteTracks);
+    }
+
+    [Fact]
+    public async Task SaveAsync_ConcurrentSavesLeaveTheLastStartedSnapshotOnDisk()
+    {
+        AppSettings settings = SettingsManager.Load();
+        var saves = new List<Task>();
+        for (int i = 0; i < 20; i++)
+        {
+            settings.PlayCounts["a.mp3"] = i;
+            saves.Add(SettingsManager.SaveAsync(settings));
+        }
+        await Task.WhenAll(saves);
+
+        Assert.Equal(19, SettingsManager.Load().PlayCounts["a.mp3"]);
     }
 }
