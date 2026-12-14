@@ -56,6 +56,8 @@ public partial class NowPlayingWindow : Window
     {
         _owner = owner;
         InitializeComponent();
+        ShowInTaskbar = true;
+        TaskbarWindowIdentity.AssignWhenSourceReady(this, TaskbarWindowIdentity.NowPlaying);
         AutomationNames.Set(ArtworkProgressBar, "Прогресс воспроизведения");
         AccessibilityPreferences.ApplyToWindow(this, _owner.Settings);
 

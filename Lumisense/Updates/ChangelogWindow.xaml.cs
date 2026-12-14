@@ -39,6 +39,8 @@ public partial class ChangelogWindow : FluentWindow
         _settings = settings;
         InitializeComponent();
         WindowSizing.FitToWorkArea(this);
+        ShowInTaskbar = true;
+        TaskbarWindowIdentity.AssignWhenSourceReady(this, TaskbarWindowIdentity.Changelog);
         AccessibilityPreferences.ApplyToWindow(this, settings);
         _isInitializing = false;
 

@@ -11,6 +11,9 @@ internal static class TaskbarWindowIdentity
 {
     public const string Settings = "Wasssly.Lumisense.Settings";
     public const string Diagnostics = "Wasssly.Lumisense.Diagnostics";
+    public const string NowPlaying = "Wasssly.Lumisense.NowPlaying";
+    public const string Statistics = "Wasssly.Lumisense.Statistics";
+    public const string Changelog = "Wasssly.Lumisense.Changelog";
 
     private static readonly Guid IidIPropertyStore = new("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
     private static readonly PropertyKey AppUserModelIdKey = new(

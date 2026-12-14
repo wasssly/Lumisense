@@ -79,6 +79,12 @@
     <Resource Include="Icons\app\lumisense-settings.png" />
     <Resource Include="Icons\app\lumisense-diagnostics.ico" />
     <Resource Include="Icons\app\lumisense-diagnostics.png" />
+    <Resource Include="Icons\app\lumisense-nowplaying.ico" />
+    <Resource Include="Icons\app\lumisense-nowplaying.png" />
+    <Resource Include="Icons\app\lumisense-statistics.ico" />
+    <Resource Include="Icons\app\lumisense-statistics.png" />
+    <Resource Include="Icons\app\lumisense-changelog.ico" />
+    <Resource Include="Icons\app\lumisense-changelog.png" />
     <Resource Include="Icons\app\developer-avatar-placeholder.png" />
   </ItemGroup>
 

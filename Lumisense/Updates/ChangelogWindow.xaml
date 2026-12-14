@@ -4,7 +4,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:local="clr-namespace:Lumisense"
         Title="История изменений"
-        Icon="{Binding Current, Source={x:Static local:AppIconContext.Instance}}"
+        Icon="/Icons/app/lumisense-changelog.ico"
         Height="680" Width="820"
         MinHeight="480" MinWidth="660"
         WindowBackdropType="Mica"

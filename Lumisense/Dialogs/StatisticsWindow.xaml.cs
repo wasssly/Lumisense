@@ -17,6 +17,8 @@ public partial class StatisticsWindow : FluentWindow
     public StatisticsWindow(AppSettings settings)
     {
         InitializeComponent();
+        ShowInTaskbar = true;
+        TaskbarWindowIdentity.AssignWhenSourceReady(this, TaskbarWindowIdentity.Statistics);
         WindowSizing.FitToWorkArea(this);
         _settings = settings;
         AccessibilityPreferences.ApplyToWindow(this, _settings);
