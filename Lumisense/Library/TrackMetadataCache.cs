@@ -50,6 +50,23 @@ internal static class TrackMetadataCache
         }
     }
 
+    // Для поиска по плейлисту: берёт запись без обращения к диску (на тысячах строк проверка размера и времени файла была бы заметна).
+    // Запись может быть чуть устаревшей после правки тегов вне плеера; для фильтра списка это допустимо.
+    public static bool TryPeek(string path, out Entry? entry)
+    {
+        lock (Gate)
+        {
+            if (Items.TryGetValue(path, out Stamp? stamp))
+            {
+                entry = stamp.Entry;
+                return true;
+            }
+        }
+
+        entry = null;
+        return false;
+    }
+
     // Из кэша, а если записи нет или файл изменился — читает теги и запоминает их. Нечитаемый файл даёт null и в кэш не попадает.
     public static Entry? GetOrRead(string path)
     {

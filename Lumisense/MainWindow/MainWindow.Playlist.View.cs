@@ -396,11 +396,25 @@ public partial class MainWindow
         return filtered;
     }
 
+    // Каждое слово запроса должно найтись в имени файла, названии или исполнителе. Теги берутся только из кэша (TrackMetadataCache):
+    // у треков, которых плеер ещё не открывал, поиск идёт по имени файла, как раньше.
     private static bool MatchesPlaylistSearch(string? filePath, string query)
     {
         if (string.IsNullOrWhiteSpace(filePath)) return false;
-        return Path.GetFileNameWithoutExtension(filePath)
-            .Contains(query, StringComparison.OrdinalIgnoreCase);
+
+        string fileName = Path.GetFileNameWithoutExtension(filePath);
+        TrackMetadataCache.Entry? tags = null;
+        TrackMetadataCache.TryPeek(filePath, out tags);
+
+        foreach (string word in query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (fileName.Contains(word, StringComparison.OrdinalIgnoreCase)) continue;
+            if (tags?.Title?.Contains(word, StringComparison.OrdinalIgnoreCase) == true) continue;
+            if (tags?.DisplayArtist?.Contains(word, StringComparison.OrdinalIgnoreCase) == true) continue;
+            return false;
+        }
+
+        return true;
     }
 
     private void FavoritesButton_Click(object sender, RoutedEventArgs e) => SetFavoritesViewActive(!_isFavoritesView);
