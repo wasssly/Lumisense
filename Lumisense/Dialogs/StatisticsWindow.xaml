@@ -5,8 +5,8 @@
         xmlns:local="clr-namespace:Lumisense"
         Title="Статистика"
         Icon="/Icons/app/lumisense-statistics.ico"
-        Height="620" Width="440"
-        MinHeight="440" MinWidth="360"
+        Height="700" Width="520"
+        MinHeight="480" MinWidth="420"
         WindowBackdropType="Mica"
         ExtendsContentIntoTitleBar="True"
         WindowStartupLocation="CenterScreen"
@@ -69,12 +69,18 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Border Grid.Column="0" Style="{StaticResource TopRankBadgeStyle}">
                     <TextBlock Text="{Binding Rank}" Style="{StaticResource TopRankTextStyle}" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" />
                 <TextBlock Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource TopCountTextStyle}" />
+                <ProgressBar Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Minimum="0" Maximum="1"
+                             Value="{Binding Share, Mode=OneWay}" Height="3" Margin="0,6,0,0" />
             </Grid>
         </DataTemplate>
 
@@ -82,19 +88,34 @@
             <Grid Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource TopRankBadgeStyle}" VerticalAlignment="Top" Margin="0,1,10,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource TopRankBadgeStyle}" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Rank}" Style="{StaticResource TopRankTextStyle}" />
                 </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <!-- Обложка 36 px: без встроенной картинки остаётся плитка с нотой, чтобы строки не прыгали по высоте. -->
+                <Border Grid.Column="1" Width="36" Height="36" CornerRadius="6" Margin="0,0,10,0" ClipToBounds="True"
+                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                    <Grid>
+                        <local:SvgPathIcon Icon="IconMusicNote" Size="16" Opacity="0.35" />
+                        <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Artist}" FontSize="11" Opacity="0.5" Margin="0,1,0,0"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-                <TextBlock Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource TopCountTextStyle}"
-                           VerticalAlignment="Top" Margin="10,1,0,0" />
+                <TextBlock Grid.Column="3" Text="{Binding CountText}" Style="{StaticResource TopCountTextStyle}"
+                           VerticalAlignment="Center" />
+                <ProgressBar Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Minimum="0" Maximum="1"
+                             Value="{Binding Share, Mode=OneWay}" Height="3" Margin="0,6,0,0" />
             </Grid>
         </DataTemplate>
 
@@ -141,32 +162,78 @@
             <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto" Padding="20,4,20,18"
                           Visibility="Collapsed">
                 <StackPanel>
-                    <Grid Margin="0,4,0,20">
+                    <!-- Герой: часы с дугой (тот же рисунок, что у значка окна) и главное число — время прослушивания. -->
+                    <Border Style="{StaticResource StatCardStyle}" Margin="0,4,0,12" Padding="18,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="64" Height="64" Margin="0,0,18,0" VerticalAlignment="Center">
+                                <Canvas Width="256" Height="256">
+                                    <Ellipse Canvas.Left="50" Canvas.Top="50" Width="156" Height="156" StrokeThickness="14"
+                                             Stroke="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.3" />
+                                    <Path Data="M128,50 A78,78 0 0 1 195.5,167" StrokeThickness="14" StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" Stroke="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <Path Data="M128,128 L160.5,146.8 M128,128 L128,90" StrokeThickness="14" StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" StrokeLineJoin="Round" Stroke="{DynamicResource TextFillColorPrimaryBrush}" />
+                                </Canvas>
+                            </Viewbox>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="прослушано за всё время" FontSize="12" Opacity="0.6" />
+                                <TextBlock x:Name="HoursValue" Text="0" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="HeroSubText" FontSize="12" Opacity="0.55" TextWrapping="Wrap" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="0,0,0,20">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Style="{StaticResource StatCardStyle}" Margin="0,0,6,0">
+                        <Border Grid.Column="0" Style="{StaticResource StatCardStyle}" Margin="0,0,4,0" Padding="10,10">
                             <StackPanel>
                                 <TextBlock x:Name="TotalPlaysValue" Text="0" Style="{StaticResource StatValueStyle}" />
-                                <TextBlock Text="прослушиваний всего" Style="{StaticResource StatLabelStyle}" />
+                                <TextBlock Text="прослушиваний" Style="{StaticResource StatLabelStyle}" />
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="1" Style="{StaticResource StatCardStyle}" Margin="6,0,6,0">
+                        <Border Grid.Column="1" Style="{StaticResource StatCardStyle}" Margin="4,0,4,0" Padding="10,10">
                             <StackPanel>
                                 <TextBlock x:Name="DistinctTracksValue" Text="0" Style="{StaticResource StatValueStyle}" />
                                 <TextBlock Text="разных треков" Style="{StaticResource StatLabelStyle}" />
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="2" Style="{StaticResource StatCardStyle}" Margin="6,0,0,0">
+                        <Border Grid.Column="2" Style="{StaticResource StatCardStyle}" Margin="4,0,4,0" Padding="10,10">
                             <StackPanel>
-                                <TextBlock x:Name="HoursValue" Text="0" Style="{StaticResource StatValueStyle}" />
-                                <TextBlock Text="прослушано" Style="{StaticResource StatLabelStyle}" />
+                                <TextBlock x:Name="ArtistsCountValue" Text="0" Style="{StaticResource StatValueStyle}" />
+                                <TextBlock Text="исполнителей" Style="{StaticResource StatLabelStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Style="{StaticResource StatCardStyle}" Margin="4,0,0,0" Padding="10,10">
+                            <StackPanel>
+                                <TextBlock x:Name="TopArtistShareValue" Text="0%" Style="{StaticResource StatValueStyle}" />
+                                <TextBlock Text="доля любимого исполнителя" Style="{StaticResource StatLabelStyle}" />
                             </StackPanel>
                         </Border>
                     </Grid>
+
+                    <!-- График по дням строится из AppSettings.ListenSecondsByDay; пока истории нет (первые запуски после обновления), блок скрыт. -->
+                    <StackPanel x:Name="WeekChartPanel" Visibility="Collapsed" Margin="0,0,0,20">
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Последние 7 дней" Style="{StaticResource SectionTitleStyle}" Margin="0" />
+                            <TextBlock x:Name="WeekStreakText" FontSize="12" Opacity="0.55" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Border CornerRadius="8" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="14,14,14,10">
+                            <Grid>
+                                <Grid x:Name="WeekChartGrid" Height="96" />
+                                <TextBlock x:Name="WeekEmptyText" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12" Opacity="0.6"
+                                           Text="Здесь пока пусто: история по дням начала записываться только в этой версии, прошлые дни восстановить нельзя. Послушайте музыку, и сегодняшний день появится столбиком, а следующие дни дополнят график." />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
 
                     <TextBlock Text="Топ исполнителей" Style="{StaticResource SectionTitleStyle}" />
                     <Border CornerRadius="8" Background="{DynamicResource ControlFillColorDefaultBrush}"

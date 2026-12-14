@@ -5,6 +5,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using Wpf.Ui.Controls;
+using ColumnDefinition = System.Windows.Controls.ColumnDefinition;
+using Grid = System.Windows.Controls.Grid;
+using RowDefinition = System.Windows.Controls.RowDefinition;
 
 namespace Lumisense;
 
@@ -17,9 +20,9 @@ public partial class StatisticsWindow : FluentWindow
     public StatisticsWindow(AppSettings settings)
     {
         InitializeComponent();
+        WindowSizing.FitToWorkArea(this);
         ShowInTaskbar = true;
         TaskbarWindowIdentity.AssignWhenSourceReady(this, TaskbarWindowIdentity.Statistics);
-        WindowSizing.FitToWorkArea(this);
         _settings = settings;
         AccessibilityPreferences.ApplyToWindow(this, _settings);
 
@@ -66,6 +69,8 @@ public partial class StatisticsWindow : FluentWindow
         EmptyState.Visibility = Visibility.Collapsed;
         ContentScroll.Visibility = Visibility.Collapsed;
         StatsSinceText.Visibility = Visibility.Collapsed;
+        WeekChartPanel.Visibility = Visibility.Collapsed;
+        HeroSubText.Visibility = Visibility.Collapsed;
 
         var played = PlayCountManager.GetAll().Where(kv => kv.Value > 0).ToList();
 
@@ -99,6 +104,7 @@ public partial class StatisticsWindow : FluentWindow
             return (Path: kv.Key, Count: kv.Value, Title: title, Artist: artist);
         }).ToList());
 
+        int maxTrackCount = trackInfos.Max(t => t.Count);
         var topTracks = trackInfos
             .OrderByDescending(t => t.Count)
             .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase)
@@ -106,29 +112,41 @@ public partial class StatisticsWindow : FluentWindow
             .Select((t, i) => new TopTrackRow
             {
                 Rank = i + 1,
+                Path = t.Path,
                 Title = t.Title,
                 Artist = t.Artist,
-                CountText = PluralizeListens(t.Count)
+                CountText = PluralizeListens(t.Count),
+                Share = (double)t.Count / maxTrackCount
             })
             .ToList();
 
-        var topArtists = trackInfos
+        // Обложки только для пяти строк и в маленьком размере: не через TrackTagCache (его 8 записей нужны воспроизведению).
+        var covers = await Task.Run(() => topTracks.Select(t => ReadCover(t.Path)).ToList());
+        for (int i = 0; i < topTracks.Count; i++) topTracks[i].Cover = covers[i];
+
+        var artistTotals = trackInfos
             .GroupBy(t => t.Artist, StringComparer.CurrentCultureIgnoreCase)
             .Select(g => new { Name = g.First().Artist, Count = g.Sum(t => t.Count) })
             .OrderByDescending(a => a.Count)
             .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        int maxArtistCount = artistTotals[0].Count;
+        var topArtists = artistTotals
             .Take(5)
             .Select((a, i) => new TopArtistRow
             {
                 Rank = i + 1,
                 Name = a.Name,
-                CountText = PluralizeListens(a.Count)
+                CountText = PluralizeListens(a.Count),
+                Share = (double)a.Count / maxArtistCount
             })
             .ToList();
 
         TotalPlaysValue.Text = totalPlays.ToString();
         DistinctTracksValue.Text = distinctTracks.ToString();
         HoursValue.Text = FormatListenDuration(_settings.TotalListenSeconds);
+        ArtistsCountValue.Text = artistTotals.Count.ToString();
+        TopArtistShareValue.Text = Math.Round(100.0 * artistTotals[0].Count / totalPlays).ToString("0", CultureInfo.CurrentCulture) + "%";
 
         TopArtistsList.ItemsSource = topArtists;
         TopTracksList.ItemsSource = topTracks;
@@ -139,10 +157,127 @@ public partial class StatisticsWindow : FluentWindow
             StatsSinceText.Text = LocalizationService.Format("Статистика собирается с {0}",
                 since.ToString("d MMMM yyyy", CultureInfo.CurrentCulture));
             StatsSinceText.Visibility = Visibility.Visible;
+
+            // Среднее считается от дня начала отсчёта; меньше суток считаем за сутки, чтобы в первый день не завышать значение.
+            double days = Math.Max(1.0, (DateTime.Now - since.ToLocalTime()).TotalDays);
+            HeroSubText.Text = LocalizationService.Format("в среднем {0} в день",
+                FormatListenDuration(_settings.TotalListenSeconds / days));
+            HeroSubText.Visibility = Visibility.Visible;
         }
+
+        BuildWeekChart();
 
         LoadingState.Visibility = Visibility.Collapsed;
         ContentScroll.Visibility = Visibility.Visible;
+    }
+
+    // Столбики за последние 7 дней (сегодня справа). Высота — доля от самого длинного дня, у пустого дня тонкая полоска.
+    private void BuildWeekChart()
+    {
+        var history = _settings.ListenSecondsByDay;
+        WeekChartPanel.Visibility = Visibility.Visible;
+        WeekStreakText.Text = "";
+        WeekChartGrid.Children.Clear();
+
+        // История по дням пишется только с этой версии, поэтому сразу после обновления её нет: объясняем, а не прячем блок.
+        if (history is null || history.Count == 0)
+        {
+            ShowWeekEmpty(true);
+            return;
+        }
+
+        var culture = LocalizationService.IsEnglish ? new CultureInfo("en-US") : new CultureInfo("ru-RU");
+        var today = DateTime.Today;
+        var values = new int[7];
+        for (int i = 0; i < 7; i++)
+            values[i] = history.TryGetValue(DayKey(today.AddDays(i - 6)), out int v) ? v : 0;
+        int max = values.Max();
+        if (max <= 0)
+        {
+            ShowWeekEmpty(true);
+            return;
+        }
+
+        ShowWeekEmpty(false);
+        WeekChartGrid.ColumnDefinitions.Clear();
+        WeekChartGrid.RowDefinitions.Clear();
+        WeekChartGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        WeekChartGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        for (int i = 0; i < 7; i++)
+        {
+            WeekChartGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            var day = today.AddDays(i - 6);
+            double barHeight = values[i] > 0 ? Math.Max(6, 64.0 * values[i] / max) : 3;
+
+            var bar = new System.Windows.Controls.Border
+            {
+                Height = barHeight,
+                CornerRadius = new CornerRadius(3),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(5, 0, 5, 4),
+                Background = (System.Windows.Media.Brush)FindResource("TextFillColorPrimaryBrush"),
+                Opacity = values[i] == 0 ? 0.2 : (i == 6 ? 1.0 : 0.55),
+                ToolTip = FormatListenDuration(values[i])
+            };
+            Grid.SetColumn(bar, i);
+            WeekChartGrid.Children.Add(bar);
+
+            var label = new System.Windows.Controls.TextBlock
+            {
+                Text = culture.DateTimeFormat.GetAbbreviatedDayName(day.DayOfWeek),
+                FontSize = 11,
+                Opacity = i == 6 ? 0.85 : 0.5,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            Grid.SetColumn(label, i);
+            Grid.SetRow(label, 1);
+            WeekChartGrid.Children.Add(label);
+        }
+
+        // Серия считается назад от сегодня; если сегодня ещё не слушали, день не обрывает её — считаем от вчера.
+        int streak = 0;
+        var cursor = history.ContainsKey(DayKey(today)) ? today : today.AddDays(-1);
+        while (history.TryGetValue(DayKey(cursor), out int secs) && secs > 0)
+        {
+            streak++;
+            cursor = cursor.AddDays(-1);
+        }
+
+        WeekStreakText.Text = streak >= 2 ? LocalizationService.Format("серия дней подряд: {0}", streak) : "";
+    }
+
+    private void ShowWeekEmpty(bool empty)
+    {
+        WeekEmptyText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        WeekChartGrid.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static string DayKey(DateTime day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static System.Windows.Media.ImageSource? ReadCover(string path)
+    {
+        try
+        {
+            var track = new ATL.Track(path);
+            if (track.EmbeddedPictures.Count == 0) return null;
+
+            using var stream = new MemoryStream(track.EmbeddedPictures[0].PictureData);
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 72;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Не удалось прочитать обложку для статистики {path}: {ex.Message}");
+            return null;
+        }
     }
 
     // Секунды видны на всех масштабах (вплоть до "0 сек"): сумма копится на каждом тике таймера прогресса (250 мс)
@@ -214,6 +349,7 @@ public partial class StatisticsWindow : FluentWindow
         PlayCountManager.Reset();
         _settings.TotalListenSeconds = 0;
         _settings.StatsStartedAt = null;
+        _settings.ListenSecondsByDay = new Dictionary<string, int>();
         _settings.PlayCounts = PlayCountManager.GetAll();
         BackgroundTask.FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
 
@@ -225,13 +361,17 @@ public partial class StatisticsWindow : FluentWindow
         public int Rank { get; init; }
         public string Name { get; init; } = "";
         public string CountText { get; init; } = "";
+        public double Share { get; init; }
     }
 
     private sealed class TopTrackRow
     {
         public int Rank { get; init; }
+        public string Path { get; init; } = "";
+        public System.Windows.Media.ImageSource? Cover { get; set; }
         public string Title { get; init; } = "";
         public string Artist { get; init; } = "";
         public string CountText { get; init; } = "";
+        public double Share { get; init; }
     }
 }
