@@ -37,7 +37,11 @@
             <ui:TextBox x:Name="QueryBox" Grid.Column="0" PlaceholderText="Исполнитель и название трека"
                         KeyDown="QueryBox_KeyDown" />
             <ui:Button x:Name="SearchButton" Grid.Column="2" Content="Искать" Appearance="Primary"
-                       Click="SearchButton_Click" />
+                       Click="SearchButton_Click">
+                <ui:Button.Icon>
+                    <local:SvgPathIcon Icon="IconSearch" Size="14" />
+                </ui:Button.Icon>
+            </ui:Button>
             <ui:Button x:Name="CancelSearchButton" Grid.Column="4" Content="Отмена" Appearance="Secondary"
                        Visibility="Collapsed" Click="CancelSearchButton_Click" />
         </Grid>
@@ -45,26 +49,34 @@
         <!-- Выбор источников — влияет только на следующий поиск (уже показанные результаты не
              перефильтровываются). Хотя бы один должен остаться включён, иначе RunSearch
              откажется искать и покажет об этом статус-текст. -->
-        <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="24,0,24,6">
-            <TextBlock Text="Источники:" VerticalAlignment="Center" Opacity="0.6" FontSize="12" Margin="0,0,10,6" />
-            <CheckBox x:Name="ItunesSourceCheckBox" Content="iTunes" IsChecked="True" Margin="0,0,14,6" />
-            <CheckBox x:Name="DeezerSourceCheckBox" Content="Deezer" IsChecked="True" Margin="0,0,14,6" />
-            <CheckBox x:Name="MusicBrainzSourceCheckBox" Content="MusicBrainz" IsChecked="True" Margin="0,0,14,6" />
-            <!-- Неофициальный источник: по умолчанию выключен, запрос уходит в Яндекс только после явного выбора. -->
-            <CheckBox x:Name="YandexMusicSourceCheckBox" Content="Yandex Music" IsChecked="False" Margin="0,0,14,6" />
-            <!-- Для треков, которых нет в каталогах: Genius ищет по названию или ссылке, SoundCloud — только по вставленной ссылке. -->
-            <CheckBox x:Name="GeniusSourceCheckBox" Content="Genius" IsChecked="False" Margin="0,0,14,6" />
-            <CheckBox x:Name="SoundCloudSourceCheckBox" Content="SoundCloud (ссылка)" IsChecked="False" Margin="0,0,0,6" />
-        </WrapPanel>
+        <Border Grid.Row="2" Margin="24,0,24,10" Padding="14,10" CornerRadius="8"
+                Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+            <StackPanel>
+                <TextBlock Text="Источники" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="0,0,0,6" />
+                <WrapPanel Orientation="Horizontal">
+                    <CheckBox x:Name="ItunesSourceCheckBox" Content="iTunes" IsChecked="True" Margin="0,0,16,0" />
+                    <CheckBox x:Name="DeezerSourceCheckBox" Content="Deezer" IsChecked="True" Margin="0,0,16,0" />
+                    <CheckBox x:Name="MusicBrainzSourceCheckBox" Content="MusicBrainz" IsChecked="True" Margin="0,0,0,0" />
+                </WrapPanel>
+                <!-- Неофициальные и «для редких треков» источники: по умолчанию выключены, запрос уходит только после явного выбора.
+                     Genius ищет по названию или ссылке, SoundCloud — только по вставленной ссылке. -->
+                <TextBlock Text="Дополнительно" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="0,8,0,6" />
+                <WrapPanel Orientation="Horizontal">
+                    <CheckBox x:Name="YandexMusicSourceCheckBox" Content="Yandex Music" IsChecked="False" Margin="0,0,16,0" />
+                    <CheckBox x:Name="GeniusSourceCheckBox" Content="Genius" IsChecked="False" Margin="0,0,16,0" />
+                    <CheckBox x:Name="SoundCloudSourceCheckBox" Content="SoundCloud (ссылка)" IsChecked="False" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
 
         <Grid Grid.Row="3" Margin="24,0,24,8">
             <!-- Индикатор ожидания на время поиска (RunSearch); подпись «Ищем…» сдвигается под него. -->
             <local:LoadingDots x:Name="SearchLoadingIndicator" Width="48" Height="20"
-                               HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"
+                               HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,32,0,0"
                                Visibility="Collapsed"
                                ForegroundBrush="{DynamicResource AccentFillColorDefaultBrush}" />
             <TextBlock x:Name="StatusText" HorizontalAlignment="Center" VerticalAlignment="Top"
-                       Margin="0,32,0,0" Opacity="0.6" FontSize="13" TextWrapping="Wrap"
+                       Margin="0,40,0,0" Opacity="0.6" FontSize="13" TextWrapping="Wrap"
                        TextAlignment="Center" MaxWidth="320"
                        Text="Введите исполнителя и название и нажмите «Искать»" />
 

@@ -5,7 +5,7 @@
         xmlns:local="clr-namespace:Lumisense"
         Title="Подбор тегов для папки"
         Icon="{Binding Current, Source={x:Static local:AppIconContext.Instance}}"
-        Height="780" Width="1100"
+        Height="800" Width="1100"
         MinHeight="600" MinWidth="900"
         WindowBackdropType="Mica"
         ExtendsContentIntoTitleBar="True"
@@ -23,10 +23,11 @@
 
         <ui:TitleBar Grid.Row="0" Title="Подбор тегов для папки" ShowMaximize="True" />
 
-        <!-- Шапка и параметры -->
+        <!-- Шапка и параметры: три карточки в ряд вместо длинной колонки галочек, чтобы список результатов получал больше высоты. -->
         <StackPanel Grid.Row="1" Margin="24,4,24,8">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <TextBlock x:Name="FolderNameHeader" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <local:SvgPathIcon Icon="IconTag" Size="18" Opacity="0.8" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="FolderNameHeader" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" MaxWidth="480" />
                 <Border Background="{DynamicResource ControlFillColorSecondaryBrush}" CornerRadius="8" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="Экспериментально" FontSize="11" Opacity="0.8" />
@@ -35,38 +36,70 @@
             <TextBlock Text="Для каждого трека ищется подходящий вариант в MusicBrainz, а если там нет уверенного совпадения — в iTunes и Deezer. В файлах ничего не меняется, пока вы не нажмёте «Применить»: сначала просмотрите результат, у ненужных треков снимите галочки или выберите другой вариант справа."
                        FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,10" />
 
-            <CheckBox x:Name="SkipFilledCheck" Content="Пропускать треки, у которых уже заполнены название, исполнитель и альбом"
-                      ToolTip="Ускоряет подбор: проверяются только треки с пустыми тегами" Margin="0,0,0,6" />
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                <TextBlock Text="Источники:" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <CheckBox x:Name="SourceMusicBrainzCheck" Content="MusicBrainz" IsChecked="True" Margin="0,0,14,0"
-                          Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                <CheckBox x:Name="SourceItunesCheck" Content="iTunes" IsChecked="True" Margin="0,0,14,0"
-                          Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                <CheckBox x:Name="SourceDeezerCheck" Content="Deezer" IsChecked="True" Margin="0,0,14,0"
-                          Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                <CheckBox x:Name="SourceYandexCheck" Content="Yandex Music" Margin="0,0,14,0"
-                          ToolTip="Неофициальный доступ без ключа: может перестать работать без предупреждения"
-                          Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                <CheckBox x:Name="SourceYouTubeMusicCheck" Content="YouTube Music"
-                          ToolTip="Неофициальный доступ без ключа: может перестать работать без предупреждения"
-                          Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-            </StackPanel>
-            <CheckBox x:Name="QueryAllCheck" Margin="0,0,0,6" Content="Сверять все выбранные источники для каждого трека (дольше, зато больше вариантов)"
-                      ToolTip="Без этой галочки следующий источник спрашивается, только если предыдущий не дал уверенного совпадения. MusicBrainz иногда уверенно ошибается: с галочкой у каждого трека в списке справа будут варианты из всех источников, и их можно сравнить" />
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                <TextBlock Text="Обложки:" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <ComboBox x:Name="CoverModeCombo" MinWidth="220" SelectedIndex="1" SelectionChanged="CoverModeCombo_SelectionChanged">
-                    <ComboBoxItem Content="Не трогать" />
-                    <ComboBoxItem Content="Добавить, если её нет" />
-                    <ComboBoxItem Content="Заменить у всех" />
-                </ComboBox>
-            </StackPanel>
-            <CheckBox x:Name="RenameCheck" Content="Переименовать файлы по тегам" Checked="RenameOption_Changed" Unchecked="RenameOption_Changed"
-                      ToolTip="После записи тегов имена файлов в проводнике будут заданы шаблоном из настроек (по умолчанию «Исполнитель - Название»)" />
-            <CheckBox x:Name="RenameOthersCheck" Margin="26,4,0,0" IsChecked="True" Checked="RenameOption_Changed" Unchecked="RenameOption_Changed"
-                      Content="Переименовать и треки, для которых ничего не найдено, — по их текущим тегам"
-                      ToolTip="Работает и когда поиск не нашёл вариант или источники не ответили. Нужны и исполнитель, и название в тегах файла" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Margin="0,0,6,0" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+                    <StackPanel>
+                        <TextBlock Text="Параметры поиска" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="0,0,0,8" />
+                        <CheckBox x:Name="SkipFilledCheck" Margin="0,0,0,6"
+                                  ToolTip="Ускоряет подбор: проверяются только треки с пустыми тегами">
+                            <TextBlock TextWrapping="Wrap" Text="Пропускать треки, у которых уже заполнены название, исполнитель и альбом" />
+                        </CheckBox>
+                        <CheckBox x:Name="QueryAllCheck"
+                                  ToolTip="Без этой галочки следующий источник спрашивается, только если предыдущий не дал уверенного совпадения. MusicBrainz иногда уверенно ошибается: с галочкой у каждого трека в списке справа будут варианты из всех источников, и их можно сравнить">
+                            <TextBlock TextWrapping="Wrap" Text="Сверять все выбранные источники для каждого трека (дольше, зато больше вариантов)" />
+                        </CheckBox>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Margin="6,0,6,0" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+                    <StackPanel>
+                        <TextBlock Text="Источники" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="0,0,0,8" />
+                        <WrapPanel>
+                            <CheckBox x:Name="SourceMusicBrainzCheck" Content="MusicBrainz" IsChecked="True" Margin="0,0,14,6"
+                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
+                            <CheckBox x:Name="SourceItunesCheck" Content="iTunes" IsChecked="True" Margin="0,0,14,6"
+                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
+                            <CheckBox x:Name="SourceDeezerCheck" Content="Deezer" IsChecked="True" Margin="0,0,14,6"
+                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
+                        </WrapPanel>
+                        <TextBlock Text="Неофициальные" FontSize="11" Opacity="0.55" Margin="0,2,0,4" />
+                        <WrapPanel>
+                            <CheckBox x:Name="SourceYandexCheck" Content="Yandex Music" Margin="0,0,14,0"
+                                      ToolTip="Неофициальный доступ без ключа: может перестать работать без предупреждения"
+                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
+                            <CheckBox x:Name="SourceYouTubeMusicCheck" Content="YouTube Music"
+                                      ToolTip="Неофициальный доступ без ключа: может перестать работать без предупреждения"
+                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Margin="6,0,0,0" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+                    <StackPanel>
+                        <TextBlock Text="Файлы и обложки" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="0,0,0,8" />
+                        <ComboBox x:Name="CoverModeCombo" HorizontalAlignment="Stretch" SelectedIndex="1" Margin="0,0,0,8"
+                                  SelectionChanged="CoverModeCombo_SelectionChanged">
+                            <ComboBoxItem Content="Не трогать" />
+                            <ComboBoxItem Content="Добавить, если её нет" />
+                            <ComboBoxItem Content="Заменить у всех" />
+                        </ComboBox>
+                        <CheckBox x:Name="RenameCheck" Checked="RenameOption_Changed" Unchecked="RenameOption_Changed"
+                                  ToolTip="После записи тегов имена файлов в проводнике будут заданы шаблоном из настроек (по умолчанию «Исполнитель - Название»)">
+                            <TextBlock TextWrapping="Wrap" Text="Переименовать файлы по тегам" />
+                        </CheckBox>
+                        <CheckBox x:Name="RenameOthersCheck" Margin="26,4,0,0" IsChecked="True" Checked="RenameOption_Changed" Unchecked="RenameOption_Changed"
+                                  ToolTip="Работает и когда поиск не нашёл вариант или источники не ответили. Нужны и исполнитель, и название в тегах файла">
+                            <TextBlock TextWrapping="Wrap" Text="Переименовать и треки, для которых ничего не найдено, — по их текущим тегам" />
+                        </CheckBox>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </StackPanel>
 
         <!-- Ход поиска -->
@@ -80,7 +113,11 @@
                 <TextBlock x:Name="StatusText" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Top">
-                <ui:Button x:Name="SelectAllButton" Content="Выбрать все" Appearance="Secondary" Margin="0,0,6,0" Click="SelectAllButton_Click" IsEnabled="False" />
+                <ui:Button x:Name="SelectAllButton" Content="Выбрать все" Appearance="Secondary" Margin="0,0,6,0" Click="SelectAllButton_Click" IsEnabled="False">
+                    <ui:Button.Icon>
+                        <local:SvgPathIcon Icon="IconChecklist" Size="14" />
+                    </ui:Button.Icon>
+                </ui:Button>
                 <ui:Button x:Name="SelectNoneButton" Content="Снять все" Appearance="Secondary" Click="SelectNoneButton_Click" IsEnabled="False" />
             </StackPanel>
         </Grid>
@@ -257,7 +294,11 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ui:Button x:Name="CloseButton" Grid.Column="1" Content="Закрыть" Appearance="Secondary" Margin="0,0,8,0" Click="CloseButton_Click" />
-            <ui:Button x:Name="PrimaryButton" Grid.Column="2" Content="Начать поиск" Appearance="Primary" Click="PrimaryButton_Click" />
+            <ui:Button x:Name="PrimaryButton" Grid.Column="2" Content="Начать поиск" Appearance="Primary" Click="PrimaryButton_Click">
+                <ui:Button.Icon>
+                    <local:SvgPathIcon Icon="IconTag" Size="14" />
+                </ui:Button.Icon>
+            </ui:Button>
         </Grid>
     </Grid>
 </ui:FluentWindow>
