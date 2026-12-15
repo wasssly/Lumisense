@@ -25,8 +25,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
-    <PublishSingleFile>true</PublishSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Не один exe: при single-file нативные библиотеки WPF распаковываются во временную папку при первом запуске каждой версии, а установщики (Velopack, Inno Setup) упаковывают папку publish целиком. -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <!-- Без локализованных папок чужих языков библиотек: меньше файлов в установке; ru и en остаются для интерфейса приложения. -->
+    <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
     <!-- Заранее скомпилированный код сборок приложения и NuGet-библиотек: меньше работы JIT при запуске и первом открытии окон. Цена — больший размер публикации. -->
     <PublishReadyToRun>true</PublishReadyToRun>
     <TieredPGO>false</TieredPGO>
