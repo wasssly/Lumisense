@@ -440,6 +440,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         if (_isFirstLaunch)
             SettingsManager.Save(_settings);
         LocalizationService.Apply(this);
+        StartupTrace.Mark("ctor-localization");
         SetTrackUserState(TrackUserState.NoTrack);
         LocalizationService.LanguageChanged += LocalizationService_LanguageChanged;
         ConfigureSystemTitleBarActions();
@@ -482,6 +483,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         _settingsCheckpointTimer.Tick += SettingsCheckpointTimer_Tick;
         _systemDefaultEndpointDebounceTimer.Tick += SystemDefaultEndpointDebounceTimer_Tick;
 
+        StartupTrace.Mark("ctor-queue-and-handlers");
         try
         {
             _audioOutputEndpointMonitor = new AudioOutputEndpointMonitor();
@@ -499,7 +501,9 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         TrackInfoChanged += (_, _, _) => QueueDiscordRichPresenceTrackUpdate();
         PlaybackStateChanged += _ => UpdateDiscordRichPresence(force: false);
         ProgressChanged += (_, _) => UpdateDiscordRichPresence(force: false);
+        StartupTrace.Mark("ctor-audio-monitor");
         ApplySettingsOnStartup();
+        StartupTrace.Mark("ctor-apply-settings");
         _playbackRatePersistenceTimer.Start();
         _settingsCheckpointTimer.Start();
         if (_settings.ResourceWatchdogEnabled) ResourceWatchdog.Start();
@@ -611,6 +615,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             WindowBackdropType = Wpf.Ui.Controls.WindowBackdropType.None;
             WindowState = WindowState.Minimized;
             Show();
+            StartupTrace.Mark("hidden-show");
             Hide();
 
             Opacity = originalOpacity;

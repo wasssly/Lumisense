@@ -35,6 +35,7 @@ internal static class Program
             System.Diagnostics.Debug.WriteLine($"Velopack bootstrap skipped: {ex.Message}");
         }
 
+        StartupTrace.Mark("velopack-run");
         var app = new App();
         app.InitializeComponent();
         app.Run();
