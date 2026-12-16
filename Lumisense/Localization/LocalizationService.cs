@@ -984,6 +984,8 @@ public static class LocalizationService
         ["Полный сброс данных"] = "Reset all data",
         ["Очистить настройки, плейлисты, избранное, историю и пресеты"] = "Clear settings, playlists, favorites, history, and presets",
         ["Проверить обновления"] = "Check for updates",
+        ["Бета-версии"] = "Beta versions",
+        ["Сообщать и о новых бета-версиях: они выходят раньше стабильных и могут работать нестабильно."] = "Also notify about new beta versions: they are released before stable ones and may be unstable.",
         ["Сверить версию с GitHub"] = "Verify version on GitHub",
         ["Источник загрузки обновлений"] = "Update download source",
         ["Откуда скачивать обновление. По умолчанию — напрямую с GitHub; если он у вас недоступен или скачивается очень медленно, можно выбрать одно из перечисленных зеркал. На саму проверку версии эта настройка не влияет."] = "Where to download updates from. By default, updates are downloaded directly from GitHub; if GitHub is unavailable or very slow for you, you can choose one of the listed mirrors. This setting does not affect version checking.",

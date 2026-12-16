@@ -715,6 +715,9 @@ public class AppSettings
     // Ручная проверка в настройках показывает результат всегда (см. UpdateChecker).
     public string? SkippedUpdateVersion { get; set; }
 
+    // Предлагать и бета-версии (пререлизы GitHub): проверка и уведомление о новых версиях учитывают их, иначе только стабильные.
+    public bool IncludeBetaUpdates { get; set; }
+
     // Откуда качать установщик: "GitHub" или зеркало gh-proxy (UpdateChecker.DownloadSources/ApplyDownloadSource);
     // проверка версии (api.github.com) всегда идёт напрямую.
     public string UpdateDownloadSource { get; set; } = "GitHub";

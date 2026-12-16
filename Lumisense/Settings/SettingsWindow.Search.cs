@@ -144,6 +144,7 @@ public partial class SettingsWindow
         AddLazy("О плеере", "О плеере", "About", "AboutInfoCard", "версия lumisense о программе о плеере");
         AddLazy("Источник загрузки обновлений", "Обновления", "Updates", "UpdateSourceGitHubRadio", "update mirror зеркало gh-proxy обновление скачать источник v4.gh proxy.org только ipv4 v6.gh ipv6 cdn.gh через cdn");
         AddLazy("Все версии", "Обновления", "Updates", "AllVersionsExpanderControl", "версии история версия откат downgrade install version releases обновление скачать установить zip exe установщик");
+        AddLazy("Бета-версии", "Обновления", "Updates", "IncludeBetaUpdatesToggle", "бета beta предварительные тестовые пререлиз prerelease обновление версии");
         AddLazy("Проверить обновления", "Обновления", "Updates", "CheckUpdatesButton", "обновление update github версия проверить");
         AddLazy("Проверить зеркала", "Обновления", "Updates", "ProbeUpdateSourcesButton", "зеркало скорость проверка источник mirror speed probe gh-proxy ghfast");
         AddLazy("Скачать базовый пакет", "Обновления", "Updates", "PrepareVelopackBasePackageButton", "velopack базовый пакет полный пакет компактные обновления delta base package");

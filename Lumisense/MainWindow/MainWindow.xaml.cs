@@ -1111,6 +1111,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private void ApplySettingsOnStartup()
     {
         _isApplyingStartupSettings = true;
+        UpdateChannel.IncludeBeta = _settings.IncludeBetaUpdates;
         try
         {
             ApplicationThemeManager.Apply(_settings.IsLightThemeResolved() ? ApplicationTheme.Light : ApplicationTheme.Dark);

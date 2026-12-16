@@ -265,7 +265,11 @@ public static class UpdateChecker
 
         try
         {
-            string url = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
+            // Бета: /releases/latest пререлизы не возвращает, поэтому берём список и выбираем самую новую версию.
+            bool includeBeta = UpdateChannel.IncludeBeta;
+            string url = includeBeta
+                ? $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=20"
+                : $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
             using var response = await Http.GetAsync(url, ct);
 
             if (!response.IsSuccessStatusCode)
@@ -282,6 +286,8 @@ public static class UpdateChecker
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
             var root = doc.RootElement;
+            if (includeBeta && !TryPickNewestRelease(root, out root))
+                return new UpdateCheckResult { Status = UpdateCheckStatus.UpToDate, CurrentVersion = currentVersion };
 
             string tagName = root.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() ?? "" : "";
             string latestVersion = tagName.TrimStart('v', 'V');
@@ -341,6 +347,27 @@ public static class UpdateChecker
                 TechnicalDetail = ex.Message
             };
         }
+    }
+
+    // Самая новая по номеру версии из списка релизов GitHub (черновики пропускаются, пререлизы учитываются).
+    private static bool TryPickNewestRelease(JsonElement list, out JsonElement newest)
+    {
+        newest = default;
+        if (list.ValueKind != JsonValueKind.Array) return false;
+
+        SemanticVersion? best = null;
+        foreach (JsonElement release in list.EnumerateArray())
+        {
+            if (release.TryGetProperty("draft", out var draftEl) && draftEl.ValueKind == JsonValueKind.True) continue;
+            string tag = release.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() ?? "" : "";
+            if (!SemanticVersion.TryParse(tag.TrimStart('v', 'V'), out SemanticVersion version)) continue;
+            if (best is not null && version.CompareTo(best.Value) <= 0) continue;
+
+            best = version;
+            newest = release;
+        }
+
+        return best is not null;
     }
 
     // Полный список опубликованных релизов для выбора версии и отката. Сбой (лимит GitHub 403/429, сеть, 5xx) повторяется

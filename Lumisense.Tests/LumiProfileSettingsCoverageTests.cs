@@ -31,6 +31,7 @@ public sealed class LumiProfileSettingsCoverageTests
         nameof(AppSettings.ForwardCompatibleProperties),                 // неизвестные поля из более новых версий
         nameof(AppSettings.SaveQueueBetweenRestarts),                    // сброс настроек его не трогает (решение 0026)
         nameof(AppSettings.SkippedUpdateVersion),                        // относится к этой установке
+        nameof(AppSettings.IncludeBetaUpdates),                          // канал обновлений выбирается на каждой установке отдельно
         nameof(AppSettings.UpdateMirrorWarningSuppressed),               // подтверждение пользователя на этой установке
         nameof(AppSettings.WasapiLatencyMilliseconds),                   // настройка этого компьютера и его звуковой карты
         nameof(AppSettings.RaisePlaybackPriority),                       // то же

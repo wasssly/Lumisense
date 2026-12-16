@@ -59,7 +59,11 @@ internal sealed class VelopackUpdateService
 #endif
 
         usesLocalTestFeed = false;
-        source = new SimpleWebSource(PublicReleaseFeedUrl);
+        // Бета: GithubSource читает список релизов (включая пререлизы) и feed самого нового; без беты feed последнего
+        // стабильного релиза без обращений к GitHub API.
+        source = UpdateChannel.IncludeBeta
+            ? new GithubSource("https://github.com/wasssly/Lumisense", null, true)
+            : new SimpleWebSource(PublicReleaseFeedUrl);
         return new UpdateManager(source, options);
     }
 

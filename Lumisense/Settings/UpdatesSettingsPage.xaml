@@ -30,6 +30,26 @@
             </Grid>
         </ui:Button>
 
+        <!-- См. AppSettings.IncludeBetaUpdates и UpdateChannel. -->
+        <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,14,0,0">
+            <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                        <TextBlock Text="Бета-версии" Style="{StaticResource SettingsRowTitleStyle}" />
+                        <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Text="Сообщать и о новых бета-версиях: они выходят раньше стабильных и могут работать нестабильно." />
+                    </StackPanel>
+                    <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IncludeBetaUpdatesToggle"
+                                     AutomationProperties.Name="Бета-версии"
+                                     Checked="IncludeBetaUpdatesToggle_Changed" Unchecked="IncludeBetaUpdatesToggle_Changed" />
+                </Grid>
+            </Border>
+        </Border>
+
         <!-- Виден только во время проверки (SetUpdateCheckBusy). -->
         <local:LoadingDots x:Name="CheckUpdatesLoadingIndicator" Width="48" Height="20"
                            HorizontalAlignment="Center" Margin="0,20,0,6" Visibility="Collapsed"

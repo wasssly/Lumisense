@@ -56,6 +56,8 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
             _ => UpdateSourceGitHubRadio
         }).IsChecked = true;
 
+        IncludeBetaUpdatesToggle.IsChecked = _settings.IncludeBetaUpdates;
+
         AllVersionsLoadingIndicator.IsAnimationEnabled = !AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Loading);
         RefreshUpdateSourceProbePresentation();
         RefreshVelopackBasePackagePresentation();
@@ -91,6 +93,14 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
         RefreshLegacyInnoCleanupPresentation();
         if (_sourceProbeResults is not null)
             RenderUpdateSourceProbeResults(_sourceProbeResults);
+    }
+
+    private void IncludeBetaUpdatesToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        _settings.IncludeBetaUpdates = IncludeBetaUpdatesToggle.IsChecked == true;
+        UpdateChannel.IncludeBeta = _settings.IncludeBetaUpdates;
     }
 
     public void CancelBackgroundWork()
