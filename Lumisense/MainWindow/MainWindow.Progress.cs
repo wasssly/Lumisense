@@ -270,7 +270,15 @@ public partial class MainWindow
         else if (_autoSaveStopwatch.Elapsed >= AutoSaveInterval)
         {
             _autoSaveStopwatch.Restart();
-            PersistPlaybackAndPlaylistState(asyncSave: true);
+            // Только позиция: полная запись settings.json с плейлистами раз в 30 с давала около 100 МиБ записи в час.
+            // Остальное состояние сохраняют смена трека, пауза и выход.
+            if (_playlistRestoreCompleted)
+            {
+                double savedPosition = _audioFile.CurrentTime.TotalSeconds;
+                string? trackPath = GetCurrentTrackPath();
+                _settings.LastPositionSeconds = savedPosition;
+                BackgroundTask.FireAndForget(Task.Run(() => SettingsManager.SavePlaybackPosition(trackPath, savedPosition)), "SavePlaybackPosition");
+            }
         }
     }
 

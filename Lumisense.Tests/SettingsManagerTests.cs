@@ -288,4 +288,32 @@ public sealed class SettingsManagerTests : IDisposable
 
         Assert.Equal(19, SettingsManager.Load().PlayCounts["a.mp3"]);
     }
+
+    [Fact]
+    public void Load_AppliesNewerPlaybackPositionForTheSameTrack()
+    {
+        var saved = WithUserData("a.mp3");
+        saved.LastTrackPath = "C:\\Music\\a.mp3";
+        saved.LastPositionSeconds = 5;
+        SettingsManager.Save(saved);
+
+        // Позиция считается новее settings.json только по времени записи: на грубых часах файловой системы нужна пауза.
+        System.Threading.Thread.Sleep(50);
+        SettingsManager.SavePlaybackPosition("C:\\Music\\a.mp3", 42);
+
+        Assert.Equal(42, SettingsManager.Load().LastPositionSeconds);
+    }
+
+    [Fact]
+    public void Load_IgnoresPlaybackPositionOfAnotherTrack()
+    {
+        var saved = WithUserData("a.mp3");
+        saved.LastTrackPath = "C:\\Music\\a.mp3";
+        saved.LastPositionSeconds = 5;
+        SettingsManager.Save(saved);
+
+        SettingsManager.SavePlaybackPosition("C:\\Music\\b.mp3", 42);
+
+        Assert.Equal(5, SettingsManager.Load().LastPositionSeconds);
+    }
 }

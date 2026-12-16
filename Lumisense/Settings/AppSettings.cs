@@ -836,7 +836,10 @@ public static class SettingsManager
     {
         nameof(AppSettings.SavedPlaylistFolders), nameof(AppSettings.SavedPlaylist), nameof(AppSettings.FavoriteTracks),
         nameof(AppSettings.PinnedFavoriteTracks), nameof(AppSettings.SavedQueue), nameof(AppSettings.ShuffleHistory),
-        nameof(AppSettings.ShuffleBag), nameof(AppSettings.PlayCounts)
+        nameof(AppSettings.ShuffleBag), nameof(AppSettings.PlayCounts),
+        // Позиция в треке меняется каждые 30 с игры и пишется отдельным файлом (SavePlaybackPosition); в settings.json она
+        // попадает при следующей полной записи, а сама по себе перезапись всего файла не вызывает.
+        nameof(AppSettings.LastPositionSeconds)
     };
 
     private static readonly JsonSerializerOptions ChangeProbeOptions = new()
@@ -966,6 +969,7 @@ public static class SettingsManager
     {
         if (SettingsIntegrityService.TryLoad(SettingsFilePath, out AppSettings? settings, out string? failure) && settings != null)
         {
+            ApplyPlaybackPosition(settings);
             RememberObservedSnapshot(settings);
             return settings;
         }
@@ -1027,6 +1031,51 @@ public static class SettingsManager
         catch (Exception ex)
         {
             Logger.Warn($"Не удалось сохранить аварийный снимок settings.json ({SettingsFilePath}): {ex.Message}");
+        }
+    }
+
+    // Позиция внутри трека пишется отдельным маленьким файлом: переписывать из-за неё весь settings.json (плейлисты, история
+    // перемешивания, счётчики) раз в 30 с игры давало около 100 МиБ записи в час.
+    private sealed record PlaybackPositionSnapshot(string TrackPath, double Seconds, DateTime SavedUtc);
+
+    private static string PlaybackPositionPath =>
+        Path.Combine(Path.GetDirectoryName(SettingsFilePath) ?? DefaultStorageDirectory, "playback-position.json");
+
+    public static void SavePlaybackPosition(string? trackPath, double seconds)
+    {
+        if (string.IsNullOrEmpty(trackPath) || !double.IsFinite(seconds) || seconds < 0) return;
+
+        try
+        {
+            string path = PlaybackPositionPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(new PlaybackPositionSnapshot(trackPath, seconds, DateTime.UtcNow)));
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Warn($"Не удалось сохранить позицию в треке: {ex.Message}");
+        }
+    }
+
+    // Позиция из отдельного файла берётся, только если он новее settings.json и относится к тому же треку:
+    // иначе её перекрыла бы более поздняя полная запись или смена трека.
+    private static void ApplyPlaybackPosition(AppSettings settings)
+    {
+        try
+        {
+            string path = PlaybackPositionPath;
+            if (!File.Exists(path)) return;
+
+            PlaybackPositionSnapshot? snapshot = JsonSerializer.Deserialize<PlaybackPositionSnapshot>(File.ReadAllText(path));
+            if (snapshot is null || !string.Equals(snapshot.TrackPath, settings.LastTrackPath, StringComparison.OrdinalIgnoreCase)) return;
+            if (File.Exists(SettingsFilePath) && snapshot.SavedUtc <= File.GetLastWriteTimeUtc(SettingsFilePath)) return;
+            if (double.IsFinite(snapshot.Seconds) && snapshot.Seconds >= 0) settings.LastPositionSeconds = snapshot.Seconds;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // Повреждённый файл позиции не важен: останется позиция из settings.json.
         }
     }
 
