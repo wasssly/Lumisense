@@ -65,7 +65,10 @@ public partial class AppMessageWindow : FluentWindow
         if (Content is FrameworkElement root)
         {
             root.Measure(new Size(Width, double.PositiveInfinity));
+            // Минимальную и максимальную высоту фиксируем: иначе стиль окна оставляет лишнее пустое место под кнопками.
             Height = Math.Ceiling(root.DesiredSize.Height);
+            MinHeight = Height;
+            MaxHeight = Height;
         }
 
         Loaded += (_, _) => defaultButton?.Focus();

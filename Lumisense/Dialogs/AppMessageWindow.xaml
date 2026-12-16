@@ -5,7 +5,7 @@
         xmlns:local="clr-namespace:Lumisense"
         Title="Lumisense"
         Icon="{Binding Current, Source={x:Static local:AppIconContext.Instance}}"
-        Width="440" MinWidth="360" MaxWidth="560"
+        Width="440" MinWidth="360" MaxWidth="560" MinHeight="0"
         WindowBackdropType="Mica"
         ExtendsContentIntoTitleBar="True"
         WindowStartupLocation="CenterOwner"
