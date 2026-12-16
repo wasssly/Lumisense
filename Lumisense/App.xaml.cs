@@ -143,7 +143,7 @@ public partial class App : Application
             args.SetObserved();
         };
 
-        Logger.Info($"Lumisense запускается — версия ОС {Environment.OSVersion}, .NET {Environment.Version}, 64-бит: {Environment.Is64BitProcess}");
+        Logger.Info($"Lumisense {UpdateChecker.GetCurrentVersion()} запускается — версия ОС {Environment.OSVersion}, .NET {Environment.Version}, 64-бит: {Environment.Is64BitProcess}");
         // Наблюдаемый migration guard: в журнал пишется способ установки (Inno Setup EXE или Velopack MSI),
         // от него зависит механизм обновления; оба пути поддерживаются.
         UpdateMigrationGuard.LogCurrentMode();
