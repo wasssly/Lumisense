@@ -727,13 +727,26 @@ public partial class SettingsWindow
         });
         // Раскладка страниц блокирует UI-поток на десятки миллисекунд каждая; во время появления окна и первых движений мыши
         // это давало рывки, поэтому прогрев начинается, когда окно уже показано и успокоилось.
-        var startTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
-        startTimer.Tick += (_, _) =>
+        PreviewMouseMove += (_, _) => _lastWarmInputTick = Environment.TickCount64;
+        PreviewMouseWheel += (_, _) => _lastWarmInputTick = Environment.TickCount64;
+        PreviewKeyDown += (_, _) => _lastWarmInputTick = Environment.TickCount64;
+        ScheduleNextWarmUp(TimeSpan.FromMilliseconds(1500));
+    }
+
+    // Каждая страница раскладывается за 25–90 мс подряд на UI-потоке: между ними нужна пауза, а пока пользователь двигает мышью
+    // или листает, прогрев откладывается, чтобы не давать рывков при открытии окна.
+    private long _lastWarmInputTick;
+    private static readonly TimeSpan WarmGap = TimeSpan.FromMilliseconds(160);
+
+    private void ScheduleNextWarmUp(TimeSpan delay)
+    {
+        var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = delay };
+        timer.Tick += (_, _) =>
         {
-            startTimer.Stop();
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WarmUpNextPage));
+            timer.Stop();
+            WarmUpNextPage();
         };
-        startTimer.Start();
+        timer.Start();
     }
 
     private void WarmUpNextPage()
@@ -744,6 +757,12 @@ public partial class SettingsWindow
             return;
         }
 
+        if (Environment.TickCount64 - _lastWarmInputTick < 300)
+        {
+            ScheduleNextWarmUp(TimeSpan.FromMilliseconds(300));
+            return;
+        }
+
         FrameworkElement page = _pagesToWarm.Dequeue();
         if (!TryWarmPage(page))
         {
@@ -751,7 +770,7 @@ public partial class SettingsWindow
             return;
         }
 
-        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(WarmUpNextPage));
+        ScheduleNextWarmUp(WarmGap);
     }
 
     private bool TryWarmPage(FrameworkElement page)
