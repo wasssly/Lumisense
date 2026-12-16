@@ -306,15 +306,32 @@ public partial class SettingsWindow
 
         string queryLower = query.ToLowerInvariant();
         _searchResults.Clear();
-        foreach (var entry in _searchIndex)
+        AddSearchMatches(queryLower);
+
+        // Ничего не найдено: возможно, запрос набран в чужой раскладке («ljcnegyjcnm» вместо «доступность»).
+        if (_searchResults.Count == 0)
         {
-            if (entry.Keywords.Contains(queryLower, StringComparison.Ordinal))
-                _searchResults.Add(entry);
+            string asRussian = KeyboardLayoutText.EnglishToRussian(queryLower);
+            if (asRussian != queryLower) AddSearchMatches(asRussian);
+            if (_searchResults.Count == 0)
+            {
+                string asEnglish = KeyboardLayoutText.RussianToEnglish(queryLower);
+                if (asEnglish != queryLower) AddSearchMatches(asEnglish);
+            }
         }
 
         bool hasResults = _searchResults.Count > 0;
         SearchResultsList.Visibility = hasResults ? Visibility.Visible : Visibility.Collapsed;
         SearchEmptyState.Visibility = hasResults ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void AddSearchMatches(string queryLower)
+    {
+        foreach (var entry in _searchIndex)
+        {
+            if (entry.Keywords.Contains(queryLower, StringComparison.Ordinal))
+                _searchResults.Add(entry);
+        }
     }
 
     private void SearchResultItem_Click(object sender, RoutedEventArgs e)
