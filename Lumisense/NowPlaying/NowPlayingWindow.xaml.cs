@@ -226,14 +226,18 @@ public partial class NowPlayingWindow : Window
 
     // Запас под последней строкой: без него у конца трека список упирается в низ и последние строки «съезжают» вниз,
     // а с ним их можно поднять к середине области (не выше: остаётся запас на половину высоты строки).
+    // Запас над первой строкой того же рода: пока песня не дошла до первой строки, она стоит там же, где потом стоит активная,
+    // а не прижата к верху.
     private bool UpdateLyricsEndPadding()
     {
         if (FindItemsPanel(SyncedLyricsList) is not { } panel) return false;
 
+        double anchor = LyricsTransitionStyle.AnchorFraction(LyricsTransitionStyle.Normalize(_owner.Settings.SyncedLyricsTransition));
+        double top = Math.Max(0, SyncedLyricsList.ActualHeight * anchor - 28);
         double bottom = Math.Max(0, SyncedLyricsList.ActualHeight / 2 - 28);
-        if (Math.Abs(panel.Margin.Bottom - bottom) < 0.5) return false;
+        if (Math.Abs(panel.Margin.Bottom - bottom) < 0.5 && Math.Abs(panel.Margin.Top - top) < 0.5) return false;
 
-        panel.Margin = new Thickness(0, 0, 0, bottom);
+        panel.Margin = new Thickness(0, top, 0, bottom);
         return true;
     }
 
