@@ -248,12 +248,11 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
     {
         (System.Windows.Controls.Border card, string icon)[] cards =
         {
+            (AppIconCardHalftone, AppIcons.Halftone),
             (AppIconCardGlass, AppIcons.Glass),
             (AppIconCardSpotlight, AppIcons.Spotlight),
             (AppIconCardBacklit, AppIcons.Backlit),
-            (AppIconCardStripes, AppIcons.Stripes),
             (AppIconCardBeam, AppIcons.Beam),
-            (AppIconCardDuotone, AppIcons.Duotone),
         };
 
         foreach (var (card, icon) in cards)
