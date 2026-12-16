@@ -338,14 +338,44 @@
                                 <ScrollViewer x:Name="PlainLyricsScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                                     <TextBlock x:Name="PlainLyricsText" TextWrapping="Wrap" FontSize="17" LineHeight="28" Foreground="#E6FFFFFF" />
                                 </ScrollViewer>
-                                <StackPanel x:Name="NoLyricsPanel" Width="330" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
-                                    <local:SvgPathIcon Icon="IconMusicNote" Size="28" Foreground="#62FFFFFF" HorizontalAlignment="Center" />
-                                    <TextBlock Text="Текст песни не найден" Foreground="#C8FFFFFF" FontSize="16" Margin="0,12,0,0"
-                                               HorizontalAlignment="Stretch" TextAlignment="Center" />
-                                    <TextBlock Text="Ищем текст автоматически. При необходимости можно загрузить файл .lrc / .txt."
-                                               Foreground="#8CFFFFFF" FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
-                                               HorizontalAlignment="Stretch" Margin="0,6,0,0" />
-                                </StackPanel>
+                                <!-- Пустое состояние: карточка с пояснением и действиями вместо голой подписи. NoLyricsTitle/NoLyricsHint
+                                     меняются в SetLyricsStatusText, пока идёт поиск. -->
+                                <Border x:Name="NoLyricsPanel" Width="360" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Padding="28,26,28,24" CornerRadius="24" Visibility="Collapsed"
+                                        Background="#14FFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1">
+                                    <StackPanel>
+                                        <Border Width="64" Height="64" CornerRadius="20" HorizontalAlignment="Center"
+                                                Background="#1AFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1">
+                                            <Grid>
+                                                <local:SvgPathIcon x:Name="NoLyricsIcon" Icon="IconMusicNote" Size="28" Foreground="#B8FFFFFF"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <local:LoadingDots x:Name="NoLyricsLoading" Width="30" Height="16"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                                                                   ForegroundBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock x:Name="NoLyricsTitle" Text="Текст песни не найден" Foreground="#F0FFFFFF" FontSize="18" FontWeight="SemiBold"
+                                                   Margin="0,18,0,0" HorizontalAlignment="Stretch" TextAlignment="Center" />
+                                        <TextBlock x:Name="NoLyricsHint" Text="Ищем текст автоматически. При необходимости можно загрузить файл .lrc / .txt."
+                                                   Foreground="#99FFFFFF" FontSize="12.5" LineHeight="18" TextWrapping="Wrap" TextAlignment="Center"
+                                                   HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                                        <Grid Margin="0,22,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:Button Grid.Column="0" Height="36" HorizontalAlignment="Stretch" Appearance="Primary"
+                                                       Content="Найти текст" Click="FindLyricsButton_Click">
+                                                <ui:Button.Icon><local:SvgPathIcon Icon="IconSearch" Size="13" /></ui:Button.Icon>
+                                            </ui:Button>
+                                            <ui:Button Grid.Column="2" Height="36" HorizontalAlignment="Stretch" Appearance="Secondary"
+                                                       Content="Из файла" ToolTip="Загрузить .lrc или .txt" Click="ImportLyricsButton_Click">
+                                                <ui:Button.Icon><local:SvgPathIcon Icon="IconAddFile" Size="13" /></ui:Button.Icon>
+                                            </ui:Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
 
                                 <!-- Отдельный слой результатов не меняет размеры карточки и позволяет
                                      вернуться к текущему тексту одной кнопкой. -->

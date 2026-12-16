@@ -1059,6 +1059,26 @@ public partial class NowPlayingWindow : Window
         LyricsModeText.Text = text;
         LyricsLoadingIndicator.IsAnimationEnabled = !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Loading);
         LyricsLoadingIndicator.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
+
+        // Карточка «текст не найден» показывает ту же стадию: во время поиска вместо ноты крутятся точки.
+        NoLyricsLoading.IsAnimationEnabled = LyricsLoadingIndicator.IsAnimationEnabled;
+        NoLyricsLoading.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
+        NoLyricsIcon.Visibility = loading ? Visibility.Collapsed : Visibility.Visible;
+        NoLyricsTitle.Text = LocalizationService.Translate(loading ? "Ищем текст…" : "Текст песни не найден");
+        NoLyricsHint.Text = LocalizationService.Translate(loading
+            ? "Проверяем онлайн-источники для этого трека."
+            : "Попробуйте найти текст вручную или загрузите файл .lrc / .txt.");
+        UpdateEmptyLyricsChrome();
+    }
+
+    // Когда видна карточка «текст не найден», подпись, точки и кнопки поиска/файла в шапке только дублируют её.
+    private void UpdateEmptyLyricsChrome()
+    {
+        bool empty = NoLyricsPanel.Visibility == Visibility.Visible;
+        LyricsModeText.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        if (empty) LyricsLoadingIndicator.Visibility = Visibility.Collapsed;
+        FindLyricsButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        ImportLyricsButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void SetLyrics(LyricsDocument source)
@@ -1356,6 +1376,7 @@ public partial class NowPlayingWindow : Window
         SyncedLyricsList.Visibility = document.Kind == LyricsKind.Synced ? Visibility.Visible : Visibility.Collapsed;
         PlainLyricsScroll.Visibility = document.Kind == LyricsKind.Plain ? Visibility.Visible : Visibility.Collapsed;
         NoLyricsPanel.Visibility = document.Kind == LyricsKind.None ? Visibility.Visible : Visibility.Collapsed;
+        UpdateEmptyLyricsChrome();
         PlainLyricsText.Text = document.Kind == LyricsKind.Plain ? document.PlainText : string.Empty;
         _activeLyricIndex = -2;
         ResetLyricsScroll();
