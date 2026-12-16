@@ -421,8 +421,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         if (!_interfaceScaleRestartNoticeShown)
         {
             _interfaceScaleRestartNoticeShown = true;
-            var restartDialog = new ScaleRestartDialog(_window, _settings);
-            restartDialog.ShowDialog();
+            ScaleRestartPrompt.Show(_window, _settings);
             // «Позже» относится только к текущему изменению. При следующем изменении
             // масштаба уведомление должно появиться снова.
             _interfaceScaleRestartNoticeShown = false;

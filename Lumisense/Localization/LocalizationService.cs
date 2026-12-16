@@ -1628,7 +1628,7 @@ public static class LocalizationService
         ["Нажмите, чтобы ввести значение с клавиатуры"] = "Click to type a value with the keyboard",
         ["Прогресс вокруг обложки"] = "Progress around the cover",
         ["Изменение масштаба интерфейса"] = "Interface scale change",
-        ["Новый масштаб будет применён после перезапуска Lumisense. Текущая работа плеера не будет прервана, если выбрать «Позже»."] = "The new scale will be applied after Lumisense restarts. Current playback will not be interrupted if you choose “Later”.",
+        ["Новый масштаб будет применён после перезапуска Lumisense. Перезапустить сейчас?\n\nЕсли выбрать «Нет», плеер продолжит работу, а масштаб применится при следующем запуске."] = "The new scale will be applied after Lumisense restarts. Restart now?\n\nIf you choose “No”, the player keeps running and the scale will apply on the next launch.",
         ["Перезапустить"] = "Restart",
         ["МИНИ-ПЛЕЕР И УВЕДОМЛЕНИЯ"] = "MINI PLAYER AND NOTIFICATIONS",
         ["ИНСТРУМЕНТЫ"] = "TOOLS",
