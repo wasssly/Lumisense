@@ -257,7 +257,7 @@ public partial class MainWindow
         _integrations.Tray?.Dispose();
         _miniPlayerWindow?.Close();
         _islandWindow?.Close();
-        _settingsWindow?.Close();
+        _settingsWindow?.CloseForReal();
         _statisticsWindow?.Close();
         _trackChangeToastController.Dispose();
         _changelogWindow?.Close();

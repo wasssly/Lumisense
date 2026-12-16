@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 using System.Globalization;
@@ -171,6 +172,51 @@ public partial class SettingsWindow : FluentWindow
             LocalizationService.LanguageChanged -= LocalizationService_LanguageChanged;
         };
         LocalizationService.Apply(this);
+    }
+
+    // Закрытие крестиком только прячет окно: страницы уже построены, и следующее открытие не тратит время на разбор XAML и прогрев.
+    // По-настоящему окно закрывается из CloseForReal (выход из приложения, импорт и сброс профиля) и при завершении работы WPF.
+    private bool _closeForReal;
+
+    public void CloseForReal()
+    {
+        _closeForReal = true;
+        Close();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_closeForReal || Dispatcher.HasShutdownStarted) return;
+
+        e.Cancel = true;
+        StopAutoScrolling();
+        if (SettingsSearchBox.Text.Length > 0) SettingsSearchBox.Text = string.Empty;
+        Hide();
+    }
+
+    // Повторный показ спрятанного окна: страница выбирается как у нового окна, а значения, которые могли измениться
+    // на мини-плеере, в главном окне или через хоткеи, перечитываются теми же обновлениями, что идут при открытом окне.
+    public void ShowAgain(string? section)
+    {
+        if (IsVisible)
+        {
+            if (section != null) NavigateToPage(section);
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        NavigateToPage(section);
+        ApplyWindowBackdrop(_settings, forceReapply: true);
+        RefreshOutputDeviceSelection();
+        RefreshOutputDeviceRuntimeStatus();
+        RefreshWasapiModeSelection();
+        RefreshViewModeRadios();
+        RefreshProgressPreview();
+        RefreshMiniPlayerToggles();
+        RefreshSoundProfileControls();
+        ApplyAccessibilityPreferences();
+        Show();
     }
 
     // CenterOwner не подходит (Owner не выставляется), центрируем вручную; двигавшееся окно открываем на прежнем месте

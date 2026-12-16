@@ -9,6 +9,13 @@ namespace Lumisense;
 public sealed partial class ProfileSettingsPage : System.Windows.Controls.UserControl, ILazySettingsPage
 {
     private readonly Window _window;
+
+    // Страницы читают настройки один раз при создании, поэтому после импорта и сброса окно закрывается по-настоящему, а не прячется.
+    private void CloseSettingsWindow()
+    {
+        if (_window is SettingsWindow settingsWindow) settingsWindow.CloseForReal();
+        else _window.Close();
+    }
     private readonly AppSettings _settings;
     private readonly ISettingsHost _owner;
 
@@ -90,7 +97,7 @@ public sealed partial class ProfileSettingsPage : System.Windows.Controls.UserCo
 
         // Поля окна читаются из _settings один раз в конструкторе и после импорта не переприменяются — проще переоткрыть
         // окно (MainWindow.ShowSettingsWindow), чем обновлять каждое поле формы.
-        _window.Close();
+        CloseSettingsWindow();
         _owner.ShowSettingsWindow("Profile");
     }
 
@@ -120,7 +127,7 @@ public sealed partial class ProfileSettingsPage : System.Windows.Controls.UserCo
             "Плеер сброшен к исходным настройкам.\n\nЧасть из них (хоткеи, эквалайзер, поведение трея и мини-плеера, размер и положение окна) применится полностью после перезапуска плеера.",
             "Сброс завершён", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
 
-        _window.Close();
+        CloseSettingsWindow();
         _owner.ShowSettingsWindow("Profile");
     }
 
@@ -143,7 +150,7 @@ public sealed partial class ProfileSettingsPage : System.Windows.Controls.UserCo
         LocalizedMessageBox.Show(_window,
             LocalizationService.Get(LocalizationKey.ProfileRestoreCompleted),
             LocalizationService.Get(LocalizationKey.ProfileRestoreCompletedTitle), System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-        _window.Close();
+        CloseSettingsWindow();
         _owner.ShowSettingsWindow("Profile");
     }
 
@@ -171,7 +178,7 @@ public sealed partial class ProfileSettingsPage : System.Windows.Controls.UserCo
         LocalizedMessageBox.Show(_window,
             "Данные очищены. Для полного применения стандартных настроек перезапустите Lumisense.",
             "Сброс завершён", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-        _window.Close();
+        CloseSettingsWindow();
         _owner.ShowSettingsWindow("Profile");
     }
 

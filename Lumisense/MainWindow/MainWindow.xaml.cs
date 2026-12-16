@@ -1284,9 +1284,9 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         }
         else
         {
-            // Окно уже открыто, возможно на другой странице (например, "Мини-плеер" из меню мини-плеера): переключаем страницу и
-            // на открытом окне, а не только при создании.
-            if (section != null) _settingsWindow.NavigateToPage(section);
+            // Окно уже открыто или спрятано после закрытия (см. SettingsWindow.OnClosing), возможно на другой странице
+            // (например, "Мини-плеер" из меню мини-плеера): переключаем страницу и на существующем окне, а не только при создании.
+            _settingsWindow.ShowAgain(section);
             ForceForeground(_settingsWindow);
         }
     }
