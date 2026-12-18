@@ -171,7 +171,8 @@
                             </Grid.ColumnDefinitions>
                             <Viewbox Width="64" Height="64" Margin="0,0,18,0" VerticalAlignment="Center">
                                 <Canvas Width="256" Height="256">
-                                    <Ellipse Canvas.Left="50" Canvas.Top="50" Width="156" Height="156" StrokeThickness="14"
+                                    <!-- Обводка Ellipse идёт внутрь границ: они шире на её толщину, и кольцо совпадает с дугой радиусом 78. -->
+                                    <Ellipse Canvas.Left="43" Canvas.Top="43" Width="170" Height="170" StrokeThickness="14"
                                              Stroke="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.3" />
                                     <Path Data="M128,50 A78,78 0 0 1 195.5,167" StrokeThickness="14" StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round" Stroke="{DynamicResource TextFillColorPrimaryBrush}" />
