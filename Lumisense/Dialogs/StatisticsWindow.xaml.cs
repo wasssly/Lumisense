@@ -88,18 +88,14 @@ public partial class StatisticsWindow : FluentWindow
         // что с зажатой клавишей "следующий трек": MainWindow.HandleHotkeyTrackStep лечит её дебаунсом).
         var trackInfos = await Task.Run(() => played.Select(kv =>
         {
-            string title = Path.GetFileNameWithoutExtension(kv.Key);
-            string artist = LocalizationService.Translate("Неизвестный исполнитель");
+            string unknownArtist = LocalizationService.Translate("Неизвестный исполнитель");
 
-            // Теги берутся из кэша (см. TrackMetadataCache); файл, который удалён, перемещён или повреждён после прошлого
-            // прослушивания, даёт null, и остаются запасные значения, чтобы один проблемный файл не ронял окно статистики.
+            // Теги из кэша; удалённый или повреждённый файл даёт null, и остаются запасные значения, чтобы он не ронял окно.
+            // Исполнитель определяется как при воспроизведении: тег, исполнитель альбома, затем «Исполнитель - Название» в имени файла.
             var metadata = TrackMetadataCache.GetOrRead(kv.Key);
-            if (metadata is not null)
-            {
-                if (!string.IsNullOrWhiteSpace(metadata.Title)) title = metadata.Title;
-                // Как в плеере (TrackPreparationService): нет исполнителя в теге — берём исполнителя альбома.
-                if (!string.IsNullOrWhiteSpace(metadata.DisplayArtist)) artist = metadata.DisplayArtist;
-            }
+            var resolved = FileNameNormalizer.ResolveArtistAndTitle(kv.Key, metadata?.DisplayArtist, metadata?.Title, unknownArtist);
+            string title = resolved.Title;
+            string artist = resolved.Artist;
 
             return (Path: kv.Key, Count: kv.Value, Title: title, Artist: artist);
         }).ToList());
