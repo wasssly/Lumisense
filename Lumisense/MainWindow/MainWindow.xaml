@@ -450,34 +450,6 @@
         <Style x:Key="SearchableTrackListViewItemStyle" TargetType="ListViewItem"
                BasedOn="{StaticResource {x:Type ListViewItem}}" />
 
-        <!-- Строки видов «Чистый», «Карточка» и «Обложка»: без полос и акцентной заливки, выделенная лишь чуть светлее. -->
-        <Style x:Key="FlatTrackListViewItemStyle" TargetType="ListViewItem">
-            <Setter Property="Padding" Value="8,0" />
-            <Setter Property="Margin" Value="2,1" />
-            <Setter Property="MinHeight" Value="50" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListViewItem">
-                        <Border x:Name="ItemBorder" CornerRadius="8" ClipToBounds="True" Background="Transparent"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- Полосы времени и громкости рисуются часто и занимают 4 DIP: локальный template фиксирует их на физических пикселях,
              убирая размытые края и "дрожание" линии на дробном DPI; крупные вертикальные слайдеры в настройках не затронуты. -->
         <Style x:Key="MainWindowPlaybackSliderStyle" TargetType="Slider">
@@ -768,6 +740,19 @@
                                 <local:SvgPathIcon Icon="IconExpand" Size="14" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem x:Name="LibraryViewMenuItem"
+                                  Style="{StaticResource MainViewToggleMenuItemStyle}"
+                                  IsCheckable="True" Click="LibraryViewMenuItem_Click">
+                            <MenuItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Библиотека" VerticalAlignment="Center" />
+                                    <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </MenuItem.Header>
+                            <MenuItem.Icon>
+                                <local:SvgPathIcon Icon="IconFolderOpen" Size="14" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <Separator />
                         <MenuItem x:Name="MiniViewMenuItem" Header="Мини-плеер"
                                   Style="{StaticResource MainViewToggleMenuItemStyle}"
@@ -790,6 +775,9 @@
               HorizontalAlignment="Center" VerticalAlignment="Stretch">
             <Image x:Name="DesignTransitionOverlay" Stretch="Fill" HorizontalAlignment="Stretch" VerticalAlignment="Top" />
         </Grid>
+
+        <!-- Вид «Библиотека»: занимает место ContentHost, пока включён (MainWindow.Library.cs). -->
+        <Border x:Name="LibraryHost" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
 
         <!-- ContentHost: при полном экране интерфейс не растягивается на весь монитор, а центрируется и увеличивается — размеры считают
              ApplyFullscreenLayout()/UpdateContentMaxWidth() по StateChanged; в обычном окне ведёт себя как раньше. -->
@@ -1417,6 +1405,12 @@
                         </MenuItem>
                         <Separator />
                         <MenuItem Header="Проверить недоступные файлы" Click="CheckUnavailableFilesMenuItem_Click">
+                            <MenuItem.Icon>
+                                <local:SvgPathIcon Icon="IconSearch" Size="14" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Библиотека…" Click="BrowseLibraryMenuItem_Click"
+                                  ToolTip="Открыть библиотеку: альбомы и исполнители с обложками, поиск и очередь">
                             <MenuItem.Icon>
                                 <local:SvgPathIcon Icon="IconSearch" Size="14" />
                             </MenuItem.Icon>

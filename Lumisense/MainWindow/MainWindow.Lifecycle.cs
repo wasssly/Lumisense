@@ -28,6 +28,8 @@ public partial class MainWindow
 {
     protected override void OnClosing(CancelEventArgs e)
     {
+        ExitLibraryView();
+
         // Сворачиваем в трей вместо закрытия, если это настроено и закрытие не через "Выход" из трея
         if (!_isExiting && _settings.MinimizeToTrayOnClose)
         {

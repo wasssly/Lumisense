@@ -79,6 +79,9 @@ public partial class MainWindow
     // и при восстановлении вида на старте (RestorePlayerViewMode).
     private void SetPlayerViewMode(PlayerViewMode mode, bool persist = true)
     {
+        // Библиотека — ещё один вид окна: выбор любого другого вида её закрывает и возвращает прежний размер.
+        ExitLibraryView();
+
         if (mode == PlayerViewMode.Mini)
         {
             // EnterMiniMode читает _viewMode (старое значение), чтобы запомнить его в _preMiniViewMode, поэтому новое присваиваем после вызова.
@@ -313,5 +316,13 @@ public partial class MainWindow
         SquareViewMenuItem.IsChecked = _viewMode == PlayerViewMode.Square;
         RectangularViewMenuItem.IsChecked = _viewMode == PlayerViewMode.Rectangular;
         MiniViewMenuItem.IsChecked = _viewMode == PlayerViewMode.Mini;
+        LibraryViewMenuItem.IsCheckable = true;
+        LibraryViewMenuItem.IsChecked = _isLibraryView;
+        if (_isLibraryView)
+        {
+            SquareViewMenuItem.IsChecked = false;
+            RectangularViewMenuItem.IsChecked = false;
+            MiniViewMenuItem.IsChecked = false;
+        }
     }
 }

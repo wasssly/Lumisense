@@ -1485,6 +1485,26 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         new DuplicatesWindow(this, paths).Show();
     }
 
+    private void BrowseLibraryMenuItem_Click(object sender, RoutedEventArgs e) => EnterLibraryView();
+
+    // «Играть» из библиотеки: первый трек стартует сразу, остальные становятся очередью «Играть следующим».
+    internal void PlayAlbumFromLibrary(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0) return;
+
+        _playbackQueue.Clear();
+        _playbackQueue.AddToEnd(paths.Skip(1));
+        LoadAndPlay(paths[0]);
+    }
+
+    internal void QueueFromLibrary(IEnumerable<string> paths, bool next)
+    {
+        if (next) _playbackQueue.PlayNext(paths);
+        else _playbackQueue.AddToEnd(paths);
+    }
+
+    internal void ToggleFavoriteFromLibrary(string path) => ToggleFavoriteAndRefresh(path);
+
     internal string? CurrentTrackPathForDialogs => _currentTrackPath;
 
     // Файлы уже ушли в корзину: убираем их из всех плейлистов и избранного, как при удалении одного трека.

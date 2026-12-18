@@ -9,7 +9,7 @@
                 <!-- Стили и цвета Fluent Design (WPF-UI) -->
                 <ui:ThemesDictionary Theme="Dark" />
                 <ui:ControlsDictionary />
-
+                <ResourceDictionary Source="Controls/ListStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- SVG-иконки лежат в Icons/svg/{Pack}/IconXxx.svg (рендер через SharpVectors, SvgPathIcon.cs) и встраиваются через

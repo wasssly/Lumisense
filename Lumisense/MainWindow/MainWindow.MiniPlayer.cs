@@ -21,6 +21,8 @@ public partial class MainWindow
 
     private void EnterMiniMode()
     {
+        ExitLibraryView();
+
         // После фактического возврата в мини-плеер отложенный маркер больше не нужен.
         _returnToMiniOnNextTaskbarMinimize = false;
 

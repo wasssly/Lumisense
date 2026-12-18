@@ -1,0 +1,319 @@
+<UserControl x:Class="Lumisense.LibraryView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:local="clr-namespace:Lumisense">
+
+    <UserControl.Resources>
+        <!-- Плитка альбома: подсветка при наведении как у строк плейлиста (ControlFillColorDefaultBrush). -->
+        <Style x:Key="AlbumTileBorderStyle" TargetType="Border">
+            <Setter Property="Width" Value="184" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Padding" Value="10" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="LibraryListStyle" TargetType="ListView">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+            <Setter Property="local:SmoothScroll.Enabled" Value="True" />
+            <Setter Property="local:SmoothScroll.Area" Value="ScrollLibrary" />
+            <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource CompactListViewItemStyle}" />
+        </Style>
+
+        <DataTemplate x:Key="TrackRowTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="34" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding Number}" Opacity="0.5" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding PlaysText}" FontSize="12" Opacity="0.55" Margin="12,0" VerticalAlignment="Center" />
+                <ui:Button Grid.Column="3" Appearance="Transparent" Width="34" Height="30" Padding="0"
+                           Click="TrackFavorite_Click" ToolTip="Избранное">
+                    <ui:Button.Icon>
+                        <local:SvgPathIcon Icon="IconHeart" Size="15" />
+                    </ui:Button.Icon>
+                    <ui:Button.Style>
+                        <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                            <Setter Property="Opacity" Value="0.45" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                    <Setter Property="Opacity" Value="1" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:Button.Style>
+                </ui:Button>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Шапка -->
+        <Grid Grid.Row="0" Margin="20,16,24,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <ui:Button x:Name="CloseLibraryButton" Grid.Column="0" Content="К плееру" Appearance="Secondary" VerticalAlignment="Center"
+                       Margin="0,0,20,0" Click="CloseLibraryButton_Click" />
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
+                <TextBlock Text="Библиотека" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock x:Name="SummaryText" FontSize="12" Opacity="0.65" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <ui:TextBox x:Name="SearchBox" Grid.Column="2" Width="300" VerticalAlignment="Center"
+                        PlaceholderText="Поиск по исполнителям, альбомам и трекам" ClearButtonEnabled="True"
+                        TextChanged="SearchBox_TextChanged">
+                <ui:TextBox.Icon>
+                    <local:SvgPathIcon Icon="IconSearch" Size="14" />
+                </ui:TextBox.Icon>
+            </ui:TextBox>
+            <ComboBox x:Name="SortBox" Grid.Column="3" Width="180" Margin="10,0,0,0" VerticalAlignment="Center"
+                      SelectionChanged="SortBox_SelectionChanged" />
+            <ComboBox x:Name="LayoutBox" Grid.Column="4" Width="140" Margin="10,0,0,0" VerticalAlignment="Center"
+                      SelectionChanged="LayoutBox_SelectionChanged" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="12,0,24,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="NavColumn" Width="190" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Разделы библиотеки -->
+            <ListView x:Name="NavList" Grid.Column="0" Margin="0,0,12,0" Style="{StaticResource LibraryListStyle}"
+                      ItemContainerStyle="{StaticResource FlatTrackListViewItemStyle}"
+                      SelectionChanged="NavList_SelectionChanged">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <local:SvgPathIcon Icon="{Binding Icon}" Size="16" Margin="0,0,12,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <Grid Grid.Column="1">
+                <StackPanel x:Name="LoadingPanel" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <local:LoadingDots x:Name="LoadingIndicator" Width="48" Height="20" Margin="0,0,0,8" HorizontalAlignment="Center"
+                                       ForegroundBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+                    <TextBlock x:Name="StatusText" FontSize="13" Opacity="0.8" TextAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <TextBlock x:Name="EmptyText" Text="Ничего не найдено." FontSize="14" Opacity="0.6" Visibility="Collapsed"
+                           VerticalAlignment="Center" HorizontalAlignment="Center" />
+
+                <!-- Сетка альбомов: строки плиток виртуализируются, обложка плитки грузится, только когда она на экране. -->
+                <ListView x:Name="AlbumList" Style="{StaticResource LibraryListStyle}" Focusable="False" Visibility="Collapsed"
+                          SizeChanged="AlbumList_SizeChanged">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Focusable" Value="False" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListViewItem">
+                                        <ContentPresenter />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource AlbumTileBorderStyle}"
+                                                MouseLeftButtonUp="Tile_Click" Loaded="Tile_Loaded" Unloaded="Tile_Unloaded">
+                                            <StackPanel>
+                                                <Grid Width="162" Height="162">
+                                                    <Border CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                                        <local:SvgPathIcon Icon="IconMusicNote" Size="40" Opacity="0.3" />
+                                                    </Border>
+                                                    <Border CornerRadius="6" Background="{Binding CoverBrush}" />
+                                                    <ui:Button Width="38" Height="38" Padding="0" CornerRadius="19" Appearance="Primary"
+                                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8"
+                                                               Click="TilePlay_Click" ToolTip="Играть альбом">
+                                                        <ui:Button.Icon>
+                                                            <local:SvgPathIcon Icon="IconPlay" Size="14" />
+                                                        </ui:Button.Icon>
+                                                        <ui:Button.Style>
+                                                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                                <Setter Property="Opacity" Value="0" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border}}" Value="True">
+                                                                        <Setter Property="Opacity" Value="1" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ui:Button.Style>
+                                                    </ui:Button>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,10,0,0" />
+                                                <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <!-- Открытый альбом из сетки: крупная обложка, действия и список треков. -->
+                <Grid x:Name="AlbumView" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="8,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="170" Height="170" CornerRadius="8" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                            <Grid>
+                                <local:SvgPathIcon Icon="IconMusicNote" Size="44" Opacity="0.3" />
+                                <Border x:Name="DetailCover" CornerRadius="8" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
+                            <ui:Button x:Name="BackButton" Content="К альбомам" Appearance="Transparent" Padding="8,4" Margin="-8,0,0,8"
+                                       HorizontalAlignment="Left" Click="BackButton_Click" />
+                            <TextBlock x:Name="DetailTitle" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="DetailSubtitle" FontSize="14" Opacity="0.8" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            <TextBlock x:Name="DetailStats" FontSize="12" Opacity="0.6" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <ui:Button Content="Играть" Appearance="Primary" Margin="0,0,8,0" Click="PlayAlbumButton_Click">
+                                    <ui:Button.Icon>
+                                        <local:SvgPathIcon Icon="IconPlay" Size="14" />
+                                    </ui:Button.Icon>
+                                </ui:Button>
+                                <ui:Button Content="Следующим" Appearance="Secondary" Margin="0,0,8,0" Click="PlayNextButton_Click" />
+                                <ui:Button Content="В очередь" Appearance="Secondary" Click="AddToQueueButton_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <ListView x:Name="TrackList" Grid.Row="1" Style="{StaticResource LibraryListStyle}"
+                              ItemTemplate="{StaticResource TrackRowTemplate}"
+                              MouseDoubleClick="TrackList_MouseDoubleClick" />
+                </Grid>
+
+                <!-- Исполнители: три колонки — исполнитель, его альбомы, треки выбранного альбома. -->
+                <Grid x:Name="ArtistsView" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220" />
+                        <ColumnDefinition Width="280" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ListView x:Name="ArtistList" Grid.Column="0" Margin="0,0,8,0" Style="{StaticResource LibraryListStyle}"
+                              SelectionChanged="ArtistList_SelectionChanged">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="12" Opacity="0.55" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <ListView x:Name="ArtistAlbumList" Grid.Column="1" Margin="0,0,8,0" Style="{StaticResource LibraryListStyle}"
+                              ItemContainerStyle="{StaticResource FlatTrackListViewItemStyle}"
+                              SelectionChanged="ArtistAlbumList_SelectionChanged">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Loaded="Tile_Loaded" Unloaded="Tile_Unloaded">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="40" Height="40">
+                                        <Border CornerRadius="5" Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                            <local:SvgPathIcon Icon="IconMusicNote" Size="16" Opacity="0.3" />
+                                        </Border>
+                                        <Border CornerRadius="5" Background="{Binding CoverBrush}" />
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding YearText}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <Grid Grid.Column="2">
+                        <TextBlock x:Name="ArtistHintText" Text="Выберите альбом" FontSize="14" Opacity="0.6"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        <Grid x:Name="ArtistAlbumPanel" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Margin="8,4,0,10">
+                                <TextBlock x:Name="ArtistAlbumTitle" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="ArtistAlbumStats" FontSize="12" Opacity="0.6" Margin="0,2,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <ui:Button Content="Играть" Appearance="Primary" Margin="0,0,8,0" Click="PlayAlbumButton_Click">
+                                        <ui:Button.Icon>
+                                            <local:SvgPathIcon Icon="IconPlay" Size="14" />
+                                        </ui:Button.Icon>
+                                    </ui:Button>
+                                    <ui:Button Content="Следующим" Appearance="Secondary" Margin="0,0,8,0" Click="PlayNextButton_Click" />
+                                    <ui:Button Content="В очередь" Appearance="Secondary" Click="AddToQueueButton_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                            <ListView x:Name="ArtistTrackList" Grid.Row="1" Style="{StaticResource LibraryListStyle}"
+                                      ItemTemplate="{StaticResource TrackRowTemplate}"
+                                      MouseDoubleClick="TrackList_MouseDoubleClick" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>
