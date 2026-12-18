@@ -1057,6 +1057,18 @@
                 <ui:Button.Icon>
                     <local:SvgPathIcon Icon="IconStop" />
                 </ui:Button.Icon>
+                <ui:Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Таймер сна: 15 минут" Tag="15" Click="SleepTimerMenuItem_Click" />
+                        <MenuItem Header="Таймер сна: 30 минут" Tag="30" Click="SleepTimerMenuItem_Click" />
+                        <MenuItem Header="Таймер сна: 45 минут" Tag="45" Click="SleepTimerMenuItem_Click" />
+                        <MenuItem Header="Таймер сна: 60 минут" Tag="60" Click="SleepTimerMenuItem_Click" />
+                        <MenuItem Header="Таймер сна: 90 минут" Tag="90" Click="SleepTimerMenuItem_Click" />
+                        <MenuItem Header="Таймер сна: после этого трека" Tag="track" Click="SleepTimerMenuItem_Click" />
+                        <Separator />
+                        <MenuItem Header="Отключить таймер сна" Tag="off" Click="SleepTimerMenuItem_Click" />
+                    </ContextMenu>
+                </ui:Button.ContextMenu>
             </ui:Button>
 
             <ui:Button x:Name="MiniModeButton" Appearance="Secondary"
