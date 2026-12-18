@@ -125,6 +125,11 @@
                     </StackPanel>
                 </Border>
 
+                <TextBlock x:Name="TagsHeader" Text="Теги" FontSize="12" FontWeight="SemiBold" Opacity="0.55" Margin="0,0,0,8" />
+                <Border x:Name="TagsCard" CornerRadius="8" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="14,10" Margin="0,0,0,18">
+                    <StackPanel x:Name="TagsPanel" />
+                </Border>
+
                 <TextBlock Text="Аудио" FontSize="12" FontWeight="SemiBold" Opacity="0.55" Margin="0,0,0,8" />
                 <Border CornerRadius="8" Background="{DynamicResource ControlFillColorDefaultBrush}" Padding="14,10" Margin="0,0,0,18">
                     <StackPanel>
@@ -163,6 +168,7 @@
                             <TextBlock Grid.Column="0" Text="Каналы" Style="{StaticResource PropLabelStyle}" />
                             <TextBlock x:Name="ChannelsValue" Grid.Column="1" Style="{StaticResource PropValueStyle}" />
                         </Grid>
+                        <StackPanel x:Name="ExtraAudioPanel" />
                     </StackPanel>
                 </Border>
 
