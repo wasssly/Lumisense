@@ -37,6 +37,19 @@ public sealed class ShuffleSessionTests
     }
 
     [Fact]
+    public void RemapPaths_KeepsHistoryAndRenamesEntries()
+    {
+        var session = RestoreWithHistory(new[] { "a", "b", "c" }, 1, "a", "b", "c", "d");
+
+        session.RemapPaths(path => path == "b" ? "b2" : path);
+
+        var settings = Persist(session);
+        Assert.Equal(new[] { "a", "b2", "c" }, settings.ShuffleHistory);
+        Assert.Equal(1, settings.ShuffleHistoryIndex);
+        Assert.DoesNotContain("b", settings.ShuffleBag);
+    }
+
+    [Fact]
     public void SetEnabled_TogglesIsEnabled()
     {
         var session = new ShuffleSession(new Random(1));

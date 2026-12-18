@@ -57,6 +57,28 @@ internal sealed class ShuffleSession
         ForgetActiveSet();
     }
 
+    // Файл переименовали (теги, нормализация имён): очередь и история остаются, меняются только пути.
+    // Полный Reset здесь терял всю выданную наперёд очередь.
+    public void RemapPaths(Func<string, string> remap)
+    {
+        for (int i = 0; i < _history.Count; i++) _history[i] = remap(_history[i]);
+        for (int i = 0; i < _bag.Count; i++) _bag[i] = remap(_bag[i]);
+        for (int i = 0; i < _recentPlayed.Count; i++) _recentPlayed[i] = remap(_recentPlayed[i]);
+        RemapSet(_playedInRound, remap);
+        RemapSet(_seen, remap);
+        RemapSet(_parked, remap);
+        if (_manualStart is { } start) _manualStart = remap(start);
+        _syncedList = null;
+        _syncedCount = -1;
+    }
+
+    private static void RemapSet(HashSet<string> set, Func<string, string> remap)
+    {
+        var mapped = set.Select(remap).ToList();
+        set.Clear();
+        set.UnionWith(mapped);
+    }
+
     private void ForgetActiveSet()
     {
         _seen.Clear();

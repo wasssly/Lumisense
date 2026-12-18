@@ -859,9 +859,8 @@ public partial class MainWindow
 
         // Очередь «Играть следующим» переименовываем на месте: иначе PruneMissing выбросил бы её треки как пропавшие.
         _playbackQueue.RemapPaths(Remap);
-        // История шаффла тоже содержит абсолютные пути: перезапускаем её вместо частичного исправления,
-        // чтобы кнопки «следующий» и «предыдущий» никогда не ссылались на старое имя.
-        ResetShuffleState();
+        // Очередь шаффла и история тоже хранят пути: переименовываем на месте, чтобы правка тегов не сбрасывала их.
+        _shuffleSession.RemapPaths(Remap);
         RefreshPlaylistView();
         if (_isFavoritesView) RefreshFavoritesTrackList();
     }
