@@ -1409,6 +1409,12 @@
                                 <local:SvgPathIcon Icon="IconSearch" Size="14" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Header="Найти дубликаты…" Click="FindDuplicatesMenuItem_Click"
+                                  ToolTip="Найти в плейлисте копии одного трека и убрать лишние в корзину">
+                            <MenuItem.Icon>
+                                <local:SvgPathIcon Icon="IconSearch" Size="14" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                     </ContextMenu>
                 </ui:Button.ContextMenu>
             </ui:Button>

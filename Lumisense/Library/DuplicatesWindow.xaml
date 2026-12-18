@@ -1,0 +1,49 @@
+<ui:FluentWindow x:Class="Lumisense.DuplicatesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:local="clr-namespace:Lumisense"
+        Title="Поиск дубликатов"
+        Icon="{Binding Current, Source={x:Static local:AppIconContext.Instance}}"
+        Height="700" Width="760"
+        MinHeight="480" MinWidth="560"
+        WindowBackdropType="Mica"
+        ExtendsContentIntoTitleBar="True"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Поиск дубликатов" ShowMaximize="True" />
+
+        <StackPanel Grid.Row="1" Margin="24,4,24,8">
+            <TextBlock Text="Дубликаты — треки с одинаковыми исполнителем и названием и почти равной длительностью. В каждой группе лучшая копия (без потерь, затем с большим битрейтом) оставлена, остальные отмечены к удалению. Файлы уходят в корзину."
+                       FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,10" />
+            <local:LoadingDots x:Name="LoadingIndicator" Width="48" Height="20" Margin="0,0,0,6" HorizontalAlignment="Left"
+                               ForegroundBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+            <TextBlock x:Name="StatusText" FontSize="13" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="24,0,24,12">
+            <StackPanel x:Name="GroupsPanel" />
+        </ScrollViewer>
+
+        <Grid Grid.Row="3" Margin="24,8,24,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="SelectionText" VerticalAlignment="Center" FontSize="12" Opacity="0.7" />
+            <ui:Button x:Name="DeleteButton" Grid.Column="1" Content="Удалить выбранные" Appearance="Primary"
+                       IsEnabled="False" Margin="0,0,8,0" Click="DeleteButton_Click" />
+            <ui:Button Grid.Column="2" Content="Закрыть" Click="CloseButton_Click" />
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

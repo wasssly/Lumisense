@@ -1463,6 +1463,44 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         if (_isFavoritesView) RefreshFavoritesTrackList();
     }
 
+    private void FindDuplicatesMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var paths = _folders
+            .Where(folder => !folder.IsFavoritesGroup)
+            .SelectMany(folder => folder.Tracks)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (paths.Count < 2)
+        {
+            LocalizedMessageBox.Show(
+                this,
+                LocalizationService.Translate("В плейлисте мало треков для поиска дубликатов."),
+                LocalizationService.Translate("Поиск дубликатов"),
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information);
+            return;
+        }
+
+        // Окно не модальное: поиск идёт в фоне, а плеер остаётся доступным.
+        new DuplicatesWindow(this, paths).Show();
+    }
+
+    internal string? CurrentTrackPathForDialogs => _currentTrackPath;
+
+    // Файлы уже ушли в корзину: убираем их из всех плейлистов и избранного, как при удалении одного трека.
+    internal void RemoveDeletedTracks(IReadOnlyCollection<string> deletedPaths)
+    {
+        var deleted = new HashSet<string>(deletedPaths, StringComparer.OrdinalIgnoreCase);
+        foreach (var folder in _folders)
+            folder.Tracks.RemoveAll(deleted.Contains);
+        foreach (string path in deleted)
+            FavoritesManager.SetFavorite(path, false);
+
+        RefreshPlaylistView();
+        if (_isFavoritesView) RefreshFavoritesTrackList();
+        PersistPlaybackAndPlaylistState();
+    }
+
     private List<string> GetUnavailablePlaylistPaths() => _folders
         .SelectMany(folder => folder.Tracks)
         .Concat(FavoritesManager.GetAll())
