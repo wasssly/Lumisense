@@ -134,7 +134,10 @@
 
             <ListBox x:Name="RowsList" Grid.Column="0" SelectionMode="Single" SelectionChanged="RowsList_SelectionChanged"
                      Background="Transparent" BorderThickness="0" Padding="0"
-                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="False" local:SmoothScroll.Enabled="True" local:SmoothScroll.Area="ScrollTags">
+                <!-- CanContentScroll="False": список двигается как обычная страница, без пересчёта раскладки строк на каждом
+                     смещении: виртуализирующая панель делала это на каждом кадре, отсюда падение FPS и дрожь текста. -->
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
                         <Setter Property="Padding" Value="0" />
@@ -145,7 +148,7 @@
                                     <!-- Ширина строки равна видимой ширине списка: так длинное содержимое одной строки не растягивает все строки
                                          и не уводит их под полосу прокрутки. Правый отступ оставляет место самой полосе. -->
                                     <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" HorizontalAlignment="Left">
-                                        <Border x:Name="Frame" Margin="0,0,16,6" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent" ClipToBounds="True"
+                                        <Border x:Name="Frame" Margin="0,0,16,6" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent"
                                                 Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                             <ContentPresenter />
                                         </Border>
@@ -224,7 +227,7 @@
                 </GridSplitter.Template>
             </GridSplitter>
             <Border Grid.Column="2" Padding="12" CornerRadius="8" Background="{DynamicResource ControlFillColorSecondaryBrush}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" local:SmoothScroll.Enabled="True" local:SmoothScroll.Area="ScrollTags">
                     <!-- Правый отступ оставляет место полосе прокрутки, чтобы она не лежала поверх содержимого. -->
                     <StackPanel Margin="0,0,16,0">
                         <TextBlock Text="Предпросмотр" FontWeight="SemiBold" Margin="0,0,0,2" />

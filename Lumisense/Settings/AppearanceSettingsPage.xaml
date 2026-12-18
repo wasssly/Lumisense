@@ -797,6 +797,12 @@
                                                   Checked="AnimationAreaCheckBox_Changed" Unchecked="AnimationAreaCheckBox_Changed" />
                                         <CheckBox Tag="Loading" Content="Индикаторы загрузки"
                                                   Checked="AnimationAreaCheckBox_Changed" Unchecked="AnimationAreaCheckBox_Changed" />
+                                        <CheckBox Tag="ScrollPlaylist" Content="Плавная прокрутка: плейлист"
+                                                  Checked="AnimationAreaCheckBox_Changed" Unchecked="AnimationAreaCheckBox_Changed" />
+                                        <CheckBox Tag="ScrollTags" Content="Плавная прокрутка: подбор тегов по папкам"
+                                                  Checked="AnimationAreaCheckBox_Changed" Unchecked="AnimationAreaCheckBox_Changed" />
+                                        <CheckBox Tag="ScrollSettings" Content="Плавная прокрутка: окно настроек"
+                                                  Checked="AnimationAreaCheckBox_Changed" Unchecked="AnimationAreaCheckBox_Changed" />
                                                                     </StackPanel>
                                 </StackPanel>
                             </Border>

@@ -318,6 +318,16 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
 
         if (node is not ComboBox { IsDropDownOpen: false } combo || combo.Parent is not UIElement parent) return;
 
+        // Над списком с плавной прокруткой колесо отдаём её же анимации: обычная прокрутка посреди анимации возвращала страницу назад.
+        for (DependencyObject? up = VisualTreeHelper.GetParent(combo); up is not null; up = VisualTreeHelper.GetParent(up))
+        {
+            if (!SmoothScroll.GetEnabled(up)) continue;
+
+            e.Handled = SmoothScroll.TryScroll(up, e);
+            if (e.Handled) return;
+            break;
+        }
+
         e.Handled = true;
         parent.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
         {

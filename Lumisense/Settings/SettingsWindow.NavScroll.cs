@@ -61,7 +61,8 @@ public partial class SettingsWindow
 
         _wheelTarget = Math.Clamp(_wheelTarget + delta, 0, viewer.ScrollableHeight);
 
-        if (AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.SettingsWindow))
+        if (AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.SettingsWindow)
+            || AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.ScrollSettings))
         {
             viewer.ScrollToVerticalOffset(_wheelTarget);
             StopWheelScroll();

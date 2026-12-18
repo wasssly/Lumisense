@@ -15,10 +15,14 @@ internal static class AnimationAreas
     public const string Tray = "Tray";
     public const string Heart = "Heart";
     public const string Loading = "Loading";
+    public const string ScrollSettings = "ScrollSettings";
+    public const string ScrollPlaylist = "ScrollPlaylist";
+    public const string ScrollTags = "ScrollTags";
 
     public static readonly IReadOnlyList<string> All =
     [
         Sliders, SettingsWindow, Cover, Lyrics, Progress, NowPlaying, MiniPlayer, Island, Tray, Heart, Loading,
+        ScrollSettings, ScrollPlaylist, ScrollTags,
     ];
 
     // Неизвестные и повторяющиеся значения отбрасываются: файл настроек могли править вручную или он пришёл из другой версии.

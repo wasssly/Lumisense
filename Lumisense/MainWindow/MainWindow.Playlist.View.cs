@@ -544,6 +544,10 @@ public partial class MainWindow
         var scrollViewer = GetActivePlaylistScrollViewer();
         if (scrollViewer == null) return;
 
+        // Шаг колеса тот же (48 px), плавность отключается в настройках («Плавная прокрутка: плейлист»).
+        // Сдвиг, а не покадровая прокрутка: на каждом кадре виртуализированный список заново создавал строки и не успевал.
+        if (SmoothScroll.Scroll(scrollViewer, e, AnimationAreas.ScrollPlaylist, 48.0 / 120.0, allowTransform: true)) return;
+
         e.Handled = true;
 
         // e.Delta приходит ~120 за деление колеса — переводим в пиксели сами, чтобы прокрутка
