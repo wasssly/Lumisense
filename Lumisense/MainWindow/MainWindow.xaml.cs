@@ -695,6 +695,61 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         window.Topmost = true;
         window.Topmost = wasTopmost;
         window.Activate();
+
+        // Topmost-моргание и Activate иногда оставляют окно позади чужих: SetForegroundWindow добивает, если право на foreground есть.
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        if (handle != IntPtr.Zero) SetForegroundWindow(handle);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    // Клик по ярлыку запускает второй процесс, и к его сигналу окно уже потеряло фокус из-за панели задач. Недавняя потеря фокуса значит
+    // «окно было впереди» (клик переключает вид), а давняя — «окно лежало позади» (клик должен поднять его, а не сворачивать).
+    private const long ForegroundGraceMilliseconds = 2500;
+    private long _lastDeactivatedTick = long.MinValue / 2;
+
+    private bool _isDetachingOwnedWindows;
+
+    // Окна, открытые из плеера (настройки, статистика, подбор тегов), принадлежат главному окну, а принадлежащее окно Windows всегда
+    // держит над владельцем: клик по значку на панели задач не мог поднять плеер над ними. Когда плеер активируют, такие окна
+    // становятся самостоятельными, и плеер поднимается над ними как обычное окно.
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        if (_isDetachingOwnedWindows || !IsEnabled || _isMiniMode) return;
+
+        // Открытый модальный диалог выключает владельца: его не трогаем.
+        var owned = OwnedWindows.Cast<Window>().Where(w => w.IsVisible && w.IsEnabled && w is not MiniPlayerWindow).ToList();
+        if (owned.Count == 0) return;
+
+        _isDetachingOwnedWindows = true;
+        try
+        {
+            foreach (Window window in owned)
+            {
+                try
+                {
+                    window.Owner = null;
+                }
+                catch (InvalidOperationException)
+                {
+                    // Окно показано как диалог: владельца сменить нельзя, оно остаётся над плеером.
+                }
+            }
+
+            ForceForeground(this);
+        }
+        finally
+        {
+            _isDetachingOwnedWindows = false;
+        }
+    }
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        _lastDeactivatedTick = Environment.TickCount64;
+        base.OnDeactivated(e);
     }
 
     // Прогрев layout окна заранее (был WarmUpMainWindowLayout) убран: он переносил блокирующую работу с клика на старт;
@@ -1101,6 +1156,13 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
                 SyncPlaylistToCurrentTrackAfterShow();
                 ForceForeground(this);
                 _integrations.Tray?.Hide();
+                return;
+            }
+
+            bool wasForeground = IsActive || Environment.TickCount64 - _lastDeactivatedTick < ForegroundGraceMilliseconds;
+            if (!wasForeground)
+            {
+                ForceForeground(this);
                 return;
             }
 

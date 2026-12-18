@@ -23,6 +23,12 @@ public partial class App : Application
     private int _isOrderlyExit;
     private int _lastChanceSettingsSaveStarted;
 
+    // Без этого права Windows не даёт уже запущенному окну выйти на передний план: foreground у процесса, куда пришёл клик по значку.
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int dwProcessId);
+
+    private const int AllowAnyProcessToSetForeground = -1;
+
     // WinExe не создаёт консоль: подключаемся к консоли родителя (cmd/PowerShell), чтобы Console.WriteLine работал;
     // при двойном клике AttachConsole просто вернёт false.
     [DllImport("kernel32.dll")]
@@ -181,6 +187,7 @@ public partial class App : Application
             try
             {
                 using var existingToggleEvent = EventWaitHandle.OpenExisting(ToggleViewEventName);
+                AllowSetForegroundWindow(AllowAnyProcessToSetForeground);
                 existingToggleEvent.Set();
             }
             catch (Exception ex)

@@ -233,6 +233,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         SizeChanged += (_, _) => UpdateContentScale();
         StateChanged += (_, _) => UpdateContentScale();
         Owner = owner;
+        // Принадлежащее окно Windows всегда держит над владельцем: клик по значку плеера не мог поднять плеер над этим окном.
+        // Владелец нужен только для центрирования при показе.
+        Loaded += (_, _) => Owner = null;
         _owner = owner;
         FolderNameHeader.Text = folderName;
 
