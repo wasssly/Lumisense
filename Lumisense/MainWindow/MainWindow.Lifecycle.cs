@@ -163,6 +163,31 @@ public partial class MainWindow
         if (enabled) QueueAllFolderRefreshes();
     }
 
+    private static readonly TimeSpan TrackChangePersistDelay = TimeSpan.FromSeconds(45);
+    private DispatcherTimer? _trackChangePersistTimer;
+
+    // Смена трека: сразу пишется крошечный файл трека и позиции, а полное состояние (плейлисты, колода, история) сохраняется
+    // через TrackChangePersistDelay после последней смены: при быстром листании это одна запись, а не по одной на трек.
+    private void QueueTrackChangePersist()
+    {
+        string? trackPath = GetCurrentTrackPath();
+        double seconds = _audioFile?.CurrentTime.TotalSeconds ?? 0;
+        BackgroundTask.FireAndForget(Task.Run(() => SettingsManager.SavePlaybackPosition(trackPath, seconds)), "SavePlaybackPosition");
+
+        if (_trackChangePersistTimer is null)
+        {
+            _trackChangePersistTimer = new DispatcherTimer { Interval = TrackChangePersistDelay };
+            _trackChangePersistTimer.Tick += (_, _) =>
+            {
+                _trackChangePersistTimer.Stop();
+                if (!_isExiting) PersistPlaybackAndPlaylistState(asyncSave: true);
+            };
+        }
+
+        _trackChangePersistTimer.Stop();
+        _trackChangePersistTimer.Start();
+    }
+
     // Раньше вызывалась только из OnClosed, а при MinimizeToTrayOnClose (по умолчанию) окно прячется в трей и до "Выход"
     // могло не доходить месяцами; теперь вызывается ещё при сворачивании в трей, на паузе и периодически.
     private void PersistPlaybackAndPlaylistState(bool asyncSave = false)
@@ -219,6 +244,7 @@ public partial class MainWindow
         // OnClosed — окно закрывается насовсем (в отличие от OnClosing): выставляем флаг, чтобы Closed-обработчик ShowChangelogWindow
         // не открыл настройки посреди выключения; таймер останавливаем до финального Save, чтобы не начал запись параллельно.
         _playbackRatePersistenceTimer.Stop();
+        _trackChangePersistTimer?.Stop();
         _settingsCheckpointTimer.Stop();
         ResourceWatchdog.Current?.Dispose();
         _systemDefaultEndpointDebounceTimer.Stop();

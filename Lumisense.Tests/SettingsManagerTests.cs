@@ -316,4 +316,29 @@ public sealed class SettingsManagerTests : IDisposable
 
         Assert.Equal(5, SettingsManager.Load().LastPositionSeconds);
     }
+
+    [Fact]
+    public void Load_UsesNewerTrackFromPlaybackPositionFile()
+    {
+        string newTrack = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "lumisense-test-" + Guid.NewGuid().ToString("N") + ".mp3");
+        System.IO.File.WriteAllBytes(newTrack, new byte[] { 0 });
+        try
+        {
+            var saved = WithUserData("a.mp3");
+            saved.LastTrackPath = "C:\\Music\\a.mp3";
+            saved.LastPositionSeconds = 5;
+            SettingsManager.Save(saved);
+
+            System.Threading.Thread.Sleep(50);
+            SettingsManager.SavePlaybackPosition(newTrack, 7);
+
+            var loaded = SettingsManager.Load();
+            Assert.Equal(newTrack, loaded.LastTrackPath);
+            Assert.Equal(7, loaded.LastPositionSeconds);
+        }
+        finally
+        {
+            System.IO.File.Delete(newTrack);
+        }
+    }
 }

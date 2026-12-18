@@ -1069,8 +1069,16 @@ public static class SettingsManager
             if (!File.Exists(path)) return;
 
             PlaybackPositionSnapshot? snapshot = JsonSerializer.Deserialize<PlaybackPositionSnapshot>(File.ReadAllText(path));
-            if (snapshot is null || !string.Equals(snapshot.TrackPath, settings.LastTrackPath, StringComparison.OrdinalIgnoreCase)) return;
+            if (snapshot is null) return;
             if (File.Exists(SettingsFilePath) && snapshot.SavedUtc <= File.GetLastWriteTimeUtc(SettingsFilePath)) return;
+
+            // Смена трека откладывает полную запись settings.json: после сбоя трек в нём может быть прошлым, а файл позиции новее.
+            if (!string.Equals(snapshot.TrackPath, settings.LastTrackPath, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!File.Exists(snapshot.TrackPath)) return;
+                settings.LastTrackPath = snapshot.TrackPath;
+            }
+
             if (double.IsFinite(snapshot.Seconds) && snapshot.Seconds >= 0) settings.LastPositionSeconds = snapshot.Seconds;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)

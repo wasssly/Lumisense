@@ -320,7 +320,7 @@ public partial class MainWindow
         if (_isLyricsPanelActive)
             FireAndForget(LoadMainWindowLyricsAsync(armed.Path), "LoadMainWindowLyricsAsync");
         if (_shuffleSession.IsEnabled && _playlistRestoreCompleted)
-            PersistPlaybackAndPlaylistState(asyncSave: true);
+            QueueTrackChangePersist();
 
         StartLoudnessScanIfNeeded(armed.Path);
         SchedulePrefetchNeighbors();

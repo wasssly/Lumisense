@@ -103,10 +103,10 @@ public partial class MainWindow
 
             ApplyInitialPosition(startPosition);
 
-            // Сохраняем shuffle-сессию сразу после применения трека: периодического checkpoint мало — при быстром переключении
-            // и выходе история/колода остались бы устаревшими.
+            // Полная запись settings.json (до ~1 МБ из-за колоды и истории) на каждую смену трека давала сотни МБ в час,
+            // поэтому пишем только трек и позицию, а остальное — через паузу после последней смены, на паузе и при выходе.
             if (_shuffleSession.IsEnabled && _playlistRestoreCompleted)
-                PersistPlaybackAndPlaylistState(asyncSave: true);
+                QueueTrackChangePersist();
 
             // Скрытая панель текста ничего не делает в фоне; если она открыта, новая композиция отменяет прошлый запрос и
             // грузит свой LRC/TXT/кэш или точное онлайн-совпадение.
