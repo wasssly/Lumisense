@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using System.Windows;
 using Velopack;
+using Velopack.Locators;
 
 namespace Lumisense;
 
@@ -11,6 +13,21 @@ internal static class Program
     public static void Main()
     {
         SettingsManager.BeginPreload();
+
+        // Хуки Velopack вызывает только Update.exe из каталога установки Velopack (рядом с папкой current): в остальных сборках
+        // Run() лишь ищет его и сообщает, что установка не найдена, — это около 100 мс на каждом старте.
+        if (File.Exists(Path.Combine(AppContext.BaseDirectory, "..", "Update.exe"))) EnsureVelopackLocator();
+
+        StartupTrace.Mark("velopack-run");
+        var app = new App();
+        app.InitializeComponent();
+        app.Run();
+    }
+
+    // Без Run() у UpdateManager нет локатора установки, поэтому окно обновлений вызывает это до его создания.
+    internal static void EnsureVelopackLocator()
+    {
+        if (VelopackLocator.IsCurrentSet) return;
 
         try
         {
@@ -34,10 +51,5 @@ internal static class Program
             // логгер ещё не инициализирован, поэтому без UI продолжаем прежний путь запуска.
             System.Diagnostics.Debug.WriteLine($"Velopack bootstrap skipped: {ex.Message}");
         }
-
-        StartupTrace.Mark("velopack-run");
-        var app = new App();
-        app.InitializeComponent();
-        app.Run();
     }
 }

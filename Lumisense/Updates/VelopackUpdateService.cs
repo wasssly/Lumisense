@@ -47,6 +47,7 @@ internal sealed class VelopackUpdateService
     private static UpdateManager CreateManager(out bool usesLocalTestFeed, out IUpdateSource source)
     {
         var options = new UpdateOptions { ExplicitChannel = ReleaseChannel };
+        Program.EnsureVelopackLocator();
 
 #if VELOPACK_LOCAL_FEED_TEST
         string? localFeedPath = Environment.GetEnvironmentVariable(LocalTestFeedEnvironmentVariable);
