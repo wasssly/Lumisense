@@ -1043,6 +1043,9 @@ public partial class NowPlayingWindow : Window
             // молча: их пользователь по-прежнему может выбрать через встроенную лупу.
             if (document.Kind == LyricsKind.None && !string.IsNullOrWhiteSpace(trackPath))
                 await TryAutoFindLyricsAsync(trackPath, token);
+            // Простой текст из файла или тега показан сразу, а синхронный, если он есть онлайн, подменит его позже.
+            else if (document.Kind != LyricsKind.Synced && !string.IsNullOrWhiteSpace(trackPath))
+                await TryUpgradeToSyncedLyricsAsync(trackPath, token);
         }
         catch (OperationCanceledException)
         {
@@ -1145,6 +1148,10 @@ public partial class NowPlayingWindow : Window
             SetLyrics(LyricsService.CreateDocumentFromOnlineResult(exact));
             ApplyLyricsDocument(_lyrics);
             UpdateProgress(_owner.CurrentPlaybackSeconds, _owner.CurrentTrackDurationSeconds);
+
+            // Лучшее совпадение с простым текстом не значит, что синхронного нет: он мог найтись в другом запросе или источнике.
+            if (!exact.HasSyncedLyrics)
+                await TryUpgradeToSyncedLyricsAsync(trackPath, token);
         }
         catch (LyricsRateLimitException)
         {
@@ -1164,6 +1171,24 @@ public partial class NowPlayingWindow : Window
                 _onlineSearchCts = null;
             searchCts.Dispose();
         }
+    }
+
+    private async Task TryUpgradeToSyncedLyricsAsync(string trackPath, CancellationToken token)
+    {
+        LyricsService.SyncedUpgrade? upgrade = await LyricsService.TryUpgradeToSyncedAsync(
+            trackPath, _owner.CurrentTitle, _owner.CurrentArtist, _owner.CurrentTrackDurationSeconds,
+            _owner.Settings.LyricsSearchPolicy, token);
+        if (upgrade is null || token.IsCancellationRequested ||
+            !string.Equals(trackPath, _owner.CurrentTrackPath, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        ResetLyricsVariants(trackPath);
+        _lyricsVariants.AddRange(upgrade.Ranked);
+        _lyricsVariantIndex = Math.Max(0, _lyricsVariants.IndexOf(upgrade.Result));
+        _lyricsVariantsLrcLibLoaded = _lyricsVariantsExtraLoaded = true;
+        SetLyrics(LyricsService.CreateDocumentFromOnlineResult(upgrade.Result));
+        ApplyLyricsDocument(_lyrics);
+        UpdateProgress(_owner.CurrentPlaybackSeconds, _owner.CurrentTrackDurationSeconds);
     }
 
     private void ResetLyricsVariants(string? trackPath)
