@@ -16,6 +16,19 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
 {
     private static string T(string text) => LocalizationService.Translate(text);
 
+    // Какие теги писать в трек: поля выбираются по отдельности (например, исправить только год и альбом).
+    [Flags]
+    internal enum TagFields
+    {
+        None = 0,
+        Title = 1,
+        Artist = 2,
+        Album = 4,
+        Year = 8,
+        Number = 16,
+        All = Title | Artist | Album | Year | Number
+    }
+
     internal sealed class CandidateOption(Candidate candidate)
     {
         public Candidate Candidate { get; } = candidate;
@@ -96,18 +109,20 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         // Что писать именно в этот трек: теги и обложка настраиваются отдельно (например, теги поправить, а обложку не трогать).
-        private bool _applyTags = true;
-        public bool ApplyTags
+        private TagFields _fields = TagFields.All;
+        public TagFields Fields
         {
-            get => _applyTags;
+            get => _fields;
             set
             {
-                if (_applyTags == value) return;
-                _applyTags = value;
-                Notify(nameof(ApplyTags));
+                if (_fields == value) return;
+                _fields = value;
+                Notify(nameof(Fields), nameof(ApplyTags));
                 changed();
             }
         }
+
+        public bool ApplyTags => _fields != TagFields.None;
 
         // 0 — как в общем режиме окна, 1 — не трогать, 2 — добавить, если нет, 3 — заменить.
         private int _coverChoice;
@@ -578,8 +593,8 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
                     }
                     else
                     {
-                        bool writeTags = row.ApplyTags;
-                        await Task.Run(() => WriteTags(row.FilePath, candidate, cover, writeTags));
+                        TagFields fields = row.Fields;
+                        await Task.Run(() => WriteTags(row.FilePath, candidate, cover, fields));
                         written++;
                         row.SetStatus(T("Записано"));
                     }
@@ -765,6 +780,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         {
             PreviewOptionsPanel.Visibility = Visibility.Visible;
             PreviewApplyTagsCheck.IsChecked = row.ApplyTags;
+            foreach (System.Windows.Controls.CheckBox box in PreviewFieldsPanel.Children.OfType<System.Windows.Controls.CheckBox>())
+                box.IsChecked = box.Tag is string name && Enum.TryParse(name, out TagFields field) && row.Fields.HasFlag(field);
+            PreviewFieldsPanel.IsEnabled = row.ApplyTags;
             PreviewCoverChoiceCombo.SelectedIndex = row.CoverChoice;
             PreviewOptionsPanel.IsEnabled = _stage == Stage.Review && row.HasOptions;
 
@@ -786,7 +804,21 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     private void RowOption_Changed(object sender, RoutedEventArgs e)
     {
         if (_syncingRowOptions || RowsList.SelectedItem is not FolderRow row) return;
-        row.ApplyTags = PreviewApplyTagsCheck.IsChecked == true;
+        if (sender == PreviewApplyTagsCheck)
+        {
+            // Общая галочка включает все поля или выключает запись тегов совсем.
+            row.Fields = PreviewApplyTagsCheck.IsChecked == true ? TagFields.All : TagFields.None;
+            SyncRowOptions(row);
+        }
+        else if (sender is System.Windows.Controls.CheckBox { Tag: string })
+        {
+            TagFields fields = TagFields.None;
+            foreach (System.Windows.Controls.CheckBox box in PreviewFieldsPanel.Children.OfType<System.Windows.Controls.CheckBox>())
+                if (box.IsChecked == true && box.Tag is string name && Enum.TryParse(name, out TagFields field)) fields |= field;
+            row.Fields = fields;
+            SyncRowOptions(row);
+        }
+
         if (PreviewCoverChoiceCombo.SelectedIndex >= 0) row.CoverChoice = PreviewCoverChoiceCombo.SelectedIndex;
     }
 
@@ -810,11 +842,12 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         Candidate? c = apply ? row.Selected!.Candidate : null;
 
         // Как будет записано: пустые поля варианта файл не затирают, номер трека берётся только в пустой.
-        string title = c is not null && c.Title.Trim().Length > 0 ? c.Title.Trim() : row.CurrentTitle;
-        string artist = c is not null && c.Artist.Trim().Length > 0 ? c.Artist.Trim() : row.CurrentArtist;
-        string album = c is not null && c.Album.Trim().Length > 0 ? c.Album.Trim() : row.CurrentAlbum;
-        int year = c is not null && c.Year > 0 ? c.Year : row.CurrentYear;
-        int number = c is not null && c.TrackNumber > 0 && row.CurrentTrack == 0 ? c.TrackNumber : row.CurrentTrack;
+        TagFields fields = row.Fields;
+        string title = c is not null && fields.HasFlag(TagFields.Title) && c.Title.Trim().Length > 0 ? c.Title.Trim() : row.CurrentTitle;
+        string artist = c is not null && fields.HasFlag(TagFields.Artist) && c.Artist.Trim().Length > 0 ? c.Artist.Trim() : row.CurrentArtist;
+        string album = c is not null && fields.HasFlag(TagFields.Album) && c.Album.Trim().Length > 0 ? c.Album.Trim() : row.CurrentAlbum;
+        int year = c is not null && fields.HasFlag(TagFields.Year) && c.Year > 0 ? c.Year : row.CurrentYear;
+        int number = c is not null && fields.HasFlag(TagFields.Number) && c.TrackNumber > 0 && row.CurrentTrack == 0 ? c.TrackNumber : row.CurrentTrack;
 
         AddDiffLine(T("Название"), row.CurrentTitle, title);
         AddDiffLine(T("Исполнитель"), row.CurrentArtist, artist);
@@ -911,17 +944,14 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     // Пишет только непустое из найденного. Номер трека берётся из релиза лишь там, где его в файле ещё нет: у переизданий он другой.
-    private static void WriteTags(string path, Candidate candidate, byte[]? cover, bool writeTags)
+    private static void WriteTags(string path, Candidate candidate, byte[]? cover, TagFields fields)
     {
         var track = new ATL.Track(path);
-        if (writeTags)
-        {
-            if (!string.IsNullOrWhiteSpace(candidate.Title)) track.Title = candidate.Title.Trim();
-            if (!string.IsNullOrWhiteSpace(candidate.Artist)) track.Artist = candidate.Artist.Trim();
-            if (!string.IsNullOrWhiteSpace(candidate.Album)) track.Album = candidate.Album.Trim();
-            if (candidate.Year > 0) track.Year = candidate.Year;
-            if (candidate.TrackNumber > 0 && (track.TrackNumber ?? 0) == 0) track.TrackNumber = candidate.TrackNumber;
-        }
+        if (fields.HasFlag(TagFields.Title) && !string.IsNullOrWhiteSpace(candidate.Title)) track.Title = candidate.Title.Trim();
+        if (fields.HasFlag(TagFields.Artist) && !string.IsNullOrWhiteSpace(candidate.Artist)) track.Artist = candidate.Artist.Trim();
+        if (fields.HasFlag(TagFields.Album) && !string.IsNullOrWhiteSpace(candidate.Album)) track.Album = candidate.Album.Trim();
+        if (fields.HasFlag(TagFields.Year) && candidate.Year > 0) track.Year = candidate.Year;
+        if (fields.HasFlag(TagFields.Number) && candidate.TrackNumber > 0 && (track.TrackNumber ?? 0) == 0) track.TrackNumber = candidate.TrackNumber;
 
         if (cover is not null)
         {

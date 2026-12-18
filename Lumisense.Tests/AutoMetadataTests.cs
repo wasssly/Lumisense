@@ -172,7 +172,7 @@ public sealed class AutoMetadataTests
     [Fact]
     public void FolderRow_HasWork_RequiresTagsOrCover()
     {
-        var row = new AutoMetadataFolderWindow.FolderRow("a.mp3", () => { }) { ApplyTags = false, CoverChoice = 1 };
+        var row = new AutoMetadataFolderWindow.FolderRow("a.mp3", () => { }) { Fields = AutoMetadataFolderWindow.TagFields.None, CoverChoice = 1 };
         Assert.False(row.HasWork(2));
 
         row.CoverChoice = 3;

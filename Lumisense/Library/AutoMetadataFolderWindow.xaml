@@ -259,6 +259,13 @@
                         <StackPanel x:Name="PreviewOptionsPanel" Visibility="Collapsed" Margin="0,0,0,10">
                             <TextBlock Text="Что записать в этот трек" FontSize="11" Opacity="0.6" Margin="0,0,0,4" />
                             <CheckBox x:Name="PreviewApplyTagsCheck" Content="Записать теги" Checked="RowOption_Changed" Unchecked="RowOption_Changed" />
+                            <WrapPanel x:Name="PreviewFieldsPanel" Margin="24,2,0,0">
+                                <CheckBox Tag="Title" Content="Название" Margin="0,0,14,0" Checked="RowOption_Changed" Unchecked="RowOption_Changed" />
+                                <CheckBox Tag="Artist" Content="Исполнитель" Margin="0,0,14,0" Checked="RowOption_Changed" Unchecked="RowOption_Changed" />
+                                <CheckBox Tag="Album" Content="Альбом" Margin="0,0,14,0" Checked="RowOption_Changed" Unchecked="RowOption_Changed" />
+                                <CheckBox Tag="Year" Content="Год" Margin="0,0,14,0" Checked="RowOption_Changed" Unchecked="RowOption_Changed" />
+                                <CheckBox Tag="Number" Content="Номер трека" Checked="RowOption_Changed" Unchecked="RowOption_Changed" />
+                            </WrapPanel>
                             <TextBlock Text="Обложка" FontSize="11" Opacity="0.6" Margin="0,6,0,3" />
                             <ComboBox x:Name="PreviewCoverChoiceCombo" SelectionChanged="RowOption_Changed" HorizontalAlignment="Stretch">
                                 <ComboBoxItem Content="Как в общем режиме" />
