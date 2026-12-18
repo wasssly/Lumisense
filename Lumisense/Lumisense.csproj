@@ -32,6 +32,8 @@
     <!-- Заранее скомпилированный код сборок приложения и NuGet-библиотек: меньше работы JIT при запуске и первом открытии окон. Цена — больший размер публикации. -->
     <PublishReadyToRun>true</PublishReadyToRun>
     <TieredPGO>false</TieredPGO>
+    <!-- Без фонового потока сборщика мусора: на старте он не нужен, а плеер не создаёт больших куч. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
 
   </PropertyGroup>
 
