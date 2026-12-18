@@ -43,6 +43,7 @@ public partial class SettingsWindow
         AddLazy("Поверх всех окон", "Окно и запуск", "Window", "AlwaysOnTopCheckBox", "topmost всегда сверху главное окно");
         AddLazy("Сворачивать в трей при закрытии", "Окно и запуск", "Window", "MinimizeToTrayCheckBox", "трей закрытие свернуть tray");
         AddLazy("Запускать вместе с Windows", "Окно и запуск", "Window", "LaunchOnStartupCheckBox", "автозапуск запуск windows автозагрузка startup");
+        AddLazy("Действия на значке в панели задач", "Окно и запуск", "Window", "TaskbarActionsPanel", "панель задач значок меню правая кнопка jump list действия taskbar");
         AddLazy("Запускать свёрнутым в трей", "Окно и запуск", "Window", "StartHiddenInTrayCheckBox", "запуск свёрнутым трей автозапуск скрыто hidden startup tray");
         AddLazy("Запоминать громкость между запусками", "Воспроизведение", "Playback", "RememberVolumeCheckBox", "громкость запуск volume");
         AddLazy("Логарифмическая регулировка громкости", "Воспроизведение", "Playback", "LogarithmicVolumeCheckBox", "громкость логарифм слух дБ db volume logarithmic");

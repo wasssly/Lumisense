@@ -38,6 +38,7 @@ internal interface ISettingsAppearanceHost
     void ApplyCoverBaseTheme();
     void ApplyMiniPlayerThemeLive();
     void ApplyWindowBackdrop(bool forceReapply = false);
+    void RefreshTaskbarJumpList();
     void ApplySyncedLyricsAppearance();
     void ApplyProgressBarStyle();
     void ApplySliderStyle();

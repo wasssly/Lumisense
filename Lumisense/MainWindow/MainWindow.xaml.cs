@@ -654,6 +654,9 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
         StartupTrace.Mark("show-and-foreground");
 
+        // Меню значка на панели задач не нужно к моменту показа окна: пишем его, когда старт уже закончен.
+        Dispatcher.BeginInvoke(new Action(RefreshTaskbarJumpList), DispatcherPriority.ContextIdle);
+
         // Уведомление migration не блокирует построение окна и не появляется в скрытом/мини-старте.
         // Оно срабатывает ровно раз после успешной установки Velopack MSI.
         if (IsVisible)

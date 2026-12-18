@@ -285,6 +285,7 @@ public static class LumiProfileIO
         target.DeviceSoundProfilesEnabled = source.DeviceSoundProfilesEnabled;
         target.MinimizeToTrayOnClose = source.MinimizeToTrayOnClose;
         target.StartHiddenInTray = source.StartHiddenInTray;
+        target.TaskbarActions = [.. source.TaskbarActions];
         target.NeverAutoPlayLastTrackOnStartup = source.NeverAutoPlayLastTrackOnStartup;
         target.IsPlaylistVisible = source.IsPlaylistVisible;
         target.PlayerViewMode = source.PlayerViewMode;

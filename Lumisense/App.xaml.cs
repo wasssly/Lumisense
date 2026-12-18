@@ -174,6 +174,14 @@ public partial class App : Application
                 return;
             }
 
+            // Пункт из меню значка на панели задач (--action=Next): выполняем у работающего плеера, вид окна не переключаем.
+            if (TaskbarActions.ParseArgument(Environment.GetCommandLineArgs().Skip(1)) is { } taskbarAction)
+            {
+                TrySendActionToRunningInstance(taskbarAction);
+                Shutdown();
+                return;
+            }
+
             // Запуск из автозагрузки, когда пользователь уже открыл плеер сам: вид работающего окна менять не нужно.
             if (Environment.GetCommandLineArgs().Skip(1).Any(arg => string.Equals(arg, StartupManager.AutostartArgument, StringComparison.OrdinalIgnoreCase)))
             {
@@ -261,6 +269,25 @@ public partial class App : Application
         WaitForToggleSignal(window);
     }
 
+    // Команда идёт по тому же каналу, что и пути файлов, но с префиксом, которого в настоящем пути быть не может.
+    private const string ActionLinePrefix = "\u0001action:";
+
+    private static void TrySendActionToRunningInstance(string actionId)
+    {
+        try
+        {
+            using var client = new NamedPipeClientStream(".", OpenFilesPipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            client.Connect(3000);
+            using var writer = new StreamWriter(client, new UTF8Encoding(false));
+            writer.WriteLine(ActionLinePrefix + actionId);
+            writer.Flush();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Не удалось передать действие запущенному экземпляру: {ex.Message}");
+        }
+    }
+
     private static bool TrySendPathsToRunningInstance(IReadOnlyList<string> paths)
     {
         try
@@ -298,12 +325,23 @@ public partial class App : Application
 
                 using var reader = new StreamReader(server, new UTF8Encoding(false));
                 var paths = new List<string>();
+                var actions = new List<string>();
                 while (paths.Count < MaxExternalPaths && await reader.ReadLineAsync(readTimeout.Token) is { } line)
                 {
-                    if (line.Length > 0) paths.Add(line);
+                    if (line.StartsWith(ActionLinePrefix, StringComparison.Ordinal)) actions.Add(line[ActionLinePrefix.Length..]);
+                    else if (line.Length > 0) paths.Add(line);
                 }
 
-                if (paths.Count == 0 || Dispatcher.HasShutdownStarted) continue;
+                if (Dispatcher.HasShutdownStarted) continue;
+                foreach (string action in actions.Where(TaskbarActions.IsKnown))
+                {
+                    _ = Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (MainWindow is MainWindow window) window.RunTaskbarAction(action);
+                    }));
+                }
+
+                if (paths.Count == 0) continue;
                 _ = Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (MainWindow is MainWindow window)

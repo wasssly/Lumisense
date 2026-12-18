@@ -28,6 +28,8 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         MinimizeToTrayCheckBox.IsChecked = _settings.MinimizeToTrayOnClose;
         LaunchOnStartupCheckBox.IsChecked = StartupManager.IsEnabled();
         StartHiddenInTrayCheckBox.IsChecked = _settings.StartHiddenInTray;
+        foreach (System.Windows.Controls.CheckBox box in TaskbarActionsPanel.Children.OfType<System.Windows.Controls.CheckBox>())
+            box.IsChecked = box.Tag is string id && _settings.TaskbarActions.Contains(id, StringComparer.Ordinal);
         RefreshViewModeRadios();
         MainWindowLayoutClassicRadio.IsChecked = _settings.MainWindowLayout == "Classic";
         MainWindowLayoutGlassRadio.IsChecked = _settings.MainWindowLayout == "Glass";
@@ -217,6 +219,18 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         {
             _isInitializing = wasInitializing7;
         }
+    }
+
+    private void TaskbarActionCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        // Порядок в меню Windows задаёт каталог, а не порядок включения.
+        _settings.TaskbarActions = TaskbarActionsPanel.Children.OfType<System.Windows.Controls.CheckBox>()
+            .Where(box => box.IsChecked == true && box.Tag is string)
+            .Select(box => (string)box.Tag)
+            .ToList();
+        _owner.RefreshTaskbarJumpList();
     }
 
     private void StartHiddenInTrayCheckBox_Changed(object sender, RoutedEventArgs e)

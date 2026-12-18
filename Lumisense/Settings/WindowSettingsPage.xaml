@@ -703,6 +703,21 @@
                             Checked="StartHiddenInTrayCheckBox_Changed" Unchecked="StartHiddenInTrayCheckBox_Changed" />
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Действия на значке в панели задач" Style="{StaticResource SettingsRowTitleStyle}" />
+                            <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,8" Text="Что показывать в меню по правой кнопке мыши на значке плеера в панели задач." />
+                            <WrapPanel x:Name="TaskbarActionsPanel">
+                                <CheckBox x:Name="TaskbarActionPlayPauseCheckBox" Tag="PlayPause" Content="Воспроизведение / пауза" Margin="0,0,18,6" Checked="TaskbarActionCheckBox_Changed" Unchecked="TaskbarActionCheckBox_Changed" />
+                                <CheckBox x:Name="TaskbarActionNextCheckBox" Tag="Next" Content="Следующий трек" Margin="0,0,18,6" Checked="TaskbarActionCheckBox_Changed" Unchecked="TaskbarActionCheckBox_Changed" />
+                                <CheckBox x:Name="TaskbarActionPreviousCheckBox" Tag="Previous" Content="Предыдущий трек" Margin="0,0,18,6" Checked="TaskbarActionCheckBox_Changed" Unchecked="TaskbarActionCheckBox_Changed" />
+                                <CheckBox x:Name="TaskbarActionShuffleCheckBox" Tag="Shuffle" Content="Перемешивание" Margin="0,0,18,6" Checked="TaskbarActionCheckBox_Changed" Unchecked="TaskbarActionCheckBox_Changed" />
+                                <CheckBox x:Name="TaskbarActionMuteCheckBox" Tag="Mute" Content="Без звука" Margin="0,0,18,6" Checked="TaskbarActionCheckBox_Changed" Unchecked="TaskbarActionCheckBox_Changed" />
+                                <CheckBox x:Name="TaskbarActionMiniCheckBox" Tag="Mini" Content="Мини-плеер" Margin="0,0,18,6" Checked="TaskbarActionCheckBox_Changed" Unchecked="TaskbarActionCheckBox_Changed" />
+                                <CheckBox x:Name="TaskbarActionLibraryCheckBox" Tag="Library" Content="Библиотека" Margin="0,0,18,6" Checked="TaskbarActionCheckBox_Changed" Unchecked="TaskbarActionCheckBox_Changed" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>

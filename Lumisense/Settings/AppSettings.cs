@@ -436,6 +436,9 @@ public class AppSettings
     // и не зависит от этой настройки.
     public bool StartHiddenInTray { get; set; }
 
+    // Действия в меню значка на панели задач (правая кнопка мыши); идентификаторы из TaskbarActions.
+    public List<string> TaskbarActions { get; set; } = Lumisense.TaskbarActions.Defaults();
+
     // Запоминаем режим отображения плеера между запусками: был ли он свёрнут в мини-плеер
     // на момент закрытия, и была ли видна панель плейлиста в обычном окне.
     public bool WasMiniPlayerOnClose { get; set; }
