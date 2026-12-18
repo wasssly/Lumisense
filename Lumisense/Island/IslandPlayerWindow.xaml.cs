@@ -30,7 +30,7 @@ internal partial class IslandPlayerWindow : Window
     private const double ShadowFadeHeight = 50;
     private const double HoverScale = 1.07, PressedScale = 0.93, PressedOpenScale = 0.975;
     private const double MinViewScale = 0.5, MaxViewScale = 1.15;
-    private const double MotionBlurSpeed = 650, MaxMotionBlur = 4, MinMotionBlur = 0.5;
+    private const double MotionBlurSpeed = 650, MaxMotionBlur = 2.5, MinMotionBlur = 0.5;
     private const double ViewBlur = 12, FadeOutScale = 0.9, FadeInScale = 0.86;
     private const double DragThreshold = 5, DragFollow = 0.9, MaxPull = 96, MaxLean = 44;
     private const double PullWidening = 0.4, PullRounding = 0.3, LeanStretch = 0.6;
@@ -707,6 +707,8 @@ internal partial class IslandPlayerWindow : Window
 
         var from = ShapeOf(_state);
         var to = ShapeOf(next);
+        // Карточка трека сама появляется и исчезает при каждой смене трека: размывать этот переход незачем.
+        _blurSkipsThisMorph = _state == State.Toast || next == State.Toast;
         _state = next;
         if (next != State.Open && _lyricsShown)
         {
@@ -783,6 +785,16 @@ internal partial class IslandPlayerWindow : Window
 
     // Смена ширины под строку песни не должна размывать текст: размытие по скорости нужно только для смены вида.
     private bool _quietMorph;
+
+    // Окно острова с прозрачностью рисует BlurEffect программно: на слабой видеосистеме кадр с размытием не укладывается в бюджет.
+    // Если кадры при размытии заметно длиннее, оно отключается до перезапуска плеера, а анимация продолжается без него.
+    private bool _blurSkipsThisMorph, _motionBlurTooSlow;
+    private int _slowBlurFrames;
+    private const double SlowBlurFrameSeconds = 0.024;
+    private const int SlowBlurFrameLimit = 4;
+
+    // Один провал в десятки миллисекунд заметен глазу сильнее нескольких чуть долгих кадров, поэтому весит больше.
+    private static int SlowFrameWeight(double seconds) => seconds > 0.05 ? 3 : 1;
 
     private readonly RectangleGeometry _compactTextClip = new();
 
@@ -874,6 +886,17 @@ internal partial class IslandPlayerWindow : Window
 
         double delta = _lastFrame == TimeSpan.MinValue ? 1.0 / 60 : (args.RenderingTime - _lastFrame).TotalSeconds;
         _lastFrame = args.RenderingTime;
+
+        if (Host.Effect is not null && ReferenceEquals(Host.Effect, _motionBlur))
+        {
+            _slowBlurFrames = delta > SlowBlurFrameSeconds ? _slowBlurFrames + SlowFrameWeight(delta) : Math.Max(0, _slowBlurFrames - 1);
+            if (_slowBlurFrames >= SlowBlurFrameLimit)
+            {
+                _motionBlurTooSlow = true;
+                Host.Effect = null;
+                Logger.Warn("Размытие движения острова отключено: кадры с ним слишком долгие");
+            }
+        }
 
         bool moving = false;
         foreach (var spring in _springs) moving |= spring.Step(delta);
@@ -1359,7 +1382,8 @@ internal partial class IslandPlayerWindow : Window
     private void ApplyMotionBlur()
     {
         double smear = 0;
-        if (Settings.IslandMotionBlur && _morphing && !_quietMorph && _state != State.Toast && _grab == Grab.None && !ReduceMotion)
+        if (Settings.IslandMotionBlur && !_motionBlurTooSlow && _morphing && !_quietMorph && !_blurSkipsThisMorph
+            && _state != State.Toast && _grab == Grab.None && !ReduceMotion)
         {
             double speed = Math.Sqrt(_width.Velocity * _width.Velocity + _height.Velocity * _height.Velocity);
             smear = Math.Min(speed / MotionBlurSpeed, MaxMotionBlur);
@@ -1371,6 +1395,8 @@ internal partial class IslandPlayerWindow : Window
             return;
         }
 
+        // Реальное время кадров, а не шаг пружины: он ограничен сверху и долгие кадры с размытием не показывал.
+        WatchBlurFrames();
         _motionBlur.Radius = Math.Round(smear * 2) / 2;
         if (!ReferenceEquals(Host.Effect, _motionBlur)) Host.Effect = _motionBlur;
     }
@@ -1461,11 +1487,56 @@ internal partial class IslandPlayerWindow : Window
         _deviceIconTracking = false;
     }
 
+    // Окно острова прозрачное, и WPF считает BlurEffect в нём программно: при каждой смене вида (а смена трека её вызывает) кадры
+    // могут не укладываться в бюджет. Пока идёт размытие, кадры считаются; если они долгие, размытие переходов отключается до
+    // перезапуска плеера, а переходы идут без него.
+    private bool BlurTransitionsOn => Settings.IslandBlurTransitions && !_motionBlurTooSlow;
+
+    private bool _blurWatching;
+    private int _blurSlowFrames;
+    private TimeSpan _blurWatchLast;
+    private long _blurWatchUntil;
+
+    private void WatchBlurFrames()
+    {
+        _blurWatchUntil = Environment.TickCount64 + 450;
+        if (_blurWatching) return;
+
+        _blurWatching = true;
+        _blurSlowFrames = 0;
+        _blurWatchLast = TimeSpan.MinValue;
+        CompositionTarget.Rendering += OnBlurWatchRendering;
+    }
+
+    private void OnBlurWatchRendering(object? sender, EventArgs e)
+    {
+        if (e is not RenderingEventArgs args || args.RenderingTime == _blurWatchLast) return;
+
+        double delta = _blurWatchLast == TimeSpan.MinValue ? 0 : (args.RenderingTime - _blurWatchLast).TotalSeconds;
+        _blurWatchLast = args.RenderingTime;
+        if (delta > SlowBlurFrameSeconds) _blurSlowFrames += SlowFrameWeight(delta);
+
+        if (_blurSlowFrames >= SlowBlurFrameLimit)
+        {
+            _motionBlurTooSlow = true;
+            Logger.Warn("Размытие острова отключено: кадры с ним слишком долгие");
+            foreach (var view in _views) view.Effect = null;
+            Host.Effect = null;
+        }
+
+        if (_motionBlurTooSlow || Environment.TickCount64 > _blurWatchUntil)
+        {
+            _blurWatching = false;
+            CompositionTarget.Rendering -= OnBlurWatchRendering;
+        }
+    }
+
     private void FadeOut(FrameworkElement view)
     {
         view.IsHitTestVisible = false;
-        if (Settings.IslandBlurTransitions)
+        if (BlurTransitionsOn)
         {
+            WatchBlurFrames();
             var blur = new BlurEffect { Radius = 0, RenderingBias = RenderingBias.Performance };
             view.Effect = blur;
             blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(ViewBlur, TimeSpan.FromMilliseconds(170)));
@@ -1499,8 +1570,9 @@ internal partial class IslandPlayerWindow : Window
         view.IsHitTestVisible = true;
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        if (Settings.IslandBlurTransitions)
+        if (BlurTransitionsOn)
         {
+            WatchBlurFrames();
             var blur = new BlurEffect { Radius = ViewBlur, RenderingBias = RenderingBias.Performance };
             view.Effect = blur;
             var unblur = new DoubleAnimation(0, TimeSpan.FromMilliseconds(300)) { BeginTime = FadeInDelay, EasingFunction = ease };
@@ -2806,6 +2878,7 @@ internal partial class IslandPlayerWindow : Window
         if (ClassicLyricsOpen || ReduceMotion || _state != State.Open || LyricsPanel.Visibility != Visibility.Visible) return;
 
         int[] order = [2, 1, 3, 0, 4];
+        bool useHaze = Settings.IslandBlurTransitions && !_motionBlurTooSlow;
         for (int step = 0; step < order.Length; step++)
         {
             var row = (FrameworkElement)_lyricLines[order[step]].Parent;
@@ -2813,7 +2886,7 @@ internal partial class IslandPlayerWindow : Window
             if (row.RenderTransform is not TranslateTransform lift) row.RenderTransform = lift = new TranslateTransform();
 
             // До своей очереди строка скрыта и размыта: без этого анимация с задержкой показывала бы её на месте.
-            var haze = new BlurEffect { Radius = 8, RenderingBias = RenderingBias.Performance };
+            var haze = useHaze ? new BlurEffect { Radius = 8, RenderingBias = RenderingBias.Performance } : null;
             row.BeginAnimation(OpacityProperty, null);
             lift.BeginAnimation(TranslateTransform.YProperty, null);
             row.Opacity = 0;
@@ -2828,6 +2901,8 @@ internal partial class IslandPlayerWindow : Window
             };
             row.BeginAnimation(OpacityProperty, appear);
             lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(22, 0, TimeSpan.FromMilliseconds(640)) { BeginTime = delay, EasingFunction = AppleMotion.Snappy });
+
+            if (haze is null) continue;
 
             var sharpen = new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(520)) { BeginTime = delay, EasingFunction = AppleMotion.Decelerate };
             sharpen.Completed += (_, _) => row.Effect = null;
