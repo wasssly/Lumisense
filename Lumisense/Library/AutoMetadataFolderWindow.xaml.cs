@@ -192,6 +192,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             RefreshStatus();
         }
 
+        // Выбранный вариант надёжный и что-то меняет: по нему работает кнопка «Только уверенные».
+        public bool IsConfidentChange => _selected is not null && IsConfident(_selected.Candidate) && DiffersFromCurrent(_selected.Candidate);
+
         private bool DiffersFromCurrent(Candidate c) =>
             !string.Equals(c.Title, CurrentTitle, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(c.Artist, CurrentArtist, StringComparison.OrdinalIgnoreCase)
@@ -373,7 +376,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         PreviewResearchButton.IsEnabled = review && RowsList.SelectedItem is FolderRow;
         CoverModeCombo.IsEnabled = idle || review;
         RenameCheck.IsEnabled = idle || review;
-        SelectAllButton.IsEnabled = SelectNoneButton.IsEnabled = review;
+        SelectAllButton.IsEnabled = SelectNoneButton.IsEnabled = SelectConfidentButton.IsEnabled = review;
         CloseButton.IsEnabled = !applying;
 
         RenameOthersCheck.IsEnabled = (idle || review) && RenameCheck.IsChecked == true;
@@ -426,6 +429,11 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     private void SelectNoneButton_Click(object sender, RoutedEventArgs e)
     {
         foreach (var row in _rows) row.IsChecked = false;
+    }
+
+    private void SelectConfidentButton_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var row in _rows) row.IsChecked = row.IsConfidentChange;
     }
 
     private static void ReadCurrentTags(FolderRow row)

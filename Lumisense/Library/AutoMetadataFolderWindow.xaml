@@ -118,6 +118,8 @@
                         <local:SvgPathIcon Icon="IconChecklist" Size="14" />
                     </ui:Button.Icon>
                 </ui:Button>
+                <ui:Button x:Name="SelectConfidentButton" Content="Только уверенные" Appearance="Secondary" Margin="0,0,6,0" Click="SelectConfidentButton_Click" IsEnabled="False"
+                           ToolTip="Отметить только строки с уверенным совпадением, где теги действительно меняются" />
                 <ui:Button x:Name="SelectNoneButton" Content="Снять все" Appearance="Secondary" Click="SelectNoneButton_Click" IsEnabled="False" />
             </StackPanel>
         </Grid>

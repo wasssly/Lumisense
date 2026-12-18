@@ -274,6 +274,8 @@ public static class LocalizationService
         ["таймер сна: после трека"] = "sleep timer: after track",
         ["таймер сна: {0} мин"] = "sleep timer: {0} min",
         ["не слушали"] = "no listening",
+        ["Только уверенные"] = "Confident only",
+        ["Отметить только строки с уверенным совпадением, где теги действительно меняются"] = "Check only rows with a confident match where tags actually change",
         ["Все файлы плейлиста доступны."] = "All playlist files are available.",
         ["Выберите замену для недоступного трека"] = "Choose a replacement for the unavailable track",
         ["Файлы аудио"] = "Audio files",
