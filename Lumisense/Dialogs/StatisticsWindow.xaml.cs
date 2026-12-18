@@ -206,6 +206,11 @@ public partial class StatisticsWindow : FluentWindow
             var day = today.AddDays(i - 6);
             double barHeight = values[i] > 0 ? Math.Max(6, 64.0 * values[i] / max) : 3;
 
+            string dayText = day.ToString("dddd, d MMMM", culture);
+            string tip = values[i] > 0
+                ? $"{dayText}: {FormatListenDuration(values[i])}"
+                : $"{dayText}: {LocalizationService.Translate("не слушали")}";
+
             var bar = new System.Windows.Controls.Border
             {
                 Height = barHeight,
@@ -215,8 +220,17 @@ public partial class StatisticsWindow : FluentWindow
                 Margin = new Thickness(5, 0, 5, 4),
                 Background = (System.Windows.Media.Brush)FindResource("TextFillColorPrimaryBrush"),
                 Opacity = values[i] == 0 ? 0.2 : (i == 6 ? 1.0 : 0.55),
-                ToolTip = FormatListenDuration(values[i])
+                IsHitTestVisible = false
             };
+
+            // Подсказка и подсветка на всю колонку, а не на сам столбик: пустой день рисуется полоской в 3 px, в неё не попасть.
+            double restingOpacity = bar.Opacity;
+            var hit = new System.Windows.Controls.Border { Background = System.Windows.Media.Brushes.Transparent, ToolTip = tip };
+            System.Windows.Controls.ToolTipService.SetInitialShowDelay(hit, 150);
+            hit.MouseEnter += (_, _) => bar.Opacity = 1.0;
+            hit.MouseLeave += (_, _) => bar.Opacity = restingOpacity;
+            Grid.SetColumn(hit, i);
+            WeekChartGrid.Children.Add(hit);
             Grid.SetColumn(bar, i);
             WeekChartGrid.Children.Add(bar);
 

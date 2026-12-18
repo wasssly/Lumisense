@@ -273,6 +273,7 @@ public static class LocalizationService
         ["Отключить таймер сна"] = "Turn off sleep timer",
         ["таймер сна: после трека"] = "sleep timer: after track",
         ["таймер сна: {0} мин"] = "sleep timer: {0} min",
+        ["не слушали"] = "no listening",
         ["Все файлы плейлиста доступны."] = "All playlist files are available.",
         ["Выберите замену для недоступного трека"] = "Choose a replacement for the unavailable track",
         ["Файлы аудио"] = "Audio files",
