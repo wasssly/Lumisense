@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -866,12 +867,21 @@ internal partial class IslandPlayerWindow : Window
         CompositionTarget.Rendering -= OnRendering;
     }
 
+    private long _stallLoggedAt;
+
     private void OnRendering(object? sender, EventArgs e)
     {
         if (e is not RenderingEventArgs args || args.RenderingTime == _lastFrame) return;
 
         double delta = _lastFrame == TimeSpan.MinValue ? 1.0 / 60 : (args.RenderingTime - _lastFrame).TotalSeconds;
         _lastFrame = args.RenderingTime;
+
+        // Провалы кадров попадают в журнал (не чаще раза в секунду): по ним видно, на каком виде и когда остров зависает.
+        if (delta > 0.1 && Environment.TickCount64 - _stallLoggedAt > 1000)
+        {
+            _stallLoggedAt = Environment.TickCount64;
+            Logger.Warn($"Остров: кадр занял {delta * 1000:0} мс (вид {_state})");
+        }
 
         bool moving = false;
         foreach (var spring in _springs) moving |= spring.Step(delta);
@@ -1700,6 +1710,14 @@ internal partial class IslandPlayerWindow : Window
     }
 
     private void UpdateTrackInfo(string title, string artist, Brush? art, bool announce)
+    {
+        long started = Stopwatch.GetTimestamp();
+        UpdateTrackInfoCore(title, artist, art, announce);
+        double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (ms > 25) Logger.Warn($"Остров: обновление трека заняло {ms:0} мс (вид {_state})");
+    }
+
+    private void UpdateTrackInfoCore(string title, string artist, Brush? art, bool announce)
     {
         // Теги бывают в разложенном виде (й = и + знак краткости): приводим к обычному, чтобы буква не распадалась на части при анимации и переносе.
         title = ComposeText(title);
