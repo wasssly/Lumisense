@@ -104,106 +104,6 @@
                             Checked="MiniAlwaysOnTopCheckBox_Changed" Unchecked="MiniAlwaysOnTopCheckBox_Changed" />
                         </Grid>
                     </Border>
-                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=GameOverlayAutoDetectCheckBox}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Включать автоматически при обнаружении игры или оверлея">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=GameOverlayAutoDetectCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Lumisense периодически проверяет, не развёрнута ли сейчас игра на весь экран и не запущен ли известный оверлей (RTSS, Xbox Game Bar, NVIDIA/AMD оверлей), и на время включает режим совместимости сам. Определение эвристическое и не гарантирует 100% точности — не задетектит игру в оконном режиме или незнакомый оверлей." />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GameOverlayAutoDetectCheckBox"
-                            AutomationProperties.Name="Включать автоматически при обнаружении игры или оверлея"
-                            Checked="GameOverlayAutoDetectCheckBox_Changed"
-                            Unchecked="GameOverlayAutoDetectCheckBox_Changed" />
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=GameOverlayCompatibilityCheckBox}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Держать включённым всегда">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=GameOverlayCompatibilityCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Держит режим совместимости включённым постоянно, независимо от автоопределения выше — на случай, если игру или оверлей не удалось обнаружить автоматически. Не обязателен, если автоопределение справляется само." />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GameOverlayCompatibilityCheckBox"
-                            AutomationProperties.Name="Держать включённым всегда"
-                            Checked="GameOverlayCompatibilityCheckBox_Changed"
-                            Unchecked="GameOverlayCompatibilityCheckBox_Changed" />
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=MiniPinnedCheckBox}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Закрепить положение (запретить перетаскивание)">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=MiniPinnedCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Защищает выбранную позицию мини-плеера при изменении режима экрана или запуске игры." />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="MiniPinnedCheckBox" AutomationProperties.Name="Закрепить положение (запретить перетаскивание)"
-                            Checked="MiniPinnedCheckBox_Changed" Unchecked="MiniPinnedCheckBox_Changed" />
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=MiniSnapToEdgesCheckBox}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Прилипание к краям экрана">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=MiniSnapToEdgesCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="При перетаскивании мини-плеер выравнивается по ближайшему краю экрана." />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="MiniSnapToEdgesCheckBox" AutomationProperties.Name="Прилипание к краям экрана"
-                            Checked="MiniSnapToEdgesCheckBox_Changed" Unchecked="MiniSnapToEdgesCheckBox_Changed" />
-                        </Grid>
-                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -845,5 +745,120 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+        <Expander x:Name="MiniAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Игровые оверлеи, закрепление окна и прилипание к краям" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander.Header>
+            <StackPanel>
+                <TextBlock Text="Окно мини-плеера" Style="{StaticResource SettingsGroupTitleStyle}" />
+                <Border Style="{StaticResource SettingsGroupCardStyle}">
+                    <StackPanel>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=GameOverlayAutoDetectCheckBox}" BorderThickness="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Включать автоматически при обнаружении игры или оверлея">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=GameOverlayAutoDetectCheckBox}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Lumisense периодически проверяет, не развёрнута ли сейчас игра на весь экран и не запущен ли известный оверлей (RTSS, Xbox Game Bar, NVIDIA/AMD оверлей), и на время включает режим совместимости сам. Определение эвристическое и не гарантирует 100% точности — не задетектит игру в оконном режиме или незнакомый оверлей." />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GameOverlayAutoDetectCheckBox"
+                            AutomationProperties.Name="Включать автоматически при обнаружении игры или оверлея"
+                            Checked="GameOverlayAutoDetectCheckBox_Changed"
+                            Unchecked="GameOverlayAutoDetectCheckBox_Changed" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=GameOverlayCompatibilityCheckBox}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Держать включённым всегда">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=GameOverlayCompatibilityCheckBox}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Держит режим совместимости включённым постоянно, независимо от автоопределения выше — на случай, если игру или оверлей не удалось обнаружить автоматически. Не обязателен, если автоопределение справляется само." />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GameOverlayCompatibilityCheckBox"
+                            AutomationProperties.Name="Держать включённым всегда"
+                            Checked="GameOverlayCompatibilityCheckBox_Changed"
+                            Unchecked="GameOverlayCompatibilityCheckBox_Changed" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=MiniPinnedCheckBox}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Закрепить положение (запретить перетаскивание)">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=MiniPinnedCheckBox}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Защищает выбранную позицию мини-плеера при изменении режима экрана или запуске игры." />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="MiniPinnedCheckBox" AutomationProperties.Name="Закрепить положение (запретить перетаскивание)"
+                            Checked="MiniPinnedCheckBox_Changed" Unchecked="MiniPinnedCheckBox_Changed" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=MiniSnapToEdgesCheckBox}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Прилипание к краям экрана">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=MiniSnapToEdgesCheckBox}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="При перетаскивании мини-плеер выравнивается по ближайшему краю экрана." />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="MiniSnapToEdgesCheckBox" AutomationProperties.Name="Прилипание к краям экрана"
+                            Checked="MiniSnapToEdgesCheckBox_Changed" Unchecked="MiniSnapToEdgesCheckBox_Changed" />
+                        </Grid>
+                    </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Expander>
     </StackPanel>
 </UserControl>

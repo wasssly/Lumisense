@@ -302,6 +302,73 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+
+            <!-- Блок «Дополнительно» на страницах настроек: свёрнутая плашка с шевроном, внутри обычные группы и карточки страницы.
+                 Поиск по настройкам раскрывает такие блоки сам (SettingsWindow.ExpandAncestorExpanders). -->
+            <Style x:Key="AdvancedSettingsExpanderStyle" TargetType="Expander">
+                <Setter Property="Margin" Value="0,20,0,0" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Expander">
+                            <StackPanel>
+                                <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                              Content="{TemplateBinding Header}" Cursor="Hand" HorizontalAlignment="Stretch"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              HorizontalContentAlignment="Stretch" BorderThickness="0">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border x:Name="Plate" CornerRadius="10" Padding="18,12"
+                                                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding Content}" />
+                                                    <local:SvgPathIcon Grid.Column="1" Icon="IconChevronDown" Size="14" Opacity="0.6"
+                                                                       VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                        <local:SvgPathIcon.RenderTransform>
+                                                            <RotateTransform x:Name="ChevronRotate" Angle="0" />
+                                                        </local:SvgPathIcon.RenderTransform>
+                                                    </local:SvgPathIcon>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Plate" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Trigger.EnterActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="ChevronRotate" Storyboard.TargetProperty="Angle" To="180" Duration="0:0:0.15" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.EnterActions>
+                                                    <Trigger.ExitActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="ChevronRotate" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.15" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.ExitActions>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter x:Name="ContentHost" Visibility="Collapsed" Margin="0,14,0,0" />
+                            </StackPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsExpanded" Value="True">
+                                    <Setter TargetName="ContentHost" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

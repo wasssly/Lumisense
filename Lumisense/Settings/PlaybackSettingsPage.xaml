@@ -637,6 +637,133 @@
             </Border>
         </StackPanel>
 
+        <!-- См. AppSettings.GaplessEnabled / GaplessSampleProvider. -->
+        <StackPanel Margin="0,0,0,24">
+            <TextBlock Text="Переходы между треками" Style="{StaticResource SettingsGroupTitleStyle}" />
+            <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
+                <StackPanel>
+                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=CrossfadeSlider}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Кроссфейд при автопереходе" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Конец трека плавно уходит, а следующий нарастает поверх (0 — выключено). Только при автопереходе, ручное переключение остаётся как есть. Следующий трек готовится заранее так же, как при переходе без паузы." TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Grid Grid.Column="1" Width="340" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0" Height="28">
+                                    <Slider x:Name="CrossfadeSlider" AutomationProperties.Name="Кроссфейд при автопереходе" Style="{StaticResource SettingsAccentSliderStyle}"
+                                            Minimum="0" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            ValueChanged="CrossfadeSlider_ValueChanged"
+                                            MouseDoubleClick="CrossfadeSlider_MouseDoubleClick" />
+                                </Grid>
+                                <Border Grid.Column="1" MinWidth="64" Margin="14,0,0,0" Padding="10,5" CornerRadius="8"
+                                        Background="{DynamicResource ControlFillColorTertiaryBrush}">
+                                    <TextBlock x:Name="CrossfadeValueText" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               FontWeight="SemiBold" TextAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=CrossfadeSkipSameAlbumCheckBox}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Не смешивать треки одного альбома">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=CrossfadeSkipSameAlbumCheckBox}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CrossfadeSkipSameAlbumCheckBox" AutomationProperties.Name="Не смешивать треки одного альбома"
+                            Checked="CrossfadeSkipSameAlbumCheckBox_Changed" Unchecked="CrossfadeSkipSameAlbumCheckBox_Changed" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=GaplessCheckBox}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Переход между треками без паузы">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=GaplessCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Следующий трек открывается заранее и подхватывается без остановки звука: живые альбомы и сведённые подряд записи идут без провала. Работает при автопереходе, даже если у треков разная частота дискретизации (моно и стерео тоже сочетаются); при повторе одного трека и после ручного выбора переход обычный." TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GaplessCheckBox" AutomationProperties.Name="Переход между треками без паузы"
+                            Checked="GaplessCheckBox_Changed" Unchecked="GaplessCheckBox_Changed" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- См. AppSettings.PlaybackSpeedChangesPitch. -->
+        <StackPanel Margin="0,0,0,24">
+            <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
+                <StackPanel>
+                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=PlaybackSpeedChangesPitchCheckBox}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                <TextBlock Text="Скорость меняет тон (как на виниле)">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=PlaybackSpeedChangesPitchCheckBox}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Ползунок скорости ускоряет или замедляет звук вместе с тоном, без растяжения и артефактов. По умолчанию тон сохраняется." TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="PlaybackSpeedChangesPitchCheckBox" AutomationProperties.Name="Скорость меняет тон (как на виниле)"
+                            Checked="PlaybackSpeedChangesPitchCheckBox_Changed" Unchecked="PlaybackSpeedChangesPitchCheckBox_Changed" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        <Expander x:Name="PlaybackAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Стереобаза, кроссфид, тонкомпенсация, лимитер и тон при смене скорости" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander.Header>
+            <StackPanel>
         <!-- См. AppSettings.StereoWidthPercent / CrossfeedPercent / LoudnessCompensationPercent. -->
         <StackPanel Margin="0,0,0,24">
             <TextBlock Text="Пространство и громкость" Style="{StaticResource SettingsGroupTitleStyle}" />
@@ -732,95 +859,6 @@
                 </StackPanel>
             </Border>
         </StackPanel>
-
-        <!-- См. AppSettings.GaplessEnabled / GaplessSampleProvider. -->
-        <StackPanel Margin="0,0,0,24">
-            <TextBlock Text="Переходы между треками" Style="{StaticResource SettingsGroupTitleStyle}" />
-            <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
-                <StackPanel>
-                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=CrossfadeSlider}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Кроссфейд при автопереходе" Style="{StaticResource SettingsRowTitleStyle}" />
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Конец трека плавно уходит, а следующий нарастает поверх (0 — выключено). Только при автопереходе, ручное переключение остаётся как есть. Следующий трек готовится заранее так же, как при переходе без паузы." TextWrapping="Wrap" />
-                            </StackPanel>
-                            <Grid Grid.Column="1" Width="340" VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid Grid.Column="0" Height="28">
-                                    <Slider x:Name="CrossfadeSlider" AutomationProperties.Name="Кроссфейд при автопереходе" Style="{StaticResource SettingsAccentSliderStyle}"
-                                            Minimum="0" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
-                                            ValueChanged="CrossfadeSlider_ValueChanged"
-                                            MouseDoubleClick="CrossfadeSlider_MouseDoubleClick" />
-                                </Grid>
-                                <Border Grid.Column="1" MinWidth="64" Margin="14,0,0,0" Padding="10,5" CornerRadius="8"
-                                        Background="{DynamicResource ControlFillColorTertiaryBrush}">
-                                    <TextBlock x:Name="CrossfadeValueText" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontWeight="SemiBold" TextAlignment="Center" />
-                                </Border>
-                            </Grid>
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=CrossfadeSkipSameAlbumCheckBox}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Не смешивать треки одного альбома">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=CrossfadeSkipSameAlbumCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CrossfadeSkipSameAlbumCheckBox" AutomationProperties.Name="Не смешивать треки одного альбома"
-                            Checked="CrossfadeSkipSameAlbumCheckBox_Changed" Unchecked="CrossfadeSkipSameAlbumCheckBox_Changed" />
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=GaplessCheckBox}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Переход между треками без паузы">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=GaplessCheckBox}" Value="False">
-                                                        <Setter Property="Opacity" Value="0.45" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
-                                </StackPanel>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Следующий трек открывается заранее и подхватывается без остановки звука: живые альбомы и сведённые подряд записи идут без провала. Работает при автопереходе, даже если у треков разная частота дискретизации (моно и стерео тоже сочетаются); при повторе одного трека и после ручного выбора переход обычный." TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GaplessCheckBox" AutomationProperties.Name="Переход между треками без паузы"
-                            Checked="GaplessCheckBox_Changed" Unchecked="GaplessCheckBox_Changed" />
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-
         <!-- См. AppSettings.LimiterEnabled / LimiterSampleProvider. -->
         <StackPanel Margin="0,0,0,24">
             <TextBlock Text="Защита и скорость" Style="{StaticResource SettingsGroupTitleStyle}" />
@@ -853,37 +891,7 @@
                 </StackPanel>
             </Border>
         </StackPanel>
-
-        <!-- См. AppSettings.PlaybackSpeedChangesPitch. -->
-        <StackPanel Margin="0,0,0,24">
-            <Border Style="{StaticResource SettingsGroupCardStyle}" Margin="0,0,0,0">
-                <StackPanel>
-                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0" Visibility="{Binding Visibility, ElementName=PlaybackSpeedChangesPitchCheckBox}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Скорость меняет тон (как на виниле)">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=PlaybackSpeedChangesPitchCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Ползунок скорости ускоряет или замедляет звук вместе с тоном, без растяжения и артефактов. По умолчанию тон сохраняется." TextWrapping="Wrap" />
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="PlaybackSpeedChangesPitchCheckBox" AutomationProperties.Name="Скорость меняет тон (как на виниле)"
-                            Checked="PlaybackSpeedChangesPitchCheckBox_Changed" Unchecked="PlaybackSpeedChangesPitchCheckBox_Changed" />
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+            </StackPanel>
+        </Expander>
     </StackPanel>
 </UserControl>

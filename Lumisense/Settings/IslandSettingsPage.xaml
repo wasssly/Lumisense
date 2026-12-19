@@ -150,32 +150,6 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Не показывать уведомление о смене трека в виде «Остров»" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandHideSystemToastCheckBox" AutomationProperties.Name="Не показывать уведомление о смене трека в виде «Остров»"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Не раскрываться при смене трека в играх" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandQuietInGamesCheckBox" AutomationProperties.Name="Не раскрываться при смене трека в играх"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
                                     <TextBlock Text="Сворачиваться, когда курсор ушёл" Style="{StaticResource SettingsRowTitleStyle}" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandAutoCollapseCheckBox" AutomationProperties.Name="Сворачиваться, когда курсор ушёл"
@@ -206,39 +180,6 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="340" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Скрытие по средней кнопке мыши" Style="{StaticResource SettingsRowTitleStyle}" />
-                                <Grid Grid.Column="1" VerticalAlignment="Center">
-                                                                    <Grid.ColumnDefinitions>
-                                                                        <ColumnDefinition Width="*" />
-                                                                        <ColumnDefinition Width="Auto" />
-                                                                    </Grid.ColumnDefinitions>
-                                                                    <Slider x:Name="IslandHideSlider" AutomationProperties.Name="Скрытие острова по средней кнопке мыши" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="3" Maximum="60"
-                                                                            TickFrequency="1" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
-                                                                            ValueChanged="IslandHideSlider_ValueChanged" />
-                                                                    <TextBlock x:Name="IslandHideValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
-                                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                                </Grid>
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Notch Nook: раскрывать при наведении курсора" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandNotchHoverOpenCheckBox" AutomationProperties.Name="Notch Nook: раскрывать при наведении курсора"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
@@ -246,67 +187,6 @@
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandCoverPreviewCheckBox" AutomationProperties.Name="Клик по обложке открывает её крупно"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Показывать громкость, когда её меняют не на острове" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandExternalVolumeCheckBox" AutomationProperties.Name="Показывать громкость, когда её меняют не на острове"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Перетягивание острова: влево — назад, вправо — вперёд" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandSwipeInvertedCheckBox" AutomationProperties.Name="Перетягивание острова: влево — назад, вправо — вперёд"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Принимать перетаскиваемые файлы и папки" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandAcceptDropsCheckBox" AutomationProperties.Name="Принимать перетаскиваемые файлы и папки"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Клавиша для временного перемещения острова" Style="{StaticResource SettingsRowTitleStyle}" />
-                                        <local:SettingBadge Kind="New" Key="IslandMoveKey" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                               Text="Зажмите её и перетащите остров мышью. Двойной клик с ней возвращает остров на место; положение не сохраняется." />
-                                </StackPanel>
-                                <ComboBox x:Name="IslandMoveKeyCombo" AutomationProperties.Name="Клавиша для временного перемещения острова" SelectionChanged="IslandLookCombo_SelectionChanged"
-                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="140" Margin="0">
-                                    <ComboBoxItem Content="Ctrl" Tag="Control" />
-                                    <ComboBoxItem Content="Alt" Tag="Alt" />
-                                    <ComboBoxItem Content="Shift" Tag="Shift" />
-                                </ComboBox>
                             </Grid>
                         </Border>
                     </StackPanel>
@@ -338,63 +218,6 @@
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandCompactDeviceCheckBox" AutomationProperties.Name="Вместо эквалайзера показывать устройство вывода"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="340" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Скругление углов острова" Style="{StaticResource SettingsRowTitleStyle}" />
-                                    <local:SettingBadge Kind="New" Key="IslandCornerRadius" Margin="8,0,0,0" />
-                                </StackPanel>
-                                <Grid Grid.Column="1" VerticalAlignment="Center">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Slider x:Name="IslandCornerRadiusSlider" AutomationProperties.Name="Скругление углов острова" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="50" Maximum="115"
-                                            TickFrequency="5" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
-                                            ValueChanged="IslandCornerRadiusSlider_ValueChanged" />
-                                    <TextBlock x:Name="IslandCornerRadiusValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Анимация смены обложки в острове" Style="{StaticResource SettingsRowTitleStyle}" />
-                                    <local:SettingBadge Kind="New" Key="IslandCoverTransition" Margin="8,0,0,0" />
-                                </StackPanel>
-                                <ComboBox x:Name="IslandCoverTransitionCombo" AutomationProperties.Name="Анимация смены обложки в острове" SelectionChanged="IslandLookCombo_SelectionChanged"
-                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
-                                    <ComboBoxItem Content="Колода" Tag="Deck" />
-                                    <ComboBoxItem Content="Лента" Tag="Ribbon" />
-                                </ComboBox>
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Анимация появления текста песни" Style="{StaticResource SettingsRowTitleStyle}" />
-                                    <local:SettingBadge Kind="New" Key="IslandLyricsOpen" Margin="8,0,0,0" />
-                                </StackPanel>
-                                <ComboBox x:Name="IslandLyricsOpenCombo" AutomationProperties.Name="Анимация появления текста песни" SelectionChanged="IslandLookCombo_SelectionChanged"
-                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
-                                    <ComboBoxItem Content="Каскад" Tag="Cascade" />
-                                    <ComboBoxItem Content="Простая (как в 1.24.0)" Tag="Classic" />
-                                </ComboBox>
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource SettingsRowStyle}">
@@ -509,142 +332,6 @@
                                     <ComboBoxItem Content="Свечение" Tag="Glow" />
                                     <ComboBoxItem Content="Стопка" Tag="Stack" />
                                 </ComboBox>
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="340" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Яркость свечения обложки" Style="{StaticResource SettingsRowTitleStyle}" />
-                                    <local:SettingBadge Kind="New" Key="IslandCoverGlow" Margin="8,0,0,0" />
-                                </StackPanel>
-                                <Grid Grid.Column="1" VerticalAlignment="Center">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Slider x:Name="IslandCoverGlowSlider" AutomationProperties.Name="Яркость свечения обложки" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="30" Maximum="150"
-                                            TickFrequency="10" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
-                                            ValueChanged="IslandCoverGlowSlider_ValueChanged" />
-                                    <TextBlock x:Name="IslandCoverGlowValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Grid>
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Полоса перемотки раскрытого острова" Style="{StaticResource SettingsRowTitleStyle}" />
-                                                                <ComboBox x:Name="IslandSeekStyleCombo" AutomationProperties.Name="Полоса перемотки раскрытого острова" SelectionChanged="IslandLookCombo_SelectionChanged"
-                                                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
-                                                                    <ComboBoxItem Content="Сплошная" Tag="Plain" />
-                                                                    <ComboBoxItem Content="Сегменты" Tag="Segments" />
-                                                                </ComboBox>
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Мерцание, пока ищется текст песни" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandLyricsShimmerCheckBox" AutomationProperties.Name="Мерцание, пока ищется текст песни"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Название трека катается по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
-                                        <local:SettingBadge Kind="New" Key="IslandWordRoll" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWordRollCheckBox" AutomationProperties.Name="Название трека катается по буквам"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Строки песни в свёрнутом острове катаются по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
-                                        <local:SettingBadge Kind="New" Key="IslandLyricsWordRoll" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandLyricsWordRollCheckBox" AutomationProperties.Name="Строки песни в свёрнутом острове катаются по буквам"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Листание текста песни колесом" Style="{StaticResource SettingsRowTitleStyle}" />
-                                        <local:SettingBadge Kind="New" Key="IslandWheelBrowseLyrics" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Text="В раскрытом острове колесо над строками синхронного текста листает его (одна строка за щелчок), с зажатым Alt — над всем островом. Через 3 секунды без прокрутки текст возвращается к играющей строке."
-                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWheelBrowseLyricsCheckBox" AutomationProperties.Name="Листание текста песни колесом"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Перемотка колесом с Shift" Style="{StaticResource SettingsRowTitleStyle}" />
-                                        <local:SettingBadge Kind="New" Key="IslandWheelSeek" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Text="С зажатым Shift колесо над островом перематывает трек вперёд и назад на шаг перемотки."
-                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWheelSeekCheckBox" AutomationProperties.Name="Перемотка колесом с Shift"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Подсветка слов в тексте песни" Style="{StaticResource SettingsRowTitleStyle}" />
-                                        <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Text="Слова подсвечиваются приблизительно: в тексте песни нет точных таймингов слов, поэтому время строки делится между словами по их длине. Подсветка может чуть опережать голос или отставать от него."
-                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandReadAlongCheckBox" AutomationProperties.Name="Подсветка слов в тексте песни"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
                             </Grid>
                         </Border>
                     </StackPanel>
@@ -767,6 +454,344 @@
                         </Border>
                     </StackPanel>
                 </Border>
+        <Expander x:Name="IslandAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}">
+            <Expander.Header>
+                <StackPanel>
+                    <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="Анимации, колесо мыши и мелкие параметры вида и поведения" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander.Header>
+            <StackPanel>
+                <TextBlock Text="Поведение" Style="{StaticResource SettingsGroupTitleStyle}" />
+                <Border Style="{StaticResource SettingsGroupCardStyle}">
+                    <StackPanel>
+                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Не показывать уведомление о смене трека в виде «Остров»" Style="{StaticResource SettingsRowTitleStyle}" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandHideSystemToastCheckBox" AutomationProperties.Name="Не показывать уведомление о смене трека в виде «Остров»"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Не раскрываться при смене трека в играх" Style="{StaticResource SettingsRowTitleStyle}" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandQuietInGamesCheckBox" AutomationProperties.Name="Не раскрываться при смене трека в играх"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="340" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Скрытие по средней кнопке мыши" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <Slider x:Name="IslandHideSlider" AutomationProperties.Name="Скрытие острова по средней кнопке мыши" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="3" Maximum="60"
+                                                                            TickFrequency="1" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
+                                                                            ValueChanged="IslandHideSlider_ValueChanged" />
+                                                                    <TextBlock x:Name="IslandHideValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Grid>
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Notch Nook: раскрывать при наведении курсора" Style="{StaticResource SettingsRowTitleStyle}" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandNotchHoverOpenCheckBox" AutomationProperties.Name="Notch Nook: раскрывать при наведении курсора"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Показывать громкость, когда её меняют не на острове" Style="{StaticResource SettingsRowTitleStyle}" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandExternalVolumeCheckBox" AutomationProperties.Name="Показывать громкость, когда её меняют не на острове"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Перетягивание острова: влево — назад, вправо — вперёд" Style="{StaticResource SettingsRowTitleStyle}" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandSwipeInvertedCheckBox" AutomationProperties.Name="Перетягивание острова: влево — назад, вправо — вперёд"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Принимать перетаскиваемые файлы и папки" Style="{StaticResource SettingsRowTitleStyle}" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandAcceptDropsCheckBox" AutomationProperties.Name="Принимать перетаскиваемые файлы и папки"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Клавиша для временного перемещения острова" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandMoveKey" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                               Text="Зажмите её и перетащите остров мышью. Двойной клик с ней возвращает остров на место; положение не сохраняется." />
+                                </StackPanel>
+                                <ComboBox x:Name="IslandMoveKeyCombo" AutomationProperties.Name="Клавиша для временного перемещения острова" SelectionChanged="IslandLookCombo_SelectionChanged"
+                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="140" Margin="0">
+                                    <ComboBoxItem Content="Ctrl" Tag="Control" />
+                                    <ComboBoxItem Content="Alt" Tag="Alt" />
+                                    <ComboBoxItem Content="Shift" Tag="Shift" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Свёрнутый вид" Style="{StaticResource SettingsGroupTitleStyle}" />
+                <Border Style="{StaticResource SettingsGroupCardStyle}">
+                    <StackPanel>
+                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="340" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Скругление углов острова" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="IslandCornerRadius" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="IslandCornerRadiusSlider" AutomationProperties.Name="Скругление углов острова" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="50" Maximum="115"
+                                            TickFrequency="5" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
+                                            ValueChanged="IslandCornerRadiusSlider_ValueChanged" />
+                                    <TextBlock x:Name="IslandCornerRadiusValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Анимация смены обложки в острове" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="IslandCoverTransition" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="IslandCoverTransitionCombo" AutomationProperties.Name="Анимация смены обложки в острове" SelectionChanged="IslandLookCombo_SelectionChanged"
+                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
+                                    <ComboBoxItem Content="Колода" Tag="Deck" />
+                                    <ComboBoxItem Content="Лента" Tag="Ribbon" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Анимация появления текста песни" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="IslandLyricsOpen" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="IslandLyricsOpenCombo" AutomationProperties.Name="Анимация появления текста песни" SelectionChanged="IslandLookCombo_SelectionChanged"
+                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
+                                    <ComboBoxItem Content="Каскад" Tag="Cascade" />
+                                    <ComboBoxItem Content="Простая (как в 1.24.0)" Tag="Classic" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="Раскрытый вид" Style="{StaticResource SettingsGroupTitleStyle}" />
+                <Border Style="{StaticResource SettingsGroupCardStyle}">
+                    <StackPanel>
+                    <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="340" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Яркость свечения обложки" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="IslandCoverGlow" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="IslandCoverGlowSlider" AutomationProperties.Name="Яркость свечения обложки" Style="{StaticResource SettingsAccentSliderStyle}" Minimum="30" Maximum="150"
+                                            TickFrequency="10" IsMoveToPointEnabled="True" IsSnapToTickEnabled="True"
+                                            ValueChanged="IslandCoverGlowSlider_ValueChanged" />
+                                    <TextBlock x:Name="IslandCoverGlowValueText" Grid.Column="1" MinWidth="48" Margin="14,0,0,0"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Полоса перемотки раскрытого острова" Style="{StaticResource SettingsRowTitleStyle}" />
+                                                                <ComboBox x:Name="IslandSeekStyleCombo" AutomationProperties.Name="Полоса перемотки раскрытого острова" SelectionChanged="IslandLookCombo_SelectionChanged"
+                                                                          Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="300" Margin="0">
+                                                                    <ComboBoxItem Content="Сплошная" Tag="Plain" />
+                                                                    <ComboBoxItem Content="Сегменты" Tag="Segments" />
+                                                                </ComboBox>
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock Text="Мерцание, пока ищется текст песни" Style="{StaticResource SettingsRowTitleStyle}" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandLyricsShimmerCheckBox" AutomationProperties.Name="Мерцание, пока ищется текст песни"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Название трека катается по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandWordRoll" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWordRollCheckBox" AutomationProperties.Name="Название трека катается по буквам"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Строки песни в свёрнутом острове катаются по буквам" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandLyricsWordRoll" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandLyricsWordRollCheckBox" AutomationProperties.Name="Строки песни в свёрнутом острове катаются по буквам"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Листание текста песни колесом" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandWheelBrowseLyrics" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="В раскрытом острове колесо над строками синхронного текста листает его (одна строка за щелчок), с зажатым Alt — над всем островом. Через 3 секунды без прокрутки текст возвращается к играющей строке."
+                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWheelBrowseLyricsCheckBox" AutomationProperties.Name="Листание текста песни колесом"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Перемотка колесом с Shift" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandWheelSeek" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="С зажатым Shift колесо над островом перематывает трек вперёд и назад на шаг перемотки."
+                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWheelSeekCheckBox" AutomationProperties.Name="Перемотка колесом с Shift"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    <Border Style="{StaticResource SettingsRowStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Подсветка слов в тексте песни" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="Слова подсвечиваются приблизительно: в тексте песни нет точных таймингов слов, поэтому время строки делится между словами по их длине. Подсветка может чуть опережать голос или отставать от него."
+                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandReadAlongCheckBox" AutomationProperties.Name="Подсветка слов в тексте песни"
+                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Expander>
             </StackPanel>
         </Border>
     </StackPanel>
