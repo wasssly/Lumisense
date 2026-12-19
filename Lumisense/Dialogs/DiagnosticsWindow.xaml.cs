@@ -465,7 +465,7 @@ internal partial class DiagnosticsWindow : FluentWindow
                   $"MiniPlayerProgressStyle={_settings.MiniPlayerProgressStyle}, MiniPlayerShowProgress={_settings.MiniPlayerShowProgress}, " +
                   $"MiniPlayerShowArtworkProgress={_settings.MiniPlayerShowArtworkProgress}");
         lines.Add($"IslandShape={_settings.IslandShape}, IslandBackdrop={_settings.IslandBackdrop}, IslandProgressRim={_settings.IslandProgressRim}, " +
-                  $"IslandRingSide={_settings.IslandRingSide}, IslandBlurTransitions={_settings.IslandBlurTransitions}, IslandMotionBlur={_settings.IslandMotionBlur}");
+                  $"IslandRingSide={_settings.IslandRingSide}");
         lines.Add($"ProgressBarStyle={_settings.ProgressBarStyle}, NowPlayingBackground={_settings.NowPlayingBackground}, " +
                   $"NowPlayingProgressStyle={_settings.NowPlayingProgressStyle}, MainWindowLayout={_settings.MainWindowLayout}");
         lines.Add($"LyricsDisplayMode={_settings.LyricsDisplayMode}, SyncedLyricsHighlightEffect={_settings.SyncedLyricsHighlightEffect}, " +

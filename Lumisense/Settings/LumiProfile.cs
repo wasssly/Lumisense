@@ -428,8 +428,6 @@ public static class LumiProfileIO
         target.LoudnessCompensationPercent = source.LoudnessCompensationPercent;
         target.IslandAccentRim = source.IslandAccentRim;
         target.IslandProgressRim = source.IslandProgressRim;
-        target.IslandBlurTransitions = source.IslandBlurTransitions;
-        target.IslandMotionBlur = source.IslandMotionBlur;
         target.IslandCoverPreview = source.IslandCoverPreview;
         target.IslandExternalVolume = source.IslandExternalVolume;
         target.IslandQuietInGames = source.IslandQuietInGames;

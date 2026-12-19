@@ -649,39 +649,6 @@
                         </Border>
                     </StackPanel>
                 </Border>
-                <TextBlock Text="Эффекты" Style="{StaticResource SettingsGroupTitleStyle}" />
-                <Border Style="{StaticResource SettingsGroupCardStyle}">
-                    <StackPanel>
-                        <Border Style="{StaticResource SettingsRowStyle}" BorderThickness="0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Размытие при смене вида" Style="{StaticResource SettingsRowTitleStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandBlurTransitionsCheckBox" AutomationProperties.Name="Размытие при смене вида"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Размытие движения при растяжении" Style="{StaticResource SettingsRowTitleStyle}" />
-                                                                    <TextBlock Text="Размытия нагружают видеокарту: если остров подтормаживает, отключите их."
-                                                                               Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandMotionBlurCheckBox" AutomationProperties.Name="Размытие движения при растяжении"
-                                Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </Border>
                 <TextBlock Text="Пункты контекстного меню острова" Style="{StaticResource SettingsGroupTitleStyle}" />
                 <Border Style="{StaticResource SettingsGroupCardStyle}">
                     <StackPanel>

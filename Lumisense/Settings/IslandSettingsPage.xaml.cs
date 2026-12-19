@@ -43,8 +43,6 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         IslandCompactDeviceCheckBox.IsChecked = _settings.IslandCompactShowDevice;
         IslandAccentRimCheckBox.IsChecked = _settings.IslandAccentRim;
         IslandProgressRimCheckBox.IsChecked = _settings.IslandProgressRim;
-        IslandBlurTransitionsCheckBox.IsChecked = _settings.IslandBlurTransitions;
-        IslandMotionBlurCheckBox.IsChecked = _settings.IslandMotionBlur;
         IslandCoverPreviewCheckBox.IsChecked = _settings.IslandCoverPreview;
         IslandExternalVolumeCheckBox.IsChecked = _settings.IslandExternalVolume;
         IslandQuietInGamesCheckBox.IsChecked = _settings.IslandQuietInGames;
@@ -173,8 +171,6 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         _settings.IslandCompactShowDevice = IslandCompactDeviceCheckBox.IsChecked == true;
         _settings.IslandAccentRim = IslandAccentRimCheckBox.IsChecked == true;
         _settings.IslandProgressRim = IslandProgressRimCheckBox.IsChecked == true;
-        _settings.IslandBlurTransitions = IslandBlurTransitionsCheckBox.IsChecked == true;
-        _settings.IslandMotionBlur = IslandMotionBlurCheckBox.IsChecked == true;
         _settings.IslandCoverPreview = IslandCoverPreviewCheckBox.IsChecked == true;
         _settings.IslandExternalVolume = IslandExternalVolumeCheckBox.IsChecked == true;
         _settings.IslandQuietInGames = IslandQuietInGamesCheckBox.IsChecked == true;

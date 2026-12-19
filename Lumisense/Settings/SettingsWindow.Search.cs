@@ -254,7 +254,6 @@ public partial class SettingsWindow
         AddLazy("Полоса прогресса трека вокруг свёрнутого острова", "Остров", "Island", "IslandProgressRimCheckBox", "контур прогресс ring progress");
         AddLazy("Кольцо прогресса рядом с островом", "Остров", "Island", "IslandRingSideCombo", "кольцо круг прогресс слева справа ring progress side");
         AddLazy("Клавиша для временного перемещения острова", "Остров", "Island", "IslandMoveKeyCombo", "переместить переносить двигать позиция положение ctrl alt shift клавиша move drag");
-        AddLazy("Размытие при смене вида", "Остров", "Island", "IslandBlurTransitionsCheckBox", "blur transitions анимация");
         AddLazy("Клик по обложке открывает её крупно", "Остров", "Island", "IslandCoverPreviewCheckBox", "обложка просмотр cover preview");
         AddLazy("Показывать громкость, когда её меняют не на острове", "Остров", "Island", "IslandExternalVolumeCheckBox", "громкость volume");
         AddLazy("Не раскрываться при смене трека в играх", "Остров", "Island", "IslandQuietInGamesCheckBox", "игры games quiet");
@@ -276,7 +275,6 @@ public partial class SettingsWindow
         AddLazy("Листание текста песни колесом", "Остров", "Island", "IslandWheelBrowseLyricsCheckBox", "колесо мышь листать текст песни строки alt scroll wheel lyrics browse");
         AddLazy("Перемотка колесом с Shift", "Остров", "Island", "IslandWheelSeekCheckBox", "колесо мышь перемотка shift scroll wheel seek");
         AddLazy("Подсветка слов в тексте песни", "Остров", "Island", "IslandReadAlongCheckBox", "бета beta read along слова подсветка пилюля текст песни караоке");
-        AddLazy("Размытие движения при растяжении", "Остров", "Island", "IslandMotionBlurCheckBox", "motion blur растяжение");
         AddLazy("Действия контекстного меню острова", "Остров", "Island", "IslandMenuPlayPauseCheckBox", "контекстное меню пауза следующий предыдущий скрыть развернуть now playing скорость тон совместимость настройки context menu actions");
         AddLazy("Масштаб интерфейса", "Оформление", "Appearance", "InterfaceScaleSlider", "размер текст scale interface size");
         AddLazy("Все анимации", "Оформление", "Appearance", "AnimationsMasterCheckBox", "движение анимация слайдеры переходы обложка текст песни полоса мини-плеер бегущая строка остров меню трея сердечко индикаторы загрузки motion animations reduce");

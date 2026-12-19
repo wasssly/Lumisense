@@ -232,11 +232,9 @@ public class AppSettings
     public bool IslandProgressRim { get; set; } = true;
     // Отдельное кольцо прогресса рядом со свёрнутым островом: Off, Left или Right (слева пройденное, справа оставшееся).
     public string IslandRingSide { get; set; } = "Off";
-    public bool IslandBlurTransitions { get; set; }
     public int IslandHideSeconds { get; set; } = 10;
     // Через сколько секунд после ухода курсора раскрытый остров сворачивается (1–15).
     public int IslandCollapseSeconds { get; set; } = 2;
-    public bool IslandMotionBlur { get; set; }
     public bool IslandCoverPreview { get; set; } = true;
     public bool IslandExternalVolume { get; set; } = true;
     public bool IslandQuietInGames { get; set; } = true;
