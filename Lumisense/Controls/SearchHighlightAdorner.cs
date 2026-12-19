@@ -11,16 +11,18 @@ namespace Lumisense;
 public sealed class SearchHighlightAdorner : Adorner
 {
     private readonly Border _visual;
+    private readonly bool _wholeRow;
 
-    private SearchHighlightAdorner(UIElement adorned) : base(adorned)
+    private SearchHighlightAdorner(UIElement adorned, bool wholeRow) : base(adorned)
     {
+        _wholeRow = wholeRow;
         IsHitTestVisible = false;
         _visual = new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(80, 96, 165, 250)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(230, 96, 165, 250)),
             BorderThickness = new Thickness(2),
-            CornerRadius = new CornerRadius(8)
+            CornerRadius = new CornerRadius(wholeRow ? 4 : 8)
         };
         AddVisualChild(_visual);
     }
@@ -39,18 +41,19 @@ public sealed class SearchHighlightAdorner : Adorner
     {
         double width = AdornedElement.RenderSize.Width;
         double height = AdornedElement.RenderSize.Height;
-        _visual.Arrange(new Rect(-8, -6, width + 16, height + 12));
+        // Строка настройки подсвечивается ровно по своим границам, одиночный элемент — с запасом вокруг.
+        _visual.Arrange(_wholeRow ? new Rect(0, 0, width, height) : new Rect(-8, -6, width + 16, height + 12));
         return finalSize;
     }
 
     // Подсвечивает target: два коротких всплеска и плавное затухание (~2 с).
     // Если у элемента ещё нет AdornerLayer (не отображён на экране) — просто ничего не делает.
-    public static void Flash(FrameworkElement target)
+    public static void Flash(FrameworkElement target, bool wholeRow = false)
     {
         var layer = AdornerLayer.GetAdornerLayer(target);
         if (layer == null) return;
 
-        var adorner = new SearchHighlightAdorner(target);
+        var adorner = new SearchHighlightAdorner(target, wholeRow);
         layer.Add(adorner);
 
         var pulse = new DoubleAnimationUsingKeyFrames();

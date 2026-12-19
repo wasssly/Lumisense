@@ -381,6 +381,8 @@ public partial class SettingsWindow
             Dispatcher.InvokeAsync(() =>
             {
                 FrameworkElement shown = NearestVisible(target);
+                FrameworkElement? row = FindSettingsRow(shown);
+                if (row is not null) shown = row;
                 bool scrolled = ScrollToCenter(shown);
 
                 // Подсветка включается, когда прокрутка остановилась: иначе она мигала бы на уезжающем элементе.
@@ -390,7 +392,7 @@ public partial class SettingsWindow
                 {
                     timer.Stop();
                     if (_isWindowClosed || !shown.IsVisible) return;
-                    SearchHighlightAdorner.Flash(shown);
+                    SearchHighlightAdorner.Flash(shown, row is not null);
                 };
                 timer.Start();
             }, DispatcherPriority.Loaded);
@@ -412,6 +414,24 @@ public partial class SettingsWindow
 
         AnimateContentScroll(desired);
         return true;
+    }
+
+    // Строка настройки целиком (заголовок, пояснение и переключатель), а не только найденный элемент внутри неё.
+    private FrameworkElement? FindSettingsRow(FrameworkElement element)
+    {
+        var rowStyle = (Style)FindResource("SettingsRowStyle");
+        DependencyObject? current = element;
+        while (current is not null && current is not System.Windows.Controls.Expander && current is not System.Windows.Controls.ScrollViewer)
+        {
+            if (current is System.Windows.Controls.Border { Style: { } style } border)
+            {
+                for (Style? s = style; s is not null; s = s.BasedOn)
+                    if (ReferenceEquals(s, rowStyle)) return border;
+            }
+            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+        }
+
+        return null;
     }
 
     // Часть настроек видна только при определённом выборе (параметры волны при стиле «Волна»): у скрытого элемента
