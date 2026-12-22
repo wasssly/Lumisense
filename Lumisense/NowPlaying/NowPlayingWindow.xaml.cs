@@ -2198,6 +2198,33 @@ public partial class NowPlayingWindow : Window
         }
     }
 
+    private void EditSyncedLyricsButton_Click(object sender, RoutedEventArgs e)
+    {
+        string? trackPath = _owner.CurrentTrackPath;
+        if (string.IsNullOrWhiteSpace(trackPath) || !File.Exists(trackPath))
+        {
+            LocalizedMessageBox.Show(this, "Сначала выберите или запустите трек.", "Разметка текста",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        string initialText = _lyrics.Kind switch
+        {
+            LyricsKind.Synced => string.Join(Environment.NewLine, _lyrics.Lines.Select(line => line.Text)),
+            LyricsKind.Plain => _lyrics.PlainText,
+            _ => ""
+        };
+
+        var editor = new LyricsSyncEditorWindow(_owner, trackPath, initialText,
+            _lyrics.Kind == LyricsKind.Synced ? _lyrics.Lines : null) { Owner = this };
+        editor.ShowDialog();
+        if (!editor.Saved || !string.Equals(trackPath, _owner.CurrentTrackPath, StringComparison.OrdinalIgnoreCase)) return;
+
+        HideOnlineLyricsSearch();
+        _lyricsTrackPath = null;
+        BackgroundTask.FireAndForget(LoadLyricsAsync(trackPath), nameof(LoadLyricsAsync));
+    }
+
     private void NowPlayingWindow_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key is Key.Escape or Key.F11)

@@ -320,6 +320,10 @@
                                                ToolTip="Загрузить .lrc или .txt" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" Click="ImportLyricsButton_Click">
                                         <ui:Button.Icon><local:SvgPathIcon Icon="IconAddFile" Size="13" /></ui:Button.Icon>
                                     </ui:Button>
+                                    <ui:Button x:Name="EditSyncedLyricsButton" Width="30" Height="30" Padding="0" Margin="6,0,0,0" Appearance="Secondary"
+                                               ToolTip="Разметить синхронный текст вручную" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" Click="EditSyncedLyricsButton_Click">
+                                        <ui:Button.Icon><local:SvgPathIcon Icon="IconClock" Size="13" /></ui:Button.Icon>
+                                    </ui:Button>
                                     <ui:Button x:Name="ToggleLyricsButton" Width="30" Height="30" Padding="0" Margin="6,0,0,0"
                                                Appearance="Secondary" ToolTip="Скрыть панель текста" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}" Click="ToggleLyricsButton_Click">
                                         <ui:Button.Icon><local:SvgPathIcon Icon="IconMinimizePlayer" Size="14" /></ui:Button.Icon>
@@ -363,6 +367,10 @@
                                                    Foreground="#99FFFFFF" FontSize="12.5" LineHeight="18" TextWrapping="Wrap" TextAlignment="Center"
                                                    HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                                         <Grid Margin="0,22,0,0">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="8" />
@@ -375,6 +383,10 @@
                                             <ui:Button Grid.Column="2" Height="36" HorizontalAlignment="Stretch" Appearance="Secondary"
                                                        Content="Из файла" ToolTip="Загрузить .lrc или .txt" Click="ImportLyricsButton_Click">
                                                 <ui:Button.Icon><local:SvgPathIcon Icon="IconAddFile" Size="13" /></ui:Button.Icon>
+                                            </ui:Button>
+                                            <ui:Button Grid.Row="1" Grid.ColumnSpan="3" Height="36" Margin="0,8,0,0" HorizontalAlignment="Stretch" Appearance="Secondary"
+                                                       Content="Разметить вручную" ToolTip="Разметить синхронный текст вручную" Click="EditSyncedLyricsButton_Click">
+                                                <ui:Button.Icon><local:SvgPathIcon Icon="IconClock" Size="13" /></ui:Button.Icon>
                                             </ui:Button>
                                         </Grid>
                                     </StackPanel>

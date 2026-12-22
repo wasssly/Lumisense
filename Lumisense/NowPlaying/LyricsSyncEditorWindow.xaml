@@ -1,0 +1,117 @@
+<ui:FluentWindow x:Class="Lumisense.LyricsSyncEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:local="clr-namespace:Lumisense"
+        Title="Разметка синхронного текста"
+        Icon="{Binding Current, Source={x:Static local:AppIconContext.Instance}}"
+        Height="740" Width="800"
+        MinHeight="600" MinWidth="700"
+        WindowBackdropType="Mica"
+        ExtendsContentIntoTitleBar="True"
+        WindowStartupLocation="CenterOwner"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Разметка синхронного текста" ShowMaximize="False" />
+
+        <StackPanel Grid.Row="1" Margin="24,4,24,12">
+            <TextBlock x:Name="TrackNameText" FontSize="13" Opacity="0.6" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="HintText" Margin="0,6,0,0" FontSize="12.5" TextWrapping="Wrap" Opacity="0.8" />
+        </StackPanel>
+
+        <Grid Grid.Row="2" Margin="24,0,24,12">
+            <TextBox x:Name="LyricsInput" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top" Padding="12" FontSize="14"
+                     local:SmoothScroll.Enabled="True" local:SmoothScroll.Area="ScrollTags" />
+            <ListBox x:Name="MarkList" Visibility="Collapsed" BorderThickness="0" Background="Transparent" Padding="0"
+                     SelectionMode="Single" SelectionChanged="MarkList_SelectionChanged" MouseDoubleClick="MarkList_MouseDoubleClick"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="False" local:SmoothScroll.Enabled="True" local:SmoothScroll.Area="ScrollTags">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <!-- Ширина строки равна видимой ширине списка, правый отступ оставляет место полосе прокрутки:
+                                         иначе полоса накладывается на строки. -->
+                                    <Grid Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" HorizontalAlignment="Left">
+                                        <Border x:Name="Frame" Margin="0,0,16,6" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent"
+                                                Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                            <ContentPresenter />
+                                        </Border>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Frame" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="12,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border CornerRadius="6" Padding="8,3" Margin="0,0,14,0" VerticalAlignment="Center"
+                                    Background="{DynamicResource ControlFillColorDefaultBrush}">
+                                <TextBlock Text="{Binding Stamp}" FontFamily="Consolas" FontSize="13" MinWidth="78" TextAlignment="Center" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       FontWeight="{Binding Weight}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <StackPanel Grid.Row="3" Margin="24,0,24,20">
+            <StackPanel x:Name="MarkTools" Visibility="Collapsed" Margin="0,0,0,12">
+                <WrapPanel Margin="0,0,0,8">
+                    <ui:Button x:Name="MarkButton" Content="Отметить строку (Пробел)" Appearance="Primary" Height="36" Margin="0,0,8,0" Click="MarkButton_Click" />
+                    <ui:Button Content="Отменить отметку (Backspace)" Appearance="Secondary" Height="36" Margin="0,0,8,0" Click="UndoButton_Click" />
+                    <ui:Button Content="Пауза / играть" Appearance="Secondary" Height="36" Margin="0,0,8,0" Click="PlayPauseButton_Click" />
+                    <ui:Button Content="С начала" Appearance="Secondary" Height="36" Click="RestartButton_Click" />
+                </WrapPanel>
+                <WrapPanel>
+                    <TextBlock Text="Строка" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ui:Button Content="−0,1 с" ToolTip="Сдвинуть выбранную строку раньше" Appearance="Secondary" Height="36" Margin="0,0,8,0" Click="NudgeEarlier_Click" />
+                    <ui:Button Content="+0,1 с" ToolTip="Сдвинуть выбранную строку позже" Appearance="Secondary" Height="36" Margin="0,0,20,0" Click="NudgeLater_Click" />
+                    <TextBlock Text="Весь текст" Opacity="0.6" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ui:Button Content="−0,5 с" ToolTip="Сдвинуть все строки раньше" Appearance="Secondary" Height="36" Margin="0,0,8,0" Click="ShiftAllEarlier_Click" />
+                    <ui:Button Content="−0,1 с" ToolTip="Сдвинуть все строки раньше" Appearance="Secondary" Height="36" Margin="0,0,8,0" Click="ShiftAllEarlierSmall_Click" />
+                    <ui:Button Content="+0,1 с" ToolTip="Сдвинуть все строки позже" Appearance="Secondary" Height="36" Margin="0,0,8,0" Click="ShiftAllLaterSmall_Click" />
+                    <ui:Button Content="+0,5 с" ToolTip="Сдвинуть все строки позже" Appearance="Secondary" Height="36" Click="ShiftAllLater_Click" />
+                </WrapPanel>
+            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ProgressText" VerticalAlignment="Center" Opacity="0.7" />
+                <ui:Button x:Name="BackToTextButton" Grid.Column="1" Content="Изменить текст" Appearance="Secondary" Height="36" Margin="0,0,8,0"
+                           Visibility="Collapsed" Click="BackToTextButton_Click" />
+                <ui:Button x:Name="PrimaryButton" Grid.Column="2" Content="Начать разметку" Appearance="Primary" Height="36" MinWidth="150" Click="PrimaryButton_Click" />
+            </Grid>
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>
