@@ -107,6 +107,8 @@ public sealed class LumiProfileSettingsCoverageTests
             case nameof(AppSettings.MainWindowLayout): return current as string == "Classic" ? "Glass" : "Classic";
             case nameof(AppSettings.CompactCoverAlignment): return current as string == "Left" ? "Center" : "Left";
             case nameof(AppSettings.IslandShape): return current as string == "Capsule" ? "Circle" : "Capsule";
+            case nameof(AppSettings.IslandEqualizerLevel): return current as string == "Dynamic" ? "Beat" : "Dynamic";
+            case nameof(AppSettings.IslandEqualizerStyle): return current as string == "Center" ? "Wave" : "Center";
             case nameof(AppSettings.DisabledAnimationAreas): return new List<string> { "Cover" };
             case nameof(AppSettings.ContextMenuOrder):
                 return new Dictionary<string, List<string>> { ["Track"] = new List<string> { "CopyPath", "PlayNext" } };

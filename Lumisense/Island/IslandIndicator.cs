@@ -4,8 +4,16 @@ using System.Windows.Media;
 
 namespace Lumisense;
 
-// Эквалайзер острова: низкие частоты в середине, высокие по краям, столбик растёт от центра. Высоту даёт BandMeter,
-// вверх быстро, вниз медленнее; без спектра ведёт общая громкость. Без звука столбики ложатся точками, кадры не идут.
+// Как эквалайзер острова связывает звук со столбиками.
+internal enum IslandEqualizerStyle
+{
+    Center, // низкие частоты в середине, высокие по краям
+    Meter, // общий уровень: столбики загораются от середины к краям
+    Wave, // общая громкость бежит по столбикам волной
+}
+
+// Эквалайзер острова: высоту даёт BandMeter (вверх быстро, вниз медленнее), порядок и форму задаёт IslandEqualizerStyle;
+// без спектра ведёт общая громкость. Без звука столбики ложатся точками, кадры не идут.
 internal sealed class IslandIndicator : FrameworkElement
 {
     private const int MaxBars = 8, OpacitySteps = 64;
@@ -27,6 +35,9 @@ internal sealed class IslandIndicator : FrameworkElement
     private long _last;
     private int _barCount;
     private bool _active, _running;
+    private IslandEqualizerStyle _style;
+    private IslandLevelAlgorithm _algorithm;
+    private readonly LevelFollower _follower = new();
 
     public IslandIndicator()
     {
@@ -57,19 +68,43 @@ internal sealed class IslandIndicator : FrameworkElement
             _bars = new LevelSmoother(value, RiseSeconds, FallSeconds);
             _meter = new BandMeter(value);
 
-            // Самая низкая полоса в середине, следующие по очереди справа и слева от неё.
-            int middle = (value - 1) / 2;
-            var outward = new List<int> { middle };
-            for (int reach = 1; outward.Count < value; reach++)
-            {
-                if (middle + reach < value) outward.Add(middle + reach);
-                if (middle - reach >= 0) outward.Add(middle - reach);
-            }
-
-            _bandOfBar = new int[value];
-            for (int band = 0; band < value; band++) _bandOfBar[outward[band]] = band;
+            RebuildBandOrder();
             InvalidateVisual();
         }
+    }
+
+    public IslandEqualizerStyle Shape
+    {
+        get => _style;
+        set
+        {
+            if (value == _style) return;
+
+            _style = value;
+            InvalidateVisual();
+        }
+    }
+
+    public IslandLevelAlgorithm Algorithm
+    {
+        get => _algorithm;
+        set => _algorithm = value;
+    }
+
+    private void RebuildBandOrder()
+    {
+        _bandOfBar = new int[_barCount];
+
+        // Самая низкая полоса в середине, следующие по очереди справа и слева от неё.
+        int middle = (_barCount - 1) / 2;
+        var outward = new List<int> { middle };
+        for (int reach = 1; outward.Count < _barCount; reach++)
+        {
+            if (middle + reach < _barCount) outward.Add(middle + reach);
+            if (middle - reach >= 0) outward.Add(middle - reach);
+        }
+
+        for (int band = 0; band < _barCount; band++) _bandOfBar[outward[band]] = band;
     }
 
     // Спектр звука (SpectrumAnalyzer.Bands полос); false — звука нет или спектр недоступен.
@@ -129,18 +164,60 @@ internal sealed class IslandIndicator : FrameworkElement
     private bool Advance(double step, double time)
     {
         if (!_active) Array.Clear(_bars.Targets);
-        else if (Spectrum?.Invoke(_spectrum) == true) FollowSpectrum(step);
-        else FollowLoudness(Level?.Invoke() ?? 0, time);
+        else if (Spectrum?.Invoke(_spectrum) == true) FollowSpectrum(step, time);
+        else if (_style == IslandEqualizerStyle.Center) FollowLoudness(Level?.Invoke() ?? 0, time);
+        else FollowLevelShape(Math.Pow(Math.Clamp(Level?.Invoke() ?? 0, 0, 1), 0.6), time);
 
         bool moving = _bars.Advance(step);
         if (moving) InvalidateVisual();
         return _active || moving;
     }
 
-    private void FollowSpectrum(double step)
+    // «Относительная» оставляет спектр как есть; остальные алгоритмы масштабируют его своим общим уровнем.
+    private void FollowSpectrum(double step, double time)
     {
+        if (_style != IslandEqualizerStyle.Center)
+        {
+            FollowLevelShape(Math.Clamp(_follower.Measure(_algorithm, _spectrum, step), 0, 1), time);
+            return;
+        }
+
+        if (LevelFollower.IsMix(_algorithm))
+        {
+            // Каждый столбик берёт свои октавные группы с их собственным окном громкости: бас не прижимает голос и наоборот.
+            _follower.Measure(_algorithm, _spectrum, step);
+            double[] groups = _follower.MixBands;
+            for (int bar = 0; bar < _barCount; bar++)
+            {
+                int band = _bandOfBar[bar], first = band * groups.Length / _barCount, end = Math.Max((band + 1) * groups.Length / _barCount, first + 1);
+                double peak = 0, sum = 0;
+                for (int group = first; group < end; group++)
+                {
+                    peak = Math.Max(peak, groups[group]);
+                    sum += groups[group];
+                }
+
+                // Среднее вместе с максимумом: у столбика на две группы одна случайно громкая не должна задирать его к верху.
+                _bars.Targets[bar] = 0.5 * peak + 0.5 * sum / (end - first);
+            }
+
+            return;
+        }
+
         _meter.Measure(_spectrum, step);
-        for (int bar = 0; bar < _barCount; bar++) _bars.Targets[bar] = _meter.Heights[_bandOfBar[bar]];
+        double gain = 0.3 + 0.7 * Math.Clamp(_follower.Measure(_algorithm, _spectrum, step), 0, 1);
+        for (int bar = 0; bar < _barCount; bar++) _bars.Targets[bar] = _meter.Heights[_bandOfBar[bar]] * gain;
+    }
+
+    // Шкала загорает столбики парами от середины к краям, волна гонит уровень по столбикам.
+    private void FollowLevelShape(double level, double time)
+    {
+        int rings = (_barCount + 1) / 2;
+        double middle = (_barCount - 1) / 2.0;
+        for (int bar = 0; bar < _barCount; bar++)
+            _bars.Targets[bar] = _style == IslandEqualizerStyle.Meter
+                ? Math.Clamp(level * rings - Math.Floor(Math.Abs(bar - middle)), 0, 1)
+                : level * (0.3 + 0.7 * (0.5 + 0.5 * Math.Sin(time * 7 - bar * 0.9)));
     }
 
     // Без спектра: общая громкость, у каждого столбика свой ритм, а средние выше крайних.
@@ -166,7 +243,8 @@ internal sealed class IslandIndicator : FrameworkElement
             double level = _bars.Levels[i], barHeight = BarWidth + level * (height - BarWidth);
             double opacity = BarQuietOpacity + (BarLoudOpacity - BarQuietOpacity) * level;
             dc.DrawRoundedRectangle(Shade(opacity), null,
-                new Rect(i * (BarWidth + gap), (height - barHeight) / 2, BarWidth, barHeight), BarWidth / 2, BarWidth / 2);
+                new Rect(i * (BarWidth + gap), (height - barHeight) / 2, BarWidth, barHeight),
+                BarWidth / 2, BarWidth / 2);
         }
     }
 

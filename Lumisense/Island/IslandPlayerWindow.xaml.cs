@@ -452,6 +452,8 @@ internal partial class IslandPlayerWindow : Window
         SizeOpenView();
         IslandBackdropLayer.Rounding = ShapeOf(State.Open).Radius;
         OpenIndicator.Visibility = Settings.IslandShowEqualizer ? Visibility.Visible : Visibility.Collapsed;
+        CompactIndicator.Shape = OpenIndicator.Shape = Enum.TryParse(Settings.IslandEqualizerStyle, out IslandEqualizerStyle equalizerStyle) ? equalizerStyle : IslandEqualizerStyle.Center;
+        CompactIndicator.Algorithm = OpenIndicator.Algorithm = Enum.Parse<IslandLevelAlgorithm>(LevelFollower.NormalizeName(Settings.IslandEqualizerLevel));
         MenuSpeedSlider.Zoom = MenuPitchSlider.Zoom = UserScale;
         CompactIndicator.Visibility = ShowBarsInCompact ? Visibility.Visible : Visibility.Collapsed;
         DeviceIcon.Visibility = ShowDeviceInCompact ? Visibility.Visible : Visibility.Collapsed;

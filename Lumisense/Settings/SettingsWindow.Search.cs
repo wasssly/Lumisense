@@ -249,6 +249,8 @@ public partial class SettingsWindow
         AddLazy("Не показывать уведомление о смене трека в виде «Остров»", "Остров", "Island", "IslandHideSystemToastCheckBox", "уведомление toast");
         AddLazy("Сворачиваться, когда курсор ушёл", "Остров", "Island", "IslandAutoCollapseCheckBox", "collapse cursor");
         AddLazy("Эквалайзер в свёрнутом виде", "Остров", "Island", "IslandEqualizerCheckBox", "полоски equalizer bars");
+        AddLazy("Алгоритм эквалайзера", "Остров", "Island", "IslandEqualizerLevelCombo", "эквалайзер алгоритм громкость бас удары ритм дб equalizer algorithm level bass beat");
+        AddLazy("Вид эквалайзера", "Остров", "Island", "IslandEqualizerStyleCombo", "эквалайзер столбики полоски центр волна шкала громкость equalizer bars style wave meter");
         AddLazy("Вместо эквалайзера показывать устройство вывода", "Остров", "Island", "IslandCompactDeviceCheckBox", "устройство значок device icon");
         AddLazy("Обводка цветом акцента во время игры", "Остров", "Island", "IslandAccentRimCheckBox", "акцент обводка игра accent rim");
         AddLazy("Полоса прогресса трека вокруг свёрнутого острова", "Остров", "Island", "IslandProgressRimCheckBox", "контур прогресс ring progress");

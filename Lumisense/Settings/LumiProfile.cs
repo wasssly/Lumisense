@@ -417,6 +417,8 @@ public static class LumiProfileIO
         target.IslandTrackToast = source.IslandTrackToast;
         target.IslandAutoCollapse = source.IslandAutoCollapse;
         target.IslandShowEqualizer = source.IslandShowEqualizer;
+        if (source.IslandEqualizerStyle is "Center" or "Meter" or "Wave") target.IslandEqualizerStyle = source.IslandEqualizerStyle;
+        target.IslandEqualizerLevel = LevelFollower.NormalizeName(source.IslandEqualizerLevel);
         target.IslandCompactShowDevice = source.IslandCompactShowDevice;
         target.DeviceConnectStyle = source.DeviceConnectStyle;
         target.DeviceCardAnimation = source.DeviceCardAnimation;

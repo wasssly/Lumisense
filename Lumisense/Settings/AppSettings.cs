@@ -218,6 +218,10 @@ public class AppSettings
     public bool IslandTrackToast { get; set; } = true;
     public bool IslandAutoCollapse { get; set; } = true;
     public bool IslandShowEqualizer { get; set; } = true;
+    // Вид эквалайзера острова: "Center", "Meter", "Wave" (см. IslandEqualizerStyle).
+    public string IslandEqualizerStyle { get; set; } = "Center";
+    // Алгоритм уровня эквалайзера: "Classic", "Voice", "Dynamic", "Beat" (см. IslandLevelAlgorithm).
+    public string IslandEqualizerLevel { get; set; } = "Dynamic";
     // Вместо эквалайзера в свёрнутом виде показывать значок устройства вывода (наушники, колонки, Bluetooth…).
     public bool IslandCompactShowDevice { get; set; }
     // Как показывать подключение и смену устройства вывода: "Island" (по умолчанию, анимированная карточка острова),

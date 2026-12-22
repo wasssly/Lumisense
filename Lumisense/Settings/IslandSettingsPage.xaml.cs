@@ -40,6 +40,8 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         IslandTrackToastCheckBox.IsChecked = _settings.IslandTrackToast;
         IslandAutoCollapseCheckBox.IsChecked = _settings.IslandAutoCollapse;
         IslandEqualizerCheckBox.IsChecked = _settings.IslandShowEqualizer;
+        SettingsWindow.SelectComboByTag(IslandEqualizerStyleCombo, _settings.IslandEqualizerStyle);
+        SettingsWindow.SelectComboByTag(IslandEqualizerLevelCombo, LevelFollower.NormalizeName(_settings.IslandEqualizerLevel));
         IslandCompactDeviceCheckBox.IsChecked = _settings.IslandCompactShowDevice;
         IslandAccentRimCheckBox.IsChecked = _settings.IslandAccentRim;
         IslandProgressRimCheckBox.IsChecked = _settings.IslandProgressRim;
@@ -208,6 +210,8 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         _settings.IslandCoverTransition = SettingsWindow.SelectedTag(IslandCoverTransitionCombo, "Deck");
         _settings.IslandLyricsOpenAnimation = SettingsWindow.SelectedTag(IslandLyricsOpenCombo, "Cascade");
         _settings.IslandShape = SettingsWindow.SelectedTag(IslandShapeCombo, "Capsule");
+        _settings.IslandEqualizerStyle = SettingsWindow.SelectedTag(IslandEqualizerStyleCombo, "Center");
+        _settings.IslandEqualizerLevel = SettingsWindow.SelectedTag(IslandEqualizerLevelCombo, LevelFollower.DefaultName);
         _settings.IslandBackdrop = SettingsWindow.SelectedTag(IslandBackdropCombo, "Glow");
         _settings.IslandOpenCoverStyle = SettingsWindow.SelectedTag(IslandOpenCoverStyleCombo, "Plain");
         _settings.IslandSeekStyle = SettingsWindow.SelectedTag(IslandSeekStyleCombo, "Plain");
