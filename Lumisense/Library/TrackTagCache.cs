@@ -132,6 +132,25 @@ internal static class TrackTagCache
         }
     }
 
+    private static BitmapImage DecodeArtwork(byte[] pictureBytes)
+    {
+        using var stream = new MemoryStream(pictureBytes);
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.DecodePixelWidth = TrackPreparationService.ArtworkDisplayDecodePixelWidth;
+        bitmap.StreamSource = stream;
+        bitmap.EndInit();
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    private static string DescribePicture(ATL.Track track)
+    {
+        try { return AlbumArtPictureKindExtensions.DescribeImageHead(track.EmbeddedPictures[0].PictureData); }
+        catch (Exception) { return "данные картинки недоступны"; }
+    }
+
     private static TrackTags Load(string filePath)
     {
         var tagsTimer = Stopwatch.StartNew();
@@ -148,27 +167,40 @@ internal static class TrackTagCache
         if (track.EmbeddedPictures.Count > 0)
         {
             var artworkTimer = Stopwatch.StartNew();
-            try
+            // Нечитаемая первая картинка не должна лишать трек обложки, если в теге есть другая.
+            Exception? failure = null;
+            for (int i = 0; i < track.EmbeddedPictures.Count && art is null; i++)
             {
-                var picture = track.EmbeddedPictures[0];
-                var pictureBytes = picture.PictureData;
-                using var stream = new MemoryStream(pictureBytes);
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.DecodePixelWidth = TrackPreparationService.ArtworkDisplayDecodePixelWidth;
-                bitmap.StreamSource = stream;
-                bitmap.EndInit();
-                bitmap.Freeze();
-                bytes = pictureBytes;
-                art = bitmap;
-                mime = AlbumArtPictureKindExtensions.DetectAlbumArtMimeType(pictureBytes);
-                pictureType = AlbumArtPictureKindExtensions.FromAtl(picture.PicType);
+                try
+                {
+                    var picture = track.EmbeddedPictures[i];
+                    var pictureBytes = picture.PictureData;
+                    BitmapImage bitmap;
+                    try
+                    {
+                        bitmap = DecodeArtwork(pictureBytes);
+                    }
+                    catch (Exception) when (AlbumArtPictureKindExtensions.FindImageStart(pictureBytes) > 0)
+                    {
+                        // Перед картинкой в теге бывают лишние байты (заголовок блока): пробуем с настоящего начала.
+                        pictureBytes = pictureBytes[AlbumArtPictureKindExtensions.FindImageStart(pictureBytes)..];
+                        bitmap = DecodeArtwork(pictureBytes);
+                    }
+
+                    bytes = pictureBytes;
+                    art = bitmap;
+                    mime = AlbumArtPictureKindExtensions.DetectAlbumArtMimeType(pictureBytes);
+                    pictureType = AlbumArtPictureKindExtensions.FromAtl(picture.PicType);
+                }
+                catch (Exception ex)
+                {
+                    failure ??= ex;
+                }
             }
-            catch (Exception ex)
-            {
-                Logger.Warn($"Не удалось прочитать обложку файла {filePath}: {ex.Message}");
-            }
+
+            // Формат без кодека Windows (например WebP) отличается от битого файла по подписи в начале данных.
+            if (art is null && failure is not null)
+                Logger.Warn($"Не удалось прочитать обложку файла {filePath}: {failure.Message} (картинок {track.EmbeddedPictures.Count}, {DescribePicture(track)})");
 
             artworkMilliseconds = artworkTimer.ElapsedMilliseconds;
         }
