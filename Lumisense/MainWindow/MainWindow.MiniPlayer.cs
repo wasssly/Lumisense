@@ -64,9 +64,11 @@ public partial class MainWindow
     {
         // Остров всегда поверх окон (кроме чужих полноэкранных), поэтому настройка «поверх окон» мини-плеера на него не действует.
         _islandWindow = new IslandPlayerWindow(this);
+        StartupTrace.Mark("island-ctor");
         _islandWindow.ApplyOverlayCompatibilityLive(EffectiveGameOverlayCompatibilityEnabled);
         _islandWindow.Closed += (_, _) => _islandWindow = null;
         _islandWindow.Show();
+        StartupTrace.Mark("island-show");
         _islandWindow.SetNowPlayingOpen(_nowPlayingWindow is not null);
     }
 

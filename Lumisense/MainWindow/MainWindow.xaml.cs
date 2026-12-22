@@ -310,13 +310,33 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private void RaiseTrackInfoChanged(string title, string artist, Brush? artBrush)
     {
         PublishPlaybackSnapshot();
-        TrackInfoChanged?.Invoke(title, artist, artBrush);
+        if (TrackInfoChanged is not { } handlers) return;
+        foreach (Action<string, string, Brush?> handler in handlers.GetInvocationList())
+        {
+            long started = Stopwatch.GetTimestamp();
+            handler(title, artist, artBrush);
+            LogSlowSubscriber("TrackInfoChanged", handler, started);
+        }
+    }
+
+    // Без разбивки по подписчикам в журнале видна только сумма, а не то, какое окно или интеграция тормозит смену трека.
+    private static void LogSlowSubscriber(string eventName, Delegate handler, long started)
+    {
+        double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (ms >= 20)
+            Logger.Warn($"Подписчик {eventName} занял {ms:0} мс: {handler.Method.DeclaringType?.Name}.{handler.Method.Name}");
     }
 
     private void RaiseProgressChanged(double currentSeconds, double totalSeconds)
     {
         PublishPlaybackSnapshot();
-        ProgressChanged?.Invoke(currentSeconds, totalSeconds);
+        if (ProgressChanged is not { } handlers) return;
+        foreach (Action<double, double> handler in handlers.GetInvocationList())
+        {
+            long started = Stopwatch.GetTimestamp();
+            handler(currentSeconds, totalSeconds);
+            LogSlowSubscriber("ProgressChanged", handler, started);
+        }
     }
 
     private void RaisePlaybackStateChanged(bool isPlaying)

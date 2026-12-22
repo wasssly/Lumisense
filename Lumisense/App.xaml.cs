@@ -243,6 +243,7 @@ public partial class App : Application
         window.StartupPresent();
         StartupTrace.Mark("startup-present");
         StartupTrace.Flush();
+        UiStallProbe.Install(Dispatcher);
 
         Logger.Info("Главное окно создано и показано — запуск завершён успешно.");
 

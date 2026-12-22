@@ -66,6 +66,7 @@ public partial class MainWindow
             // сворачиваем в мини-режим: EnterMiniMode запоминает верный _preMiniViewMode, и "развернуть" возвращает прямоугольный вид.
             SetPlayerViewMode(PlayerViewMode.Rectangular, persist: false);
             if (legacyPlaylistVisible == false) SetPlaylistVisibility(false);
+            StartupTrace.Mark("restore-rectangular");
             SetPlayerViewMode(PlayerViewMode.Mini, persist: false);
         }
         else

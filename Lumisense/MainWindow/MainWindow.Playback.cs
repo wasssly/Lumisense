@@ -98,10 +98,11 @@ public partial class MainWindow
             PreparedTrack loaded = AttachPreparedTrack(prepared);
             prepared = null;
 
-            ApplyLoadedTrack(loaded, filePath, albumArtDirection, changeOrigin, preserveShuffleSession);
-            performance.MarkStage("apply-track-ui");
+            ApplyLoadedTrack(loaded, filePath, albumArtDirection, changeOrigin, preserveShuffleSession, performance);
+            performance.MarkStage("apply-track-art");
 
             ApplyInitialPosition(startPosition);
+            performance.MarkStage("apply-position");
 
             // Полная запись settings.json (до ~1 МБ из-за колоды и истории) на каждую смену трека давала сотни МБ в час,
             // поэтому пишем только трек и позицию, а остальное — через паузу после последней смены, на паузе и при выходе.
@@ -263,7 +264,7 @@ public partial class MainWindow
     }
 
     private void ApplyLoadedTrack(PreparedTrack loaded, string filePath, AlbumArtTransitionDirection albumArtDirection,
-        TrackChangeOrigin changeOrigin, bool preserveShuffleSession)
+        TrackChangeOrigin changeOrigin, bool preserveShuffleSession, TrackLoadPerformanceMeasurement? performance = null)
     {
         var audioFile = _audioFile!;
         _currentTrackTaggedTitle = loaded.Title;
@@ -288,6 +289,8 @@ public partial class MainWindow
         _halfPlayCounted = false;
         _actuallyPlayedSeconds = 0;
         _lastTickPositionSeconds = -1;
+        // Стадии разделены, чтобы по журналу было видно, что именно в смене трека иногда занимает десятки миллисекунд на потоке интерфейса.
+        performance?.MarkStage("apply-track-ui");
         ApplyPreparedAlbumArt(loaded, albumArtDirection);
     }
 
@@ -306,9 +309,17 @@ public partial class MainWindow
         ProgressWaveform.Progress = audioFile.TotalTime.TotalSeconds > 0
             ? position.TotalSeconds / audioFile.TotalTime.TotalSeconds
             : 0;
+        long started = Stopwatch.GetTimestamp();
         _integrations.NowPlaying?.UpdateTrackInfo(TrackTitleText.Text, TrackArtistText.Text);
+        long afterSystemControls = Stopwatch.GetTimestamp();
         RaiseTrackInfoChanged(TrackTitleText.Text, TrackArtistText.Text, CurrentArtBrush);
         RaiseProgressChanged(position.TotalSeconds, audioFile.TotalTime.TotalSeconds);
+        long finished = Stopwatch.GetTimestamp();
+
+        double systemMs = Stopwatch.GetElapsedTime(started, afterSystemControls).TotalMilliseconds;
+        double windowsMs = Stopwatch.GetElapsedTime(afterSystemControls, finished).TotalMilliseconds;
+        if (systemMs + windowsMs > 40)
+            Logger.Warn($"Применение позиции трека: системные медиа-кнопки {systemMs:0} мс, окна и интеграции {windowsMs:0} мс");
     }
 
     private void ApplyPlaybackStartState(bool autoPlay)

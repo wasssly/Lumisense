@@ -705,7 +705,6 @@ internal partial class IslandPlayerWindow : Window
 
         var from = ShapeOf(_state);
         var to = ShapeOf(next);
-        // Карточка трека сама появляется и исчезает при каждой смене трека: растягивать этот переход незачем.
         _state = next;
         if (next != State.Open && _lyricsShown)
         {
@@ -868,6 +867,7 @@ internal partial class IslandPlayerWindow : Window
     }
 
     private long _stallLoggedAt;
+    private TimeSpan _gcPauseAtLastFrame;
 
     private void OnRendering(object? sender, EventArgs e)
     {
@@ -876,12 +876,15 @@ internal partial class IslandPlayerWindow : Window
         double delta = _lastFrame == TimeSpan.MinValue ? 1.0 / 60 : (args.RenderingTime - _lastFrame).TotalSeconds;
         _lastFrame = args.RenderingTime;
 
-        // Провалы кадров попадают в журнал (не чаще раза в секунду): по ним видно, на каком виде и когда остров зависает.
+        // Провалы кадров попадают в журнал (не чаще раза в секунду): по ним видно, на каком виде остров зависает и виновата ли сборка мусора.
+        TimeSpan gcPause = GC.GetTotalPauseDuration();
         if (delta > 0.1 && Environment.TickCount64 - _stallLoggedAt > 1000)
         {
             _stallLoggedAt = Environment.TickCount64;
-            Logger.Warn($"Остров: кадр занял {delta * 1000:0} мс (вид {_state})");
+            Logger.Warn($"Остров: кадр занял {delta * 1000:0} мс (вид {_state}), из них сборка мусора {(gcPause - _gcPauseAtLastFrame).TotalMilliseconds:0} мс");
         }
+
+        _gcPauseAtLastFrame = gcPause;
 
         bool moving = false;
         foreach (var spring in _springs) moving |= spring.Step(delta);
