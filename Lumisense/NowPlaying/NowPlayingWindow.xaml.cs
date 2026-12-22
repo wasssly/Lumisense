@@ -369,7 +369,6 @@ public partial class NowPlayingWindow : Window
             _ambientSpeed = 0;
             _ambientTargetSpeed = 0;
             _ambientMotionTimer?.Stop();
-            UpdateDynamicDriver(false);
             return;
         }
 
@@ -395,7 +394,6 @@ public partial class NowPlayingWindow : Window
         LocalizationService.LanguageChanged -= LocalizationService_LanguageChanged;
         CancelLyricsLoad();
         CancelOnlineSearch();
-        StopDynamicDriver();
         _owner.SetAudioLevelMeterEnabled(false);
         if (_ambientMotionTimer is not null)
         {
@@ -842,9 +840,6 @@ public partial class NowPlayingWindow : Window
 
     private void ApplyArtworkPalette(BitmapSource? artwork)
     {
-        // Цвета шаров и волн — пять RGB-кластеров обложки; облака берут больше цветов (см. CloudFlow).
-        System.Windows.Media.Color[] cloudColors = artwork is null ? CreateFallbackPalette() : ExtractArtworkPalette(artwork);
-
         // Облака: до восьми цветов обложки с весами по площади; цвета плавно перетекают при смене трека.
         PalettePoint[] clusters = artwork is null
             ? FallbackClusters(CloudPointCount)
@@ -852,12 +847,7 @@ public partial class NowPlayingWindow : Window
         bool instantPalette = !IsLoaded || AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.NowPlaying);
         SetCloudPalette(clusters, instantPalette);
         SetMeshPalette(clusters, instantPalette);
-
-        ApplyDynamicPalette(cloudColors, animate: true);
     }
-
-    private static System.Windows.Media.Color[] ExtractArtworkPalette(BitmapSource artwork) =>
-        ExtractArtworkClusters(artwork, 5).Select(ToColor).ToArray();
 
     // Кластеры цветов обложки (k-means по RGB) по убыванию веса: вес — доля площади, занятая кластером.
     private static PalettePoint[] ExtractArtworkClusters(BitmapSource artwork, int count)
@@ -962,10 +952,6 @@ public partial class NowPlayingWindow : Window
             return FallbackClusters(count);
         }
     }
-
-    private static System.Windows.Media.Color ToColor(PalettePoint point) =>
-        System.Windows.Media.Color.FromRgb((byte)Math.Clamp(point.Red, 0, 255),
-            (byte)Math.Clamp(point.Green, 0, 255), (byte)Math.Clamp(point.Blue, 0, 255));
 
     private static double ColorDistanceSquared(PalettePoint first, PalettePoint second)
     {
@@ -1740,9 +1726,8 @@ public partial class NowPlayingWindow : Window
                 && (isPlaying || _ambientSpeed > AmbientIdleSpeedThreshold || !_ambientScenePlaced);
         }
         // Измеритель уровня нужен только реагирующим фонам и только пока окно видно.
-        bool animatedBackground = BackgroundMode == "Clouds" || IsMeshBackground || IsOrbsBackground;
+        bool animatedBackground = BackgroundMode == "Clouds" || IsMeshBackground;
         _owner.SetAudioLevelMeterEnabled(animatedBackground && !reduceMotion && IsShownOnScreen);
-        UpdateDynamicDriver(isPlaying);
     }
 
     private void UpdateProgress(double currentSeconds, double totalSeconds)

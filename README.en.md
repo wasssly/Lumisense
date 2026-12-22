@@ -149,7 +149,7 @@ Results come after LRCLIB and are labeled with their source.
 | **Main window** | Layouts "Center" (default: centered cover, controls in a capsule), "Classic" (large cover), "Glass", "Vinyl", "Compact", "Poster" |
 | **Mini player** | Transparency (slider, mouse wheel, numeric input), edge snapping, size presets, a marquee for long names, a background matching the cover color, gestures. The cover is standard, a spinning vinyl or a static circle; progress ring thickness 2–4 |
 | **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). The expanded cover is plain, a record, "Glow" or "Stack", switched by "Deck" or "Ribbon"; the title and lyric lines roll in letter by letter, a pill follows the words of the line being read, and a long line scrolls in the collapsed island. The wheel over the lyrics browses them, `Shift` + wheel seeks the track, `Ctrl` + right button moves the island temporarily. Progress ring, spectrum, background ("Glow", "Dot matrix", "Wave", "Cover aura"), a device connection card, drag-and-drop of files; it hides while Now Playing is open |
-| **Now Playing** | A full-screen mode with the cover, controls and lyrics; background: "Clouds from the cover colors", "Mesh gradient" or "Colored orbs" |
+| **Now Playing** | A full-screen mode with the cover, controls and lyrics; background: "Clouds from the cover colors" or "Mesh gradient" |
 
 **Appearance**
 

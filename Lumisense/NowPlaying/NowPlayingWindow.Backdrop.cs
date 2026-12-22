@@ -4,26 +4,22 @@ using System.Windows.Media.Imaging;
 
 namespace Lumisense;
 
-// Выбор фона Now Playing (AppSettings.NowPlayingBackground): "Clouds" (по умолчанию), "Mesh", "Orbs" — движущиеся фоны;
+// Выбор фона Now Playing (AppSettings.NowPlayingBackground): "Clouds" (по умолчанию) и "Mesh" — движущиеся фоны;
 // "Cover" — размытая обложка, "Solid" — цвет NowPlayingBackgroundColor, "None" — простой тёмный фон.
 public partial class NowPlayingWindow
 {
     private const string MeshBackgroundMode = "Mesh";
-    private const string OrbsBackgroundMode = "Orbs";
     private const string CoverBackgroundMode = "Cover";
     private const string SolidBackgroundMode = "Solid";
     private const string NoneBackgroundMode = "None";
     private const string PlainBackdropColor = "#0F1115";
 
     // Любое неизвестное значение трактуется как «Облака».
-    private string BackgroundMode => _owner.Settings.NowPlayingBackground is MeshBackgroundMode or OrbsBackgroundMode
+    private string BackgroundMode => _owner.Settings.NowPlayingBackground is MeshBackgroundMode
         or CoverBackgroundMode or SolidBackgroundMode or NoneBackgroundMode
         ? _owner.Settings.NowPlayingBackground : "Clouds";
 
     private bool IsMeshBackground => BackgroundMode == MeshBackgroundMode;
-
-    private bool IsOrbsBackground => BackgroundMode == OrbsBackgroundMode;
-
 
     // Текущая обложка для фона «Размытая обложка»; хранится, чтобы фон можно было перестроить при смене режима.
     private BitmapSource? _backdropArtwork;
@@ -34,15 +30,19 @@ public partial class NowPlayingWindow
         string mode = BackgroundMode;
         CloudsBackdrop.Visibility = mode == "Clouds" ? Visibility.Visible : Visibility.Collapsed;
         MeshBackdrop.Visibility = mode == MeshBackgroundMode ? Visibility.Visible : Visibility.Collapsed;
-        OrbsBackdrop.Visibility = mode == OrbsBackgroundMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateStaticBackdrops();
 
-        if (mode == OrbsBackgroundMode) EnsureOrbs();
-        ApplyDynamicPalette(_dynamicPalette, animate: false);
-
         UpdateBackdropGeometry();
-        // Таймер нужен режимам «Облака» и «Mesh-градиент»; шары двигаются своим покадровым расчётом.
         UpdateAmbientAnimation(_owner.IsPlayingNow);
+    }
+
+    // Битмапы фонов подгоняются под окно; вызывается при создании окна и при смене размера.
+    private void UpdateBackdropGeometry()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0) return;
+
+        UpdateCloudBitmap();
+        UpdateMeshBitmap();
     }
 
     // Обложка сменилась: фон «Размытая обложка» перестраивается.

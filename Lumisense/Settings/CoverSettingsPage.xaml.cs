@@ -25,11 +25,10 @@ public sealed partial class CoverSettingsPage : System.Windows.Controls.UserCont
         InitializeComponent();
 
         NowPlayingBackgroundMeshRadio.IsChecked = _settings.NowPlayingBackground == "Mesh";
-        NowPlayingBackgroundOrbsRadio.IsChecked = _settings.NowPlayingBackground == "Orbs";
         NowPlayingBackgroundCoverRadio.IsChecked = _settings.NowPlayingBackground == "Cover";
         NowPlayingBackgroundSolidRadio.IsChecked = _settings.NowPlayingBackground == "Solid";
         NowPlayingBackgroundNoneRadio.IsChecked = _settings.NowPlayingBackground == "None";
-        NowPlayingBackgroundCloudsRadio.IsChecked = _settings.NowPlayingBackground is not ("Mesh" or "Orbs" or "Cover" or "Solid" or "None");
+        NowPlayingBackgroundCloudsRadio.IsChecked = _settings.NowPlayingBackground is not ("Mesh" or "Cover" or "Solid" or "None");
         NowPlayingBackgroundColorPanel.IsEnabled = _settings.NowPlayingBackground == "Solid";
         RefreshNowPlayingBackgroundColorSwatch();
         FavoriteHeartSparksRadio.IsChecked = _settings.FavoriteHeartAnimation == "Sparks";
@@ -88,7 +87,6 @@ public sealed partial class CoverSettingsPage : System.Windows.Controls.UserCont
         if (_isInitializing) return;
 
         _settings.NowPlayingBackground = NowPlayingBackgroundMeshRadio.IsChecked == true ? "Mesh"
-            : NowPlayingBackgroundOrbsRadio.IsChecked == true ? "Orbs"
             : NowPlayingBackgroundCoverRadio.IsChecked == true ? "Cover"
             : NowPlayingBackgroundSolidRadio.IsChecked == true ? "Solid"
             : NowPlayingBackgroundNoneRadio.IsChecked == true ? "None"
