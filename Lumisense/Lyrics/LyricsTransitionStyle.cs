@@ -45,14 +45,16 @@ public static class LyricsTransitionStyle
         Soft => 650,
         Quick => 160,
         None => 0,
-        _ => 320,
+        _ => 420,
     };
 
     public static IEasingFunction LineEase(string? style) => Normalize(style) switch
     {
         AppleMusic => new QuinticEase { EasingMode = EasingMode.EaseOut },
         Soft => new SineEase { EasingMode = EasingMode.EaseInOut },
-        _ => new CubicEase { EasingMode = EasingMode.EaseOut },
+        Quick => new CubicEase { EasingMode = EasingMode.EaseOut },
+        // Тот же ход, что у прокрутки: при разных кривых строка яркнет раньше, чем успевает уехать, и переход выглядит рваным.
+        _ => new CubicEase { EasingMode = EasingMode.EaseInOut },
     };
 
     // Задержка на каждую строку ниже активной (волна); у остальных видов строки меняются одновременно.
