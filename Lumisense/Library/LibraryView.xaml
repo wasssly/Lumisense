@@ -133,7 +133,17 @@
                            VerticalAlignment="Center" HorizontalAlignment="Center" />
 
                 <!-- Сетка альбомов: строки плиток виртуализируются, обложка плитки грузится, только когда она на экране. -->
-                <ListView x:Name="AlbumList" Style="{StaticResource LibraryListStyle}" Focusable="False" Visibility="Collapsed"
+                <Grid x:Name="AlbumGridHost">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <!-- Альбомы выбранного исполнителя: кнопка возвращает к сетке исполнителей. -->
+                <StackPanel x:Name="ArtistBackBar" Orientation="Horizontal" Margin="8,0,0,10" Visibility="Collapsed">
+                    <ui:Button Content="К исполнителям" Appearance="Secondary" Click="ArtistBackButton_Click" />
+                    <TextBlock x:Name="ArtistBackTitle" FontSize="20" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <ListView x:Name="AlbumList" Grid.Row="1" Style="{StaticResource LibraryListStyle}" Focusable="False" Visibility="Collapsed"
                           SizeChanged="AlbumList_SizeChanged">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
@@ -195,6 +205,7 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
+                </Grid>
 
                 <!-- Открытый альбом из сетки: крупная обложка, действия и список треков. -->
                 <Grid x:Name="AlbumView" Visibility="Collapsed">

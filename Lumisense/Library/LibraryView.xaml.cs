@@ -16,7 +16,7 @@ public partial class LibraryView : UserControl
 {
     private const double TileSlot = 192; // плитка 184 + отступ 8
 
-    internal enum LibraryMode { Albums, Artists, Favorites, Frequent }
+    internal enum LibraryMode { Albums, Artists, ArtistGrid, Favorites, Frequent }
 
     internal sealed record NavItem(string Icon, string Label, LibraryMode Mode);
 
@@ -37,23 +37,39 @@ public partial class LibraryView : UserControl
         private bool _coverRequested;
         private Brush? _coverBrush;
 
-        public AlbumTile(LibraryArtist artist, LibraryAlbum album)
+        public AlbumTile(LibraryArtist artist, LibraryAlbum album, bool isArtistTile = false)
         {
             Artist = artist;
             Album = album;
+            IsArtistTile = isArtistTile;
             _paths = album.Tracks.Select(track => track.Path).ToList();
             string artistName = artist.Name.Length == 0 ? LocalizationService.Translate("Неизвестный исполнитель") : artist.Name;
-            Title = album.Name.Length == 0 ? LocalizationService.Translate("Без альбома") : album.Name;
-            ArtistName = artistName;
-            Subtitle = album.Year > 0 ? $"{artistName} · {album.Year}" : artistName;
             string tracks = string.Format(LocalizationService.Translate("треков: {0}"), album.Tracks.Count);
+            ArtistName = artistName;
+            if (isArtistTile)
+            {
+                // Плитка исполнителя: в «альбом» собраны все его треки, поэтому обложка, запуск и очередь работают как у альбома.
+                Title = artistName;
+                Subtitle = string.Format(LocalizationService.Translate("альбомов: {0}"), artist.Albums.Count) + " · " + tracks;
+                YearText = Subtitle;
+                return;
+            }
+
+            Title = album.Name.Length == 0 ? LocalizationService.Translate("Без альбома") : album.Name;
+            Subtitle = album.Year > 0 ? $"{artistName} · {album.Year}" : artistName;
             YearText = album.Year > 0 ? $"{album.Year} · {tracks}" : tracks;
         }
+
+        public static AlbumTile ForArtist(LibraryArtist artist) => new(
+            artist,
+            new LibraryAlbum(artist.Name, 0, artist.Albums.SelectMany(album => album.Tracks).ToList()),
+            isArtistTile: true);
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public LibraryArtist Artist { get; }
         public LibraryAlbum Album { get; }
+        public bool IsArtistTile { get; }
         public string Title { get; }
         public string ArtistName { get; }
         public string Subtitle { get; }
@@ -149,6 +165,8 @@ public partial class LibraryView : UserControl
     private List<AlbumTile> _tiles = new();
     private List<AlbumTile> _visible = new();
     private AlbumTile? _openTile;
+    private List<AlbumTile> _artistTiles = new();
+    private LibraryArtist? _openArtist;
     private LibraryMode _mode = LibraryMode.Albums;
     private int _columns;
     private bool _loaded;
@@ -164,6 +182,7 @@ public partial class LibraryView : UserControl
         NavList.ItemsSource = new List<NavItem>
         {
             new("IconLibrary", LocalizationService.Translate("Альбомы"), LibraryMode.Albums),
+            new("IconProfile", LocalizationService.Translate("Исполнители"), LibraryMode.ArtistGrid),
             new("IconHeart", LocalizationService.Translate("Избранное"), LibraryMode.Favorites),
             new("IconPulse", LocalizationService.Translate("Часто слушаю"), LibraryMode.Frequent),
         };
@@ -222,6 +241,7 @@ public partial class LibraryView : UserControl
         List<LibraryArtist> artists = LibraryGrouping.Build(found);
         _artists = artists;
         _tiles = artists.SelectMany(artist => artist.Albums.Select(album => new AlbumTile(artist, album))).ToList();
+        _artistTiles = artists.Select(AlbumTile.ForArtist).ToList();
 
         SummaryText.Text = string.Format(LocalizationService.Translate("альбомов: {0}"), _tiles.Count)
             + " · " + string.Format(LocalizationService.Translate("треков: {0}"), found.Count);
@@ -281,12 +301,35 @@ public partial class LibraryView : UserControl
         }
 
         ArtistsView.Visibility = Visibility.Collapsed;
+        bool artistGrid = _mode == LibraryMode.ArtistGrid;
+        if (!artistGrid) _openArtist = null;
+        ArtistBackBar.Visibility = artistGrid && _openArtist is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (artistGrid && _openArtist is null)
+        {
+            SortBox.Visibility = Visibility.Collapsed;
+            foreach (var artistTile in _artistTiles) artistTile.RefreshPlays();
+            _visible = _artistTiles
+                .Where(tile => search.Length == 0 || Contains(tile.ArtistName, search)
+                               || tile.Artist.Albums.Any(album => Contains(album.Name, search)
+                                                                  || album.Tracks.Any(track => Contains(track.Title, search))))
+                .OrderBy(tile => tile.Artist.Name.Length == 0 ? 1 : 0)
+                .ThenBy(tile => tile.Artist.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+            RebuildGrid();
+            return;
+        }
+
         SortBox.Visibility = _mode == LibraryMode.Frequent ? Visibility.Collapsed : Visibility.Visible;
         LibrarySort sort = _mode == LibraryMode.Frequent
             ? LibrarySort.Plays
             : (SortBox.SelectedItem as SortOption)?.Sort ?? LibrarySort.Artist;
 
         IEnumerable<AlbumTile> query = _tiles;
+        if (artistGrid && _openArtist is not null)
+        {
+            ArtistBackTitle.Text = ArtistDisplayName(_openArtist);
+            query = query.Where(tile => ReferenceEquals(tile.Artist, _openArtist));
+        }
         if (_mode == LibraryMode.Favorites)
             query = query.Where(tile => tile.Album.Tracks.Any(track => FavoritesManager.IsFavorite(track.Path)));
         else if (_mode == LibraryMode.Frequent)
@@ -365,6 +408,7 @@ public partial class LibraryView : UserControl
         if (_rememberedColumns || NavList.SelectedItem is not NavItem item || item.Mode == _mode) return;
 
         _mode = item.Mode;
+        _openArtist = null;
         ApplyFilter();
     }
 
@@ -427,7 +471,22 @@ public partial class LibraryView : UserControl
 
     private void Tile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: AlbumTile tile }) ShowAlbum(tile);
+        if (sender is not FrameworkElement { DataContext: AlbumTile tile }) return;
+
+        if (tile.IsArtistTile)
+        {
+            _openArtist = tile.Artist;
+            ApplyFilter();
+            return;
+        }
+
+        ShowAlbum(tile);
+    }
+
+    private void ArtistBackButton_Click(object sender, RoutedEventArgs e)
+    {
+        _openArtist = null;
+        ApplyFilter();
     }
 
     private void ShowAlbum(AlbumTile tile)
@@ -444,6 +503,7 @@ public partial class LibraryView : UserControl
         BackgroundTask.FireAndForget(LoadDetailCoverAsync(tile, _detailCoverCts.Token), nameof(LoadDetailCoverAsync));
 
         AlbumList.Visibility = Visibility.Collapsed;
+        ArtistBackBar.Visibility = Visibility.Collapsed;
         EmptyText.Visibility = Visibility.Collapsed;
         AlbumView.Visibility = Visibility.Visible;
     }

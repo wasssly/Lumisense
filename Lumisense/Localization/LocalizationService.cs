@@ -356,6 +356,7 @@ public static class LocalizationService
         ["Не удалось сохранить текст песни.\n\n{ex.Message}"] = "Failed to save the lyrics.\n\n{ex.Message}",
         ["Разметить вручную"] = "Mark manually",
         ["Разметить синхронный текст вручную"] = "Mark synced lyrics manually",
+        ["К исполнителям"] = "Back to artists",
         ["Строка"] = "Line",
         ["Весь текст"] = "All lines",
         ["−0,5 с"] = "−0.5 s",
