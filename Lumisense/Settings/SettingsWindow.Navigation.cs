@@ -179,6 +179,7 @@ public partial class SettingsWindow
             _ => new NotificationsSettingsPage(this, _settings, _owner)
         };
         page.MoveContentTo(host);
+        SettingsDefaultHintMap.Attach(page);
         LocalizationService.Apply(host);
         _lazyPages[key] = page;
         Logger.Info($"TRACE settings-page-build: {key}={clock.ElapsedMilliseconds}ms");
