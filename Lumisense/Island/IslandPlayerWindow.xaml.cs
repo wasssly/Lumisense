@@ -452,6 +452,11 @@ internal partial class IslandPlayerWindow : Window
         SizeOpenView();
         IslandBackdropLayer.Rounding = ShapeOf(State.Open).Radius;
         OpenIndicator.Visibility = Settings.IslandShowEqualizer ? Visibility.Visible : Visibility.Collapsed;
+        if (Settings.IslandCompactLyricsAuto != _compactLyricsAutoApplied)
+        {
+            _compactLyricsAutoApplied = Settings.IslandCompactLyricsAuto;
+            if (_compactLyricsAutoApplied) EnableCompactLyrics();
+        }
         CompactIndicator.Shape = OpenIndicator.Shape = Enum.TryParse(Settings.IslandEqualizerStyle, out IslandEqualizerStyle equalizerStyle) ? equalizerStyle : IslandEqualizerStyle.Center;
         CompactIndicator.Algorithm = OpenIndicator.Algorithm = Enum.Parse<IslandLevelAlgorithm>(LevelFollower.NormalizeName(Settings.IslandEqualizerLevel));
         MenuSpeedSlider.Zoom = MenuPitchSlider.Zoom = UserScale;
@@ -3002,6 +3007,15 @@ internal partial class IslandPlayerWindow : Window
 
     // Текст песни включён для свёрнутого острова; строки видны, только когда у трека есть синхронный текст (CompactLyricsActive).
     private bool _compactLyricsOn;
+    private bool _compactLyricsAutoApplied;
+
+    // Настройка «показывать сразу»: то же состояние, что даёт боковая кнопка текста, только без нажатия.
+    private void EnableCompactLyrics()
+    {
+        _compactLyricsOn = true;
+        if (_host.CurrentTrackPath != _lyricsPath) StartLyricsLoad();
+        else if (_state == State.Compact) UpdateCompactLyric(_host.CurrentPlaybackSeconds);
+    }
 
     // Без синхронного текста (простой, поиск ещё идёт, у трека его нет) остров остаётся обычной ширины, а текст всё равно ищется
     // для следующих треков.

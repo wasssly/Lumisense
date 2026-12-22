@@ -69,6 +69,7 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         IslandLyricsShimmerCheckBox.IsChecked = _settings.IslandLyricsShimmer;
         IslandWordRollCheckBox.IsChecked = _settings.IslandWordRoll;
         IslandLyricsWordRollCheckBox.IsChecked = _settings.IslandLyricsWordRoll;
+        IslandCompactLyricsAutoCheckBox.IsChecked = _settings.IslandCompactLyricsAuto;
         IslandWheelBrowseLyricsCheckBox.IsChecked = _settings.IslandWheelBrowseLyrics;
         IslandWheelSeekCheckBox.IsChecked = _settings.IslandWheelSeek;
         IslandReadAlongCheckBox.IsChecked = _settings.IslandReadAlong;
@@ -183,6 +184,7 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         _settings.IslandLyricsShimmer = IslandLyricsShimmerCheckBox.IsChecked == true;
         _settings.IslandWordRoll = IslandWordRollCheckBox.IsChecked == true;
         _settings.IslandLyricsWordRoll = IslandLyricsWordRollCheckBox.IsChecked == true;
+        _settings.IslandCompactLyricsAuto = IslandCompactLyricsAutoCheckBox.IsChecked == true;
         _settings.IslandWheelBrowseLyrics = IslandWheelBrowseLyricsCheckBox.IsChecked == true;
         _settings.IslandWheelSeek = IslandWheelSeekCheckBox.IsChecked == true;
         _settings.IslandReadAlong = IslandReadAlongCheckBox.IsChecked == true;

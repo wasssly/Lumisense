@@ -325,6 +325,8 @@ public static class LocalizationService
         ["Удары: вспышка на каждый удар баса"] = "Beats: a flash on every bass hit",
         ["Шкала громкости: столбики загораются от середины к краям"] = "Level meter: bars light up from the middle outwards",
         ["Алгоритм эквалайзера"] = "Equalizer algorithm",
+        ["Показывать строки песни в свёрнутом острове сразу"] = "Show lyric lines in the collapsed island right away",
+        ["Синхронный текст появляется в свёрнутом острове сам, без нажатия кнопки текста. Если у трека нет синхронного текста, остров остаётся обычным."] = "Synced lyrics appear in the collapsed island by themselves, without pressing the lyrics button. If a track has no synced lyrics, the island stays as usual.",
         ["Все файлы плейлиста доступны."] = "All playlist files are available.",
         ["Выберите замену для недоступного трека"] = "Choose a replacement for the unavailable track",
         ["Файлы аудио"] = "Audio files",

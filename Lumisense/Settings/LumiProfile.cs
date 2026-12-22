@@ -456,6 +456,7 @@ public static class LumiProfileIO
         target.IslandLyricsShimmer = source.IslandLyricsShimmer;
         target.IslandWordRoll = source.IslandWordRoll;
         target.IslandLyricsWordRoll = source.IslandLyricsWordRoll;
+        target.IslandCompactLyricsAuto = source.IslandCompactLyricsAuto;
         target.IslandWheelBrowseLyrics = source.IslandWheelBrowseLyrics;
         target.IslandWheelSeek = source.IslandWheelSeek;
         target.IslandReadAlong = source.IslandReadAlong;

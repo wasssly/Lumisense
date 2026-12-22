@@ -285,6 +285,8 @@ public class AppSettings
 
     // Word roll для строк песни в свёрнутом острове.
     public bool IslandLyricsWordRoll { get; set; } = true;
+    // Строки синхронного текста в свёрнутом острове включаются сами, без нажатия боковой кнопки.
+    public bool IslandCompactLyricsAuto { get; set; }
 
     // Колесо листает синхронный текст в раскрытом острове (над строками или с Alt).
     public bool IslandWheelBrowseLyrics { get; set; } = true;

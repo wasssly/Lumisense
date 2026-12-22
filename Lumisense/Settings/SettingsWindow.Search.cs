@@ -273,6 +273,7 @@ public partial class SettingsWindow
         AddLazy("Полоса перемотки раскрытого острова", "Остров", "Island", "IslandSeekStyleCombo", "перемотка seek bar");
         AddLazy("Мерцание, пока ищется текст песни", "Остров", "Island", "IslandLyricsShimmerCheckBox", "текст песни поиск lyrics shimmer");
         AddLazy("Название трека катается по буквам", "Остров", "Island", "IslandWordRollCheckBox", "word roll анимация название трек буквы");
+        AddLazy("Показывать строки песни в свёрнутом острове сразу", "Остров", "Island", "IslandCompactLyricsAutoCheckBox", "текст песни свёрнутый остров автоматически сам включить синхронный");
         AddLazy("Строки песни в свёрнутом острове катаются по буквам", "Остров", "Island", "IslandLyricsWordRollCheckBox", "word roll анимация строка песни текст буквы свёрнутый");
         AddLazy("Листание текста песни колесом", "Остров", "Island", "IslandWheelBrowseLyricsCheckBox", "колесо мышь листать текст песни строки alt scroll wheel lyrics browse");
         AddLazy("Перемотка колесом с Shift", "Остров", "Island", "IslandWheelSeekCheckBox", "колесо мышь перемотка shift scroll wheel seek");
