@@ -98,6 +98,8 @@ internal partial class IslandPlayerWindow : Window
     private readonly DispatcherTimer _overshootTimer = new() { Interval = OvershootHold };
     private readonly Dictionary<TextBlock, string> _pendingText = new();
     private readonly DispatcherTimer _keepTimer = new(DispatcherPriority.Background) { Interval = KeepOnTopInterval };
+    private ForegroundChangeWatcher? _foregroundWatcher;
+    private readonly DispatcherTimer _foregroundRecheckTimer = new(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly FrameworkElement[] _views;
     private readonly SolidColorBrush _rimBrush = new(DefaultRim);
 
@@ -222,6 +224,11 @@ internal partial class IslandPlayerWindow : Window
             UpdateAway();
         };
         _keepTimer.Tick += KeepTimer_Tick;
+        _foregroundRecheckTimer.Tick += (_, _) =>
+        {
+            _foregroundRecheckTimer.Stop();
+            KeepTimer_Tick(null, EventArgs.Empty);
+        };
         _overshootTimer.Tick += (_, _) =>
         {
             _overshootTimer.Stop();
@@ -237,6 +244,7 @@ internal partial class IslandPlayerWindow : Window
             ApplySettingsLive();
             ApplyViewStateInstantly();
             _keepTimer.Start();
+            _foregroundWatcher = new ForegroundChangeWatcher(Dispatcher, OnForegroundChanged);
             StartDropWatch();
             _loadedAt = _clock.Elapsed;
             UpdateTrackInfo(_host.CurrentTitle, _host.CurrentArtist, _host.CurrentArtBrush, announce: false);
@@ -309,6 +317,9 @@ internal partial class IslandPlayerWindow : Window
         _awayTimer.Stop();
         _overshootTimer.Stop();
         _keepTimer.Stop();
+        _foregroundRecheckTimer.Stop();
+        _foregroundWatcher?.Dispose();
+        _foregroundWatcher = null;
         ShutdownDrop();
         StopLoop();
     }
@@ -2300,6 +2311,14 @@ internal partial class IslandPlayerWindow : Window
         if (leaving) SetState(State.Compact);
         if (ReduceMotion) SnapToTargets();
         else StartLoop();
+    }
+
+    // Игра после разворачивания меняет размер окна уже после события, поэтому проверка повторяется ещё раз чуть позже.
+    private void OnForegroundChanged()
+    {
+        KeepTimer_Tick(null, EventArgs.Empty);
+        _foregroundRecheckTimer.Stop();
+        _foregroundRecheckTimer.Start();
     }
 
     // Окно с другим Z-порядком могло перекрыть остров, поэтому «поверх всех» подтверждается раз в секунду.
