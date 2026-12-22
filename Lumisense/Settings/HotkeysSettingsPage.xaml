@@ -293,5 +293,6 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+        <local:SettingsSectionTransferRow Section="Hotkeys" />
     </StackPanel>
 </UserControl>

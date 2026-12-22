@@ -320,5 +320,6 @@
             </Border>
         </StackPanel>
 
+        <local:SettingsSectionTransferRow Section="Cover" />
     </StackPanel>
 </UserControl>

@@ -28,6 +28,8 @@ public static class LumiProfileIO
         MaxDepth = MaxJsonDepth
     };
 
+    internal static JsonSerializerOptions Options => JsonOptions;
+
     public static void Export(string filePath, AppSettings liveSettings)
     {
         var profile = new LumiProfile { Settings = CloneSettingsForExport(liveSettings) };
@@ -80,7 +82,7 @@ public static class LumiProfileIO
         }
     }
 
-    private static bool IsSafeSettings(AppSettings settings)
+    internal static bool IsSafeSettings(AppSettings settings)
     {
         if ((settings.Language?.Length ?? 0) > 8 || (settings.AccentColorHex?.Length ?? 0) > 32 || (settings.WindowBackdropType?.Length ?? 0) > 32 ||
             (settings.ProgressBarStyle?.Length ?? 0) > 32 || (settings.SliderStyle?.Length ?? 0) > 32 || (settings.ToggleStyle?.Length ?? 0) > 32 || (settings.CardStyle?.Length ?? 0) > 32 || (settings.RepeatMode?.Length ?? 0) > 32 ||
@@ -217,7 +219,7 @@ public static class LumiProfileIO
             target.WasapiMode = source.WasapiMode;
     }
 
-    private static void CopyTransferableSettings(AppSettings source, AppSettings target)
+    internal static void CopyTransferableSettings(AppSettings source, AppSettings target)
     {
         target.Theme = source.Theme;
         target.Language = source.Language;

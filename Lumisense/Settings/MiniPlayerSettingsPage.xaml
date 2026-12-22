@@ -860,5 +860,6 @@
                 </Border>
             </StackPanel>
         </Expander>
+        <local:SettingsSectionTransferRow Section="MiniPlayer" />
     </StackPanel>
 </UserControl>

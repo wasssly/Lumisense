@@ -365,5 +365,6 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+        <local:SettingsSectionTransferRow Section="Notifications" />
     </StackPanel>
 </UserControl>

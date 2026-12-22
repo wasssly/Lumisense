@@ -459,5 +459,6 @@
             </Border>
         </StackPanel>
 
+        <local:SettingsSectionTransferRow Section="Lyrics" />
     </StackPanel>
 </UserControl>

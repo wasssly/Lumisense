@@ -178,6 +178,19 @@ public partial class SettingsWindow : FluentWindow
     // По-настоящему окно закрывается из CloseForReal (выход из приложения, импорт и сброс профиля) и при завершении работы WPF.
     private bool _closeForReal;
 
+    internal AppSettings SettingsForTransfer => _settings;
+
+    // После импорта раздела: живое применение, сохранение и повторное открытие окна на том же разделе (страницы читают настройки один раз).
+    internal void FinishSectionImport(string pageTag)
+    {
+        _owner.ApplyImportedSettingsLive();
+        BackgroundTask.FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+        LocalizedMessageBox.Show(this, "Настройки раздела импортированы.", "Импорт завершён",
+            System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        CloseForReal();
+        _owner.ShowSettingsWindow(pageTag);
+    }
+
     public void CloseForReal()
     {
         _closeForReal = true;

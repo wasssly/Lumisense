@@ -521,5 +521,6 @@
             </Border>
         </StackPanel>
 
+        <local:SettingsSectionTransferRow Section="Progress" />
     </StackPanel>
 </UserControl>

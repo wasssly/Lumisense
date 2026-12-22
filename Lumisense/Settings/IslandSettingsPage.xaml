@@ -840,5 +840,6 @@
         </Expander>
             </StackPanel>
         </Border>
+        <local:SettingsSectionTransferRow Section="Island" />
     </StackPanel>
 </UserControl>
