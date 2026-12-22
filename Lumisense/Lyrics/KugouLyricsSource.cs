@@ -47,6 +47,7 @@ internal static class KugouLyricsSource
 
             Task<OnlineLyricsResult?>[] tasks = songs.Take(MaxSongs).Select(song => LoadAsync(song, sourceToken)).ToArray();
             OnlineLyricsResult?[] loaded = await Task.WhenAll(tasks).ConfigureAwait(false);
+            LyricsSourceHealth.Success(SourceName);
             return loaded.Where(result => result is not null).Select(result => result!).ToList();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -56,11 +57,13 @@ internal static class KugouLyricsSource
         catch (OperationCanceledException)
         {
             Logger.Info($"Источник текстов {SourceName} не ответил за {SourceTimeout.TotalSeconds:0} с");
+            LyricsSourceHealth.Failure(SourceName);
             return Array.Empty<OnlineLyricsResult>();
         }
         catch (Exception ex)
         {
             Logger.Warn($"Источник текстов {SourceName} недоступен: {ex.Message}");
+            LyricsSourceHealth.Failure(SourceName);
             return Array.Empty<OnlineLyricsResult>();
         }
     }

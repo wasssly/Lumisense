@@ -37,8 +37,9 @@ internal static class LyricifyLyricsSource
         if (string.IsNullOrWhiteSpace(title)) return Array.Empty<OnlineLyricsResult>();
 
         // Сервис опрашивается, только если он включён в настройках: отключённый не получает название и исполнителя трека.
+        // Источник на паузе после серии сбоев пропускается, но явный выбор его в окне поиска пауза не отменяет.
         bool Wants(string name) => LyricsService.IsExtraSourceEnabled(name)
-            && (onlySource is null || string.Equals(onlySource, name, StringComparison.OrdinalIgnoreCase));
+            && (onlySource is null ? !LyricsSourceHealth.IsPaused(name) : string.Equals(onlySource, name, StringComparison.OrdinalIgnoreCase));
 
         var metadata = new TrackMultiArtistMetadata { Title = title.Trim() };
         if (!string.IsNullOrWhiteSpace(artist) && artist != "—")
@@ -106,7 +107,11 @@ internal static class LyricifyLyricsSource
             try
             {
                 List<ISearchResult> found = await searcher.SearchForResults(metadata).WaitAsync(sourceToken).ConfigureAwait(false);
-                if (found.Count == 0) return Array.Empty<OnlineLyricsResult>();
+                if (found.Count == 0)
+                {
+                    LyricsSourceHealth.Success(sourceName);
+                    return Array.Empty<OnlineLyricsResult>();
+                }
 
                 // Тексты грузятся параллельно для нескольких лучших совпадений; сбой одной загрузки не отменяет остальные,
                 // но считается отдельно от «текста нет» (load вернул null).
@@ -135,6 +140,7 @@ internal static class LyricifyLyricsSource
 
                 // Варианты нашлись, но ни один текст не удалось получить из-за сбоев (а не потому, что текстов нет): пробуем ещё раз.
                 if (results.Count == 0 && loadFailures > 0) throw new InvalidOperationException("тексты найденных вариантов не загрузились");
+                LyricsSourceHealth.Success(sourceName);
                 if (results.Count == 0) return Array.Empty<OnlineLyricsResult>();
 
                 SearchCache[cacheKey] = new CachedSearch(DateTime.UtcNow, results);
@@ -157,6 +163,7 @@ internal static class LyricifyLyricsSource
         }
 
         failures?.Add(sourceName);
+        LyricsSourceHealth.Failure(sourceName);
         return Array.Empty<OnlineLyricsResult>();
     }
 

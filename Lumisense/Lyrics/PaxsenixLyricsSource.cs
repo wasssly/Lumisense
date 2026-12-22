@@ -44,7 +44,9 @@ internal static class PaxsenixLyricsSource
     {
         try
         {
-            return await work().ConfigureAwait(false);
+            var result = await work().ConfigureAwait(false);
+            LyricsSourceHealth.Success(SourceName);
+            return result;
         }
         catch (OperationCanceledException) when (userToken.IsCancellationRequested)
         {
@@ -53,11 +55,13 @@ internal static class PaxsenixLyricsSource
         catch (OperationCanceledException)
         {
             Logger.Info($"Источник текстов {SourceName} ({branch}) не ответил за {SourceTimeout.TotalSeconds:0} с");
+            LyricsSourceHealth.Failure(SourceName);
             return Array.Empty<OnlineLyricsResult>();
         }
         catch (Exception ex)
         {
             Logger.Warn($"Источник текстов {SourceName} ({branch}) недоступен: {ex.Message}");
+            LyricsSourceHealth.Failure(SourceName);
             return Array.Empty<OnlineLyricsResult>();
         }
     }

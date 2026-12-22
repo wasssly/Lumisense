@@ -29,7 +29,9 @@ internal static class ExtraLyricsHttp
         timeout.CancelAfter(SourceTimeout);
         try
         {
-            return await work(timeout.Token).ConfigureAwait(false);
+            var result = await work(timeout.Token).ConfigureAwait(false);
+            LyricsSourceHealth.Success(sourceName);
+            return result;
         }
         catch (OperationCanceledException) when (userToken.IsCancellationRequested)
         {
@@ -38,11 +40,13 @@ internal static class ExtraLyricsHttp
         catch (OperationCanceledException)
         {
             Logger.Info($"Источник текстов {sourceName} не ответил за {SourceTimeout.TotalSeconds:0} с");
+            LyricsSourceHealth.Failure(sourceName);
             return Array.Empty<OnlineLyricsResult>();
         }
         catch (Exception ex)
         {
             Logger.Warn($"Источник текстов {sourceName} недоступен: {ex.Message}");
+            LyricsSourceHealth.Failure(sourceName);
             return Array.Empty<OnlineLyricsResult>();
         }
     }
