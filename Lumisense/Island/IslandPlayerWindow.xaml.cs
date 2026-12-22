@@ -1408,14 +1408,15 @@ internal partial class IslandPlayerWindow : Window
         TrackDeviceIconScale();
     }
 
-    // Значку задаётся обратный масштаб острова и вида, чтобы его размер не менялся; положение выравнивается (см. SnapDeviceIconToPixels).
+    // Значку задаётся обратный масштаб острова и вида, чтобы его размер не менялся; положение выравнивается (см. SnapToPixels).
     private bool _deviceIconTracking;
 
     // Отслеживание нужно и когда свёрнутый вид появляется, и когда он уходит (остров раскрывается): в обоих случаях его масштаб
     // меняется на каждом кадре.
     private void TrackDeviceIconScale()
     {
-        if (DeviceIcon.Visibility != Visibility.Visible || CompactView.Visibility != Visibility.Visible || _deviceIconTracking) return;
+        if ((DeviceIcon.Visibility != Visibility.Visible && CompactIndicator.Visibility != Visibility.Visible)
+            || CompactView.Visibility != Visibility.Visible || _deviceIconTracking) return;
 
         _deviceIconTracking = true;
         CompositionTarget.Rendering += OnDeviceIconRendering;
@@ -1430,25 +1431,29 @@ internal partial class IslandPlayerWindow : Window
         double hover = Math.Max(_scale.Value, MinScale);
         double total = hover * viewScale;
         // Остаток пружины в доли процента не компенсируется: иначе значок размывался бы дробным масштабом.
-        DeviceIconCounterScale.ScaleX = DeviceIconCounterScale.ScaleY = Math.Abs(total - 1) < 0.002 ? 1 : 1 / Math.Max(total, 0.05);
-        SnapDeviceIconToPixels(total * UserScale);
+        double counter = Math.Abs(total - 1) < 0.002 ? 1 : 1 / Math.Max(total, 0.05);
+        DeviceIconCounterScale.ScaleX = DeviceIconCounterScale.ScaleY = counter;
+        // Столбики эквалайзера тоже не растягиваются вместе с островом при наведении: дробный масштаб делал бы их шире и мутнее.
+        CompactIndicatorCounterScale.ScaleX = CompactIndicatorCounterScale.ScaleY = counter;
+        SnapToPixels(DeviceIcon, DeviceIconSnap, total * UserScale);
+        SnapToPixels(CompactIndicator, CompactIndicatorSnap, total * UserScale);
     }
 
     // Значок выравнивается по физическому пикселю: при дробном положении его тонкие линии мерцают.
     // Вызывается после записи всех трансформаций острова; сдвиг делится на масштаб предков.
-    private void SnapDeviceIconToPixels(double ancestorScale)
+    private void SnapToPixels(FrameworkElement element, TranslateTransform snap, double ancestorScale)
     {
-        DeviceIconSnap.X = DeviceIconSnap.Y = 0;
-        if (!DeviceIcon.IsVisible || ancestorScale < 0.05) return;
+        snap.X = snap.Y = 0;
+        if (!element.IsVisible || ancestorScale < 0.05) return;
 
         try
         {
-            Point origin = DeviceIcon.TransformToAncestor(this).Transform(new Point(0, 0));
+            Point origin = element.TransformToAncestor(this).Transform(new Point(0, 0));
             DpiScale dpi = VisualTreeHelper.GetDpi(this);
             double shiftX = Math.Round(origin.X * dpi.DpiScaleX) / dpi.DpiScaleX - origin.X;
             double shiftY = Math.Round(origin.Y * dpi.DpiScaleY) / dpi.DpiScaleY - origin.Y;
-            DeviceIconSnap.X = shiftX / ancestorScale;
-            DeviceIconSnap.Y = shiftY / ancestorScale;
+            snap.X = shiftX / ancestorScale;
+            snap.Y = shiftY / ancestorScale;
         }
         catch (InvalidOperationException)
         {
@@ -1459,7 +1464,7 @@ internal partial class IslandPlayerWindow : Window
     private void OnDeviceIconRendering(object? sender, EventArgs e)
     {
         double view = FadeScaleOf(CompactView).ScaleX * FitScaleOf(CompactView).ScaleX;
-        bool settled = DeviceIcon.Visibility != Visibility.Visible || CompactView.Visibility != Visibility.Visible
+        bool settled = (DeviceIcon.Visibility != Visibility.Visible && CompactIndicator.Visibility != Visibility.Visible) || CompactView.Visibility != Visibility.Visible
             || (!_morphing && Math.Abs(view - 1) < 0.002);
         UpdateDeviceIconCounterScale(settled ? 1 : view);
         if (!settled) return;
