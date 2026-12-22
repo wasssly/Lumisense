@@ -1719,7 +1719,7 @@
 
                     <!-- Для LRC отдельный список строк с состоянием IsActive: текущая строка подсвечивается и остаётся в видимой области. -->
                     <ListBox x:Name="LyricsPanelSyncedList" Grid.Row="1" Visibility="Collapsed"
-                             Background="Transparent" BorderThickness="0" Cursor="Hand"
+                             TextOptions.TextRenderingMode="Grayscale" TextOptions.TextHintingMode="Animated" Background="Transparent" BorderThickness="0" Cursor="Hand"
                              Focusable="False" PreviewMouseLeftButtonUp="LyricsPanelSyncedList_PreviewMouseLeftButtonUp"
                              ScrollViewer.CanContentScroll="False"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"

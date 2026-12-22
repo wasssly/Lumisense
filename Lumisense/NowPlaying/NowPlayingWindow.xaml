@@ -329,7 +329,7 @@
 
                             <Grid Grid.Row="1" Margin="0,16,0,0">
                                 <ListBox x:Name="SyncedLyricsList" BorderThickness="0" Background="Transparent" FontSize="18"
-                                         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
+                                         TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale" TextOptions.TextHintingMode="Animated"
                                          ItemContainerStyle="{StaticResource LyricsLineStyle}"
                                          SelectionChanged="SyncedLyricsList_SelectionChanged"
                                          PreviewMouseLeftButtonDown="SyncedLyricsList_PreviewMouseLeftButtonDown"

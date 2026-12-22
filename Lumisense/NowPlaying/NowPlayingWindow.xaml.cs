@@ -140,11 +140,38 @@ public partial class NowPlayingWindow : Window
         "AnimatedScrollOffset", typeof(double), typeof(NowPlayingWindow),
         new PropertyMetadata(0.0, (d, e) =>
         {
-            if (d is ScrollViewer viewer && e.NewValue is double offset) viewer.ScrollToVerticalOffset(offset);
+            if (d is not ScrollViewer viewer || e.NewValue is not double offset) return;
+            // Каждый кадр — целое число физических пикселей: размытые строки с эффектом привязаны к пикселям, а чёткие нет, и при дробном
+            // смещении соседние строки сдвигались относительно друг друга на пиксель.
+            double pixels = LyricsPixelsPerUnit(viewer);
+            viewer.ScrollToVerticalOffset(Math.Round(offset * pixels) / pixels);
         }));
 
     // Построчный пружинный сдвиг для перехода «Как в Apple Music».
     private readonly LyricsLineSpringShifter _lineShifter = new();
+
+    // Сколько физических пикселей в одной единице списка текста: масштаб экрана, умноженный на сжатие содержимого окна.
+    private static double LyricsPixelsPerUnit(FrameworkElement element)
+    {
+        double dpi = VisualTreeHelper.GetDpi(element).DpiScaleY;
+        double inner = 1;
+        try
+        {
+            Window? window = Window.GetWindow(element);
+            if (window is not null)
+            {
+                GeneralTransform transform = element.TransformToAncestor(window);
+                inner = Math.Abs(transform.Transform(new Point(0, 1)).Y - transform.Transform(new Point(0, 0)).Y);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Список ещё не в дереве окна.
+        }
+
+        double result = dpi * (inner > 0.01 ? inner : 1);
+        return result > 0.01 ? result : 1;
+    }
 
     // Активная строка стоит по вертикали в центре списка, а не у нижнего края, как после ScrollIntoView.
     private void SmoothScrollLyricsToLine(LyricLine line)
@@ -171,13 +198,12 @@ public partial class NowPlayingWindow : Window
             itemTop.Y -= _lineShifter.CurrentShift(container);
             double viewportHeight = Math.Min(viewer.ViewportHeight, SyncedLyricsList.ActualHeight);
             double maxOffset = Math.Max(0, viewer.ExtentHeight - viewer.ViewportHeight);
-            // Целое число пикселей: при нечётной разности высот центр даёт смещение x,5, и строка останавливалась между
-            // пикселями. Тогда её картинка с эффектами (свечение, размытие), которая привязана к целым пикселям, и обычный
-            // текст стояли на полпикселя по-разному, а при смене способа отрисовки текст «дёргался».
+            // Смещение кратно физическому пикселю (с учётом масштаба экрана и сжатия содержимого окна): иначе строки, у которых
+            // размытая копия привязана к пикселям, а чёткий текст нет, стояли по-разному и «дёргались» на пиксель.
             string transition = LyricsTransitionStyle.Normalize(_owner.Settings.SyncedLyricsTransition);
-            double target = Math.Clamp(Math.Round(
-                viewer.VerticalOffset + itemTop.Y - (viewportHeight - container.ActualHeight) * LyricsTransitionStyle.AnchorFraction(transition)),
-                0, Math.Floor(maxOffset));
+            double pixelsPerUnit = LyricsPixelsPerUnit(SyncedLyricsList);
+            double rawTarget = viewer.VerticalOffset + itemTop.Y - (viewportHeight - container.ActualHeight) * LyricsTransitionStyle.AnchorFraction(transition);
+            double target = Math.Clamp(Math.Round(rawTarget * pixelsPerUnit) / pixelsPerUnit, 0, Math.Floor(maxOffset * pixelsPerUnit) / pixelsPerUnit);
             double scrollMs = LyricsTransitionStyle.ScrollMs(transition, 520);
 
             if (scrollMs <= 0 || AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Lyrics))
