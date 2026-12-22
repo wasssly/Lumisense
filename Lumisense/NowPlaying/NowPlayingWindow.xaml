@@ -37,10 +37,20 @@
                             <Grid>
                                 <Border x:Name="Bar" Width="3" CornerRadius="2" Margin="4,8" HorizontalAlignment="Left"
                                         Background="White" Opacity="0" />
-                                <ContentPresenter x:Name="Content" Margin="{TemplateBinding Padding}"
-                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                  RenderTransformOrigin="0,0.5" SnapsToDevicePixels="True" />
+                                <!-- Три слоя одного текста: чёткий, размытый и свечение. Размытие и свечение — копии с эффектом (его создаёт код),
+                                     а меняется только прозрачность слоёв, поэтому у чёткого текста эффекта нет и способ его отрисовки
+                                     не переключается в конце перехода (код — NowPlayingWindow.ApplyLyricLineStates). -->
+                                <Grid x:Name="Content" Margin="{TemplateBinding Padding}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      RenderTransformOrigin="0,0.5" SnapsToDevicePixels="True">
+                                    <TextBlock x:Name="GlowText" Text="{Binding Content.Text, RelativeSource={RelativeSource TemplatedParent}}"
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Foreground="White" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False" />
+                                    <TextBlock x:Name="BlurText" Text="{Binding Content.Text, RelativeSource={RelativeSource TemplatedParent}}"
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False" />
+                                    <TextBlock x:Name="SharpText" Text="{Binding Content.Text, RelativeSource={RelativeSource TemplatedParent}}"
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                                </Grid>
                             </Grid>
                         </Border>
                     </ControlTemplate>
@@ -327,11 +337,6 @@
                                          ScrollViewer.CanContentScroll="False"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          ScrollViewer.VerticalScrollBarVisibility="Hidden">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
                                 </ListBox>
                                 <ScrollViewer x:Name="PlainLyricsScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                                     <TextBlock x:Name="PlainLyricsText" TextWrapping="Wrap" FontSize="17" LineHeight="28" Foreground="#E6FFFFFF" />
