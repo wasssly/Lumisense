@@ -485,10 +485,16 @@
                         </Border>
                     </StackPanel>
                 </Border>
-        <Expander x:Name="IslandAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}">
+        <Expander x:Name="IslandAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}" Expanded="IslandAdvanced_Toggled" Collapsed="IslandAdvanced_Toggled">
             <Expander.Header>
                 <StackPanel>
-                    <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Border x:Name="IslandAdvancedBadge" Visibility="Collapsed" Margin="10,0,0,0" Padding="8,2" CornerRadius="8" VerticalAlignment="Center"
+                                Background="{DynamicResource ControlFillColorTertiaryBrush}">
+                            <TextBlock x:Name="IslandAdvancedBadgeText" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
                     <TextBlock Text="Анимации, колесо мыши и мелкие параметры вида и поведения" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Expander.Header>

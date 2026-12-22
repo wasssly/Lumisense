@@ -74,8 +74,16 @@ public sealed partial class MiniPlayerSettingsPage : System.Windows.Controls.Use
 
         // Выпадающие списки радиогрупп читают отмеченные радиокнопки, поэтому связываются после загрузки настроек.
         RadioComboLinks.Initialize(this, FindName);
+        RefreshMiniAdvancedBadge();
         _isInitializing = false;
     }
+
+    private static readonly string[] MiniAdvancedSettings = [nameof(AppSettings.GameOverlayCompatibilityAutoDetect), nameof(AppSettings.GameOverlayCompatibilityMode), nameof(AppSettings.MiniPlayerPinned), nameof(AppSettings.MiniPlayerSnapToEdges)];
+
+    private void MiniAdvanced_Toggled(object sender, RoutedEventArgs e) => RefreshMiniAdvancedBadge();
+
+    private void RefreshMiniAdvancedBadge() =>
+        AdvancedSettingsSummary.Refresh(MiniAdvancedExpander, MiniAdvancedBadge, MiniAdvancedBadgeText, _settings, MiniAdvancedSettings);
 
     public void MoveContentTo(System.Windows.Controls.Panel host) => LazySettingsPage.MoveChildren(PageMiniPlayer, host);
 

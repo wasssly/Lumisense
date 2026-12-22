@@ -319,6 +319,8 @@ public static class LocalizationService
         ["Вид эквалайзера"] = "Equalizer style",
         ["Из центра: низкие в середине, высокие по краям"] = "From the centre: lows in the middle, highs at the edges",
         ["Волна: громкость бежит по столбикам"] = "Wave: loudness runs across the bars",
+        ["Изменено: {0}"] = "Changed: {0}",
+        ["Дополнительные источники текстов и очистка кэша"] = "Extra lyric sources and clearing the cache",
         ["Динамика: упор на изменения и удары"] = "Dynamic: focus on changes and beats",
         ["Голос: вокал в приоритете"] = "Voice: vocals first",
         ["Классика: классический анализатор спектра"] = "Classic: classic spectrum analyzer",

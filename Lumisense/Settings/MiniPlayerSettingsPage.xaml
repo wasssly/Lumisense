@@ -745,10 +745,16 @@
                 </StackPanel>
             </Border>
         </StackPanel>
-        <Expander x:Name="MiniAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}">
+        <Expander x:Name="MiniAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}" Expanded="MiniAdvanced_Toggled" Collapsed="MiniAdvanced_Toggled">
             <Expander.Header>
                 <StackPanel>
-                    <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Border x:Name="MiniAdvancedBadge" Visibility="Collapsed" Margin="10,0,0,0" Padding="8,2" CornerRadius="8" VerticalAlignment="Center"
+                                Background="{DynamicResource ControlFillColorTertiaryBrush}">
+                            <TextBlock x:Name="MiniAdvancedBadgeText" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
                     <TextBlock Text="Игровые оверлеи, закрепление окна и прилипание к краям" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Expander.Header>

@@ -81,8 +81,16 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
 
         // Выпадающие списки радиогрупп читают отмеченные радиокнопки, поэтому связываются после загрузки настроек.
         RadioComboLinks.Initialize(this, FindName);
+        RefreshIslandAdvancedBadge();
         _isInitializing = false;
     }
+
+    private static readonly string[] IslandAdvancedSettings = [nameof(AppSettings.IslandHideSystemToast), nameof(AppSettings.IslandQuietInGames), nameof(AppSettings.IslandHideSeconds), nameof(AppSettings.IslandNotchHoverOpen), nameof(AppSettings.IslandExternalVolume), nameof(AppSettings.IslandSwipeInverted), nameof(AppSettings.IslandAcceptDrops), nameof(AppSettings.IslandMoveKey), nameof(AppSettings.IslandCornerRadiusPercent), nameof(AppSettings.IslandCoverTransition), nameof(AppSettings.IslandLyricsOpenAnimation), nameof(AppSettings.IslandCoverGlowPercent), nameof(AppSettings.IslandSeekStyle), nameof(AppSettings.IslandLyricsShimmer), nameof(AppSettings.IslandWordRoll), nameof(AppSettings.IslandLyricsWordRoll), nameof(AppSettings.IslandCompactLyricsAuto), nameof(AppSettings.IslandWheelBrowseLyrics), nameof(AppSettings.IslandWheelSeek), nameof(AppSettings.IslandReadAlong)];
+
+    private void IslandAdvanced_Toggled(object sender, RoutedEventArgs e) => RefreshIslandAdvancedBadge();
+
+    private void RefreshIslandAdvancedBadge() =>
+        AdvancedSettingsSummary.Refresh(IslandAdvancedExpander, IslandAdvancedBadge, IslandAdvancedBadgeText, _settings, IslandAdvancedSettings);
 
     public void MoveContentTo(System.Windows.Controls.Panel host) => LazySettingsPage.MoveChildren(PageIsland, host);
 

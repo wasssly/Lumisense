@@ -756,10 +756,16 @@
                 </StackPanel>
             </Border>
         </StackPanel>
-        <Expander x:Name="PlaybackAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}">
+        <Expander x:Name="PlaybackAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}" Expanded="PlaybackAdvanced_Toggled" Collapsed="PlaybackAdvanced_Toggled">
             <Expander.Header>
                 <StackPanel>
-                    <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Border x:Name="PlaybackAdvancedBadge" Visibility="Collapsed" Margin="10,0,0,0" Padding="8,2" CornerRadius="8" VerticalAlignment="Center"
+                                Background="{DynamicResource ControlFillColorTertiaryBrush}">
+                            <TextBlock x:Name="PlaybackAdvancedBadgeText" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
                     <TextBlock Text="Стереобаза, кроссфид, тонкомпенсация, лимитер и тон при смене скорости" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Expander.Header>

@@ -80,6 +80,7 @@ public sealed partial class LyricsSettingsPage : System.Windows.Controls.UserCon
         // Выпадающий список источника читает отмеченные радиокнопки, поэтому связывается после загрузки настроек.
         InitializeLyricsPreviewSticky();
         RadioComboLinks.Initialize(this, FindName);
+        RefreshLyricsAdvancedBadge();
         _isInitializing = false;
     }
 
@@ -93,6 +94,13 @@ public sealed partial class LyricsSettingsPage : System.Windows.Controls.UserCon
         LyricsPreviewPanel.SizeChanged += (_, _) => Update();
         LyricsAppearanceCard.IsVisibleChanged += (_, _) => Update();
     }
+
+    private static readonly string[] LyricsAdvancedSettings = [nameof(AppSettings.UseExtraLyricsSource), nameof(AppSettings.UseNetEaseLyrics), nameof(AppSettings.UseQqMusicLyrics), nameof(AppSettings.UseKugouLyrics), nameof(AppSettings.UsePaxsenixLyrics), nameof(AppSettings.UseBetterLyrics), nameof(AppSettings.UseBinimumLyrics), nameof(AppSettings.UseLyricsPlusLyrics), nameof(AppSettings.UseDeezerLyrics), nameof(AppSettings.UseLrcMuxLyrics), nameof(AppSettings.UseUnisonLyrics)];
+
+    private void LyricsAdvanced_Toggled(object sender, RoutedEventArgs e) => RefreshLyricsAdvancedBadge();
+
+    private void RefreshLyricsAdvancedBadge() =>
+        AdvancedSettingsSummary.Refresh(LyricsAdvancedExpander, LyricsAdvancedBadge, LyricsAdvancedBadgeText, _settings, LyricsAdvancedSettings);
 
     public void MoveContentTo(System.Windows.Controls.Panel host) => LazySettingsPage.MoveChildren(PageLyrics, host);
 

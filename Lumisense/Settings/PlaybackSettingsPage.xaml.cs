@@ -69,8 +69,16 @@ public sealed partial class PlaybackSettingsPage : System.Windows.Controls.UserC
 
         // Выпадающие списки радиогрупп читают отмеченные радиокнопки, поэтому связываются после загрузки настроек.
         RadioComboLinks.Initialize(this, FindName);
+        RefreshPlaybackAdvancedBadge();
         _isInitializing = false;
     }
+
+    private static readonly string[] PlaybackAdvancedSettings = [nameof(AppSettings.StereoWidthPercent), nameof(AppSettings.CrossfeedPercent), nameof(AppSettings.LoudnessCompensationPercent), nameof(AppSettings.LimiterEnabled)];
+
+    private void PlaybackAdvanced_Toggled(object sender, RoutedEventArgs e) => RefreshPlaybackAdvancedBadge();
+
+    private void RefreshPlaybackAdvancedBadge() =>
+        AdvancedSettingsSummary.Refresh(PlaybackAdvancedExpander, PlaybackAdvancedBadge, PlaybackAdvancedBadgeText, _settings, PlaybackAdvancedSettings);
 
     public void MoveContentTo(System.Windows.Controls.Panel host) => LazySettingsPage.MoveChildren(PagePlayback, host);
 
