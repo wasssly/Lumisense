@@ -237,6 +237,14 @@ When working with WPF:
 - preserve existing animations and visual behavior unless explicitly asked to change them;
 - avoid unnecessary changes to unrelated XAML.
 
+The UI is built on WPF-UI (`Wpf.Ui`, XAML namespace `ui`). New windows and controls must look like the rest of the app:
+
+- windows are `ui:FluentWindow` with `ui:TitleBar`, Mica backdrop and `AppIconContext` icon, like the existing dialogs;
+- use WPF-UI controls (`ui:Button`, `ui:ToggleSwitch`, `ui:TextBox`, `ui:Card`-style rows, `ui:SymbolIcon`) and theme brushes through `DynamicResource` (`ControlFillColor*Brush`, `AccentFillColorDefaultBrush`, `TextFillColor*Brush`), not hard-coded colors;
+- scrollable lists use `local:SmoothScroll.Enabled` with an `AnimationAreas` value, and leave a right gutter for the scrollbar (see `Library/AutoMetadataFolderWindow.xaml`: item width bound to `ViewportWidth`, right margin 16);
+- before writing new XAML, look at a similar existing window and copy its structure, spacing (24 px side margins, 36 px buttons) and list-row look;
+- with `using Wpf.Ui.Controls;` qualify ambiguous types in C# (`System.Windows.MessageBoxButton`, `System.Windows.Controls.TextBlock`, …).
+
 When changing UI behavior, check both XAML and the corresponding code-behind or view-model logic where applicable.
 
 When changing visible UI behavior, verify both the default state and the relevant interaction states, such as hover, click, drag, disabled, light theme, dark theme, and high-DPI scaling when applicable.
