@@ -303,7 +303,8 @@ public partial class MainWindow
         var position = startPosition.HasValue && startPosition.Value < audioFile.TotalTime
             ? startPosition.Value
             : TimeSpan.Zero;
-        if (seek) audioFile.CurrentTime = position;
+        // Новый трек и так стоит в начале: лишняя перемотка на потоке интерфейса у некоторых форматов занимает десятки миллисекунд.
+        if (seek && (position != TimeSpan.Zero || audioFile.CurrentTime != TimeSpan.Zero)) audioFile.CurrentTime = position;
         ProgressSlider.Value = position.TotalSeconds;
         CurrentTimeText.Text = PlaybackTimeFormat.Format(position);
         ProgressWaveform.Progress = audioFile.TotalTime.TotalSeconds > 0
@@ -382,12 +383,7 @@ public partial class MainWindow
 
     private void ScrollPlaylistToCurrentTrack()
     {
-        var path = _currentTrackPath;
-        var folder = string.IsNullOrEmpty(path)
-            ? null
-            : _isFavoritesView
-                ? (_favoritesFolder.Tracks.Contains(path) ? _favoritesFolder : null)
-                : _folders.FirstOrDefault(f => f.Tracks.Contains(path));
+        var (folder, path) = FindFolderOfCurrentTrack();
 
         if (folder != null && !folder.IsExpanded)
         {
@@ -400,9 +396,30 @@ public partial class MainWindow
 
         // Пересборка ItemsSource выше применяется к раскладке не сразу — ждём завершения
         // текущего цикла раскладки/рендера, прежде чем искать строку трека в списке.
-        Dispatcher.BeginInvoke(new Action(() => HighlightAndScrollToTrack(folder, path)),
-            DispatcherPriority.Loaded);
+        // Смена трека зовёт это из нескольких мест подряд; одного прохода после отрисовки обложки и текста достаточно.
+        if (_playlistScrollPending) return;
+        _playlistScrollPending = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            _playlistScrollPending = false;
+            // Трек мог смениться, пока шаг ждал очереди, поэтому строка ищется заново.
+            var (currentFolder, currentPath) = FindFolderOfCurrentTrack();
+            HighlightAndScrollToTrack(currentFolder, currentPath);
+        }), DispatcherPriority.Background);
     }
+
+    private (PlaylistFolder? Folder, string? Path) FindFolderOfCurrentTrack()
+    {
+        var path = _currentTrackPath;
+        if (string.IsNullOrEmpty(path)) return (null, path);
+
+        PlaylistFolder? folder = _isFavoritesView
+            ? (_favoritesFolder.Tracks.Contains(path) ? _favoritesFolder : null)
+            : _folders.FirstOrDefault(f => f.Tracks.Contains(path));
+        return (folder, path);
+    }
+
+    private bool _playlistScrollPending;
 
     private void HighlightAndScrollToTrack(PlaylistFolder? folder, string? trackPath)
     {
@@ -414,6 +431,7 @@ public partial class MainWindow
             return;
         }
 
+        long started = Stopwatch.GetTimestamp();
         PlaylistTrackRow? row = null;
         foreach (var item in listView.Items)
         {
@@ -432,9 +450,26 @@ public partial class MainWindow
 
         // ScrollIntoView и прокручивает, и заставляет WPF реализовать контейнер виртуализированного списка (иначе ContainerFromItem
         // вне видимой области вернул бы null).
-        listView.ScrollIntoView(row);
+        long found = Stopwatch.GetTimestamp();
+        if (IsStudioDesign || !IsRowFullyVisible(listView, row))
+            listView.ScrollIntoView(row);
+        long scrolled = Stopwatch.GetTimestamp();
         listView.SelectedItem = row;
         if (IsStudioDesign) CenterRowInList(listView, row);
+        double totalMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (totalMs > 40)
+            Logger.Warn($"Прокрутка плейлиста: поиск строки {Stopwatch.GetElapsedTime(started, found).TotalMilliseconds:0} мс, прокрутка {Stopwatch.GetElapsedTime(found, scrolled).TotalMilliseconds:0} мс, выделение и центрирование {Stopwatch.GetElapsedTime(scrolled).TotalMilliseconds:0} мс");
+    }
+
+    // ScrollIntoView на виртуализированном списке стоит 60-120 мс даже когда строка уже на экране.
+    private static bool IsRowFullyVisible(System.Windows.Controls.ListView listView, object row)
+    {
+        if (listView.ItemContainerGenerator.ContainerFromItem(row) is not FrameworkElement container) return false;
+        if (FindVisualChild<System.Windows.Controls.ScrollViewer>(listView) is not { ViewportHeight: > 0 } scroller) return false;
+        if (!container.IsDescendantOf(scroller)) return false;
+
+        double top = container.TranslatePoint(new Point(0, 0), scroller).Y;
+        return top >= 0 && top + container.ActualHeight <= scroller.ViewportHeight;
     }
 
     // ScrollIntoView ставит строку к краю списка, и при перемешивании список прыгает то вверх, то вниз: ставим её по центру.

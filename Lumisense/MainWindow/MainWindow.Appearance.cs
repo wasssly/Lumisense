@@ -455,7 +455,23 @@ public partial class MainWindow
         RootGrid.Background = new SolidColorBrush(Color.FromArgb(0x4A, r, g, b));
     }
 
+    // Цвет обложки нужен окнам, полосам и основе по нескольку раз за смену трека, а каждый расчёт рендерит картинку.
+    private static WeakReference<BitmapSource>? _coverColorSource;
+    private static Color? _coverColorResult;
+
     private static Color? ExtractCoverAccentColor(BitmapSource source)
+    {
+        if (_coverColorSource is not null && _coverColorSource.TryGetTarget(out var cachedSource) &&
+            ReferenceEquals(cachedSource, source))
+            return _coverColorResult;
+
+        Color? color = ComputeCoverAccentColor(source);
+        _coverColorSource = new WeakReference<BitmapSource>(source);
+        _coverColorResult = color;
+        return color;
+    }
+
+    private static Color? ComputeCoverAccentColor(BitmapSource source)
     {
         try
         {

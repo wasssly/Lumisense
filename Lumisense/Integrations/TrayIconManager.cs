@@ -17,7 +17,8 @@ public sealed class TrayIconManager : NotifyIconService, IDisposable
     private bool _isPlaying;
     private string _nowPlayingTitle = "";
     private string _nowPlayingArtist = "";
-    private ImageSource? _nowPlayingThumbnail;
+    // Миниатюра декодируется только при открытии меню: на каждой смене трека это занимало десятки миллисекунд на потоке интерфейса.
+    private byte[]? _nowPlayingArtBytes;
     private TrayMenuWindow? _menuWindow;
 
     public event Action? OpenRequested;
@@ -59,7 +60,7 @@ public sealed class TrayIconManager : NotifyIconService, IDisposable
     private List<TrayMenuEntry> BuildEntries() =>
     [
         new(TrayMenuEntryKind.Header, "Lumisense", "IconMusicNote"),
-        new(TrayMenuEntryKind.Label, BuildNowPlayingText(), Image: _nowPlayingThumbnail),
+        new(TrayMenuEntryKind.Label, BuildNowPlayingText(), Image: BuildRoundedThumbnail(_nowPlayingArtBytes)),
         new(TrayMenuEntryKind.Separator),
         new(TrayMenuEntryKind.Item, LocalizationService.Translate("Настройки"), "IconSettings", Click: () => SettingsRequested?.Invoke()),
         new(TrayMenuEntryKind.Item, LocalizationService.Translate("Открыть Lumisense"), "IconWindow", Click: () => OpenRequested?.Invoke()),
@@ -99,7 +100,7 @@ public sealed class TrayIconManager : NotifyIconService, IDisposable
     {
         _nowPlayingTitle = title;
         _nowPlayingArtist = artist;
-        _nowPlayingThumbnail = BuildRoundedThumbnail(artBytes);
+        _nowPlayingArtBytes = artBytes;
     }
 
     private string BuildNowPlayingText() =>

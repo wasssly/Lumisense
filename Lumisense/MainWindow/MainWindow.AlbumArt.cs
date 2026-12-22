@@ -358,12 +358,25 @@ public partial class MainWindow
             if (_isExiting || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
                 return;
 
+            // Три независимые перекраски идут отдельными шагами: одним куском они давали остановку интерфейса на 70-190 мс.
             if (_settings.AccentColorMode == "Cover")
-                ApplyAccentColor();
+                RunAlbumArtRefreshStep(ApplyAccentColor);
             else if (_settings.CoverBaseFromCover)
-                ApplyCoverBaseBackground();
+                RunAlbumArtRefreshStep(ApplyCoverBaseBackground);
 
-            ApplyProgressAppearance();
+            RunAlbumArtRefreshStep(ApplyProgressAppearance);
+        }), DispatcherPriority.ContextIdle);
+    }
+
+    private void RunAlbumArtRefreshStep(Action step)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_isExiting || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+            long started = Stopwatch.GetTimestamp();
+            step();
+            double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            if (ms > 30) Logger.Warn($"Обновление по обложке: {step.Method.Name} заняло {ms:0} мс");
         }), DispatcherPriority.ContextIdle);
     }
 
