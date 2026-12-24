@@ -380,13 +380,14 @@
                   Expanded="LyricsAdvanced_Toggled" Collapsed="LyricsAdvanced_Toggled">
             <Expander.Header>
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <local:SettingBadge Kind="New" Key="LyricsDeezer,LyricsLrcMux,LyricsUnison" Margin="8,0,0,0" />
                         <Border x:Name="LyricsAdvancedBadge" Visibility="Collapsed" Margin="10,0,0,0" Padding="8,2" CornerRadius="8" VerticalAlignment="Center"
                                 Background="{DynamicResource ControlFillColorTertiaryBrush}">
                             <TextBlock x:Name="LyricsAdvancedBadgeText" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </Border>
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock Text="Дополнительные источники текстов и очистка кэша" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Expander.Header>

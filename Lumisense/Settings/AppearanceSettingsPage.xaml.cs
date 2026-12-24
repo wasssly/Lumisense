@@ -230,6 +230,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         if (sender is not System.Windows.Controls.Border { Tag: string icon } || !AppIcons.IsKnown(icon))
             return;
 
+        if (icon == AppIcons.Halftone) NewFeatureBadges.Dismiss("AppIconHalftone");
         if (icon == _settings.AppIcon) return;
 
         _settings.AppIcon = icon;
@@ -347,6 +348,8 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
     private void AnimationAreaCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        if (sender is System.Windows.Controls.CheckBox { Tag: string area } && area.StartsWith("Scroll", StringComparison.Ordinal))
+            NewFeatureBadges.Dismiss("SmoothScrollAreas");
 
         SaveAnimationAreaSelection();
     }

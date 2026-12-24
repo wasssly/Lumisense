@@ -34,6 +34,13 @@ internal static class NewFeatureBadges
         ["DiscordShowWhenPaused"] = "1.25.0",
         ["AutoMetadata"] = "1.25.0",
         ["EqualizerAutoEq"] = "1.25.0",
+        ["AppIconHalftone"] = "1.26.0",
+        ["SmoothScrollAreas"] = "1.26.0",
+        ["IslandCompactLyricsAuto"] = "1.26.0",
+        ["IslandEqualizerStyle"] = "1.26.0",
+        ["IslandEqualizerLevel"] = "1.26.0",
+        ["TaskbarActions"] = "1.26.0",
+        ["IncludeBetaUpdates"] = "1.26.0",
     };
 
     private static AppSettings? _settings;

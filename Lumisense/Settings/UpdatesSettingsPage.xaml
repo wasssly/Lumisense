@@ -39,7 +39,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                        <TextBlock Text="Бета-версии" Style="{StaticResource SettingsRowTitleStyle}" />
+                        <WrapPanel>
+                            <TextBlock Text="Бета-версии" Style="{StaticResource SettingsRowTitleStyle}" />
+                            <local:SettingBadge Kind="New" Key="IncludeBetaUpdates" Margin="8,0,0,0" />
+                        </WrapPanel>
                         <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Text="Сообщать и о новых бета-версиях: они выходят раньше стабильных и могут работать нестабильно." />
                     </StackPanel>

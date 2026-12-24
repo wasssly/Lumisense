@@ -492,6 +492,7 @@
                                                SnapsToDevicePixels="True" UseLayoutRounding="True"
                                                Margin="0,0,0,12" />
                                         <TextBlock Text="Halftone" HorizontalAlignment="Center" FontSize="13" />
+                                        <local:SettingBadge Kind="New" Key="AppIconHalftone" HorizontalAlignment="Center" Margin="0,4,0,0" />
                                         <TextBlock Text="Свет из точек" HorizontalAlignment="Center"
                                                    FontSize="11" Opacity="0.6" TextWrapping="Wrap" TextAlignment="Center" />
                                     </StackPanel>
@@ -766,7 +767,10 @@
                     </Border>
                     <Border Style="{StaticResource SettingsRowStyle}">
                         <StackPanel>
-                            <TextBlock Margin="0,0,0,8" Text="Анимации" Style="{StaticResource SettingsFieldLabelStyle}" />
+                            <WrapPanel Margin="0,0,0,8">
+                                <TextBlock Text="Анимации" Style="{StaticResource SettingsFieldLabelStyle}" />
+                                <local:SettingBadge Kind="New" Key="SmoothScrollAreas" Margin="8,0,0,0" />
+                            </WrapPanel>
                             <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Галочки показывают, где анимации работают. Верхняя включает или выключает все сразу; когда выключено всё, это «Снизить движение». Воспроизведение и управление не меняются." />
                             <Border CornerRadius="10" Padding="14,12" Background="{DynamicResource ControlFillColorTertiaryBrush}">
                                 <StackPanel>

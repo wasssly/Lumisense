@@ -70,6 +70,7 @@ internal sealed class SettingBadge : Border
             _label.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCautionBrush");
         }
 
-        Visibility = isNew && Key is { } key && !NewFeatureBadges.IsActive(key) ? Visibility.Collapsed : Visibility.Visible;
+        // Заголовок свёрнутого блока перечисляет ключи всех своих настроек: метка видна, пока новой остаётся хотя бы одна.
+        Visibility = isNew && Key is { } keys && !keys.Split(',').Any(NewFeatureBadges.IsActive) ? Visibility.Collapsed : Visibility.Visible;
     }
 }

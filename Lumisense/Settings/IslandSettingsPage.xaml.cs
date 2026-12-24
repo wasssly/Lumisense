@@ -174,6 +174,7 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         else if (ReferenceEquals(sender, IslandLyricsWordRollCheckBox)) NewFeatureBadges.Dismiss("IslandLyricsWordRoll");
         else if (ReferenceEquals(sender, IslandWheelBrowseLyricsCheckBox)) NewFeatureBadges.Dismiss("IslandWheelBrowseLyrics");
         else if (ReferenceEquals(sender, IslandWheelSeekCheckBox)) NewFeatureBadges.Dismiss("IslandWheelSeek");
+        else if (ReferenceEquals(sender, IslandCompactLyricsAutoCheckBox)) NewFeatureBadges.Dismiss("IslandCompactLyricsAuto");
 
 
         _settings.IslandTrackToast = IslandTrackToastCheckBox.IsChecked == true;
@@ -228,6 +229,8 @@ public sealed partial class IslandSettingsPage : System.Windows.Controls.UserCon
         _settings.IslandRingSide = SettingsWindow.SelectedTag(IslandRingSideCombo, "Off");
         _settings.IslandMoveKey = SettingsWindow.SelectedTag(IslandMoveKeyCombo, "Control");
         if (ReferenceEquals(sender, IslandMoveKeyCombo)) NewFeatureBadges.Dismiss("IslandMoveKey");
+        if (ReferenceEquals(sender, IslandEqualizerStyleCombo)) NewFeatureBadges.Dismiss("IslandEqualizerStyle");
+        if (ReferenceEquals(sender, IslandEqualizerLevelCombo)) NewFeatureBadges.Dismiss("IslandEqualizerLevel");
         if (ReferenceEquals(sender, IslandRingSideCombo)) NewFeatureBadges.Dismiss("IslandRingSide");
         if (ReferenceEquals(sender, IslandCoverTransitionCombo)) NewFeatureBadges.Dismiss("IslandCoverTransition");
         if (ReferenceEquals(sender, IslandLyricsOpenCombo)) NewFeatureBadges.Dismiss("IslandLyricsOpen");

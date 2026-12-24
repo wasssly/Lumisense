@@ -99,6 +99,7 @@ public sealed partial class UpdatesSettingsPage : System.Windows.Controls.UserCo
     {
         if (_isInitializing) return;
 
+        NewFeatureBadges.Dismiss("IncludeBetaUpdates");
         _settings.IncludeBetaUpdates = IncludeBetaUpdatesToggle.IsChecked == true;
         UpdateChannel.IncludeBeta = _settings.IncludeBetaUpdates;
     }

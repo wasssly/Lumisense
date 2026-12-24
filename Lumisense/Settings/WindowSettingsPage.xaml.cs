@@ -213,6 +213,7 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
     private void TaskbarActionCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        NewFeatureBadges.Dismiss("TaskbarActions");
 
         // Порядок в меню Windows задаёт каталог, а не порядок включения.
         _settings.TaskbarActions = TaskbarActionsPanel.Children.OfType<System.Windows.Controls.CheckBox>()

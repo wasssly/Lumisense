@@ -213,7 +213,10 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Вид эквалайзера" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <WrapPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Вид эквалайзера" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="IslandEqualizerStyle" Margin="8,0,0,0" />
+                                </WrapPanel>
                                 <ComboBox x:Name="IslandEqualizerStyleCombo" AutomationProperties.Name="Вид эквалайзера" SelectionChanged="IslandLookCombo_SelectionChanged"
                                           Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="310" Margin="0">
                                     <ComboBoxItem Content="Из центра: низкие в середине, высокие по краям" Tag="Center" />
@@ -228,7 +231,10 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Алгоритм эквалайзера" Style="{StaticResource SettingsRowTitleStyle}" />
+                                <WrapPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Алгоритм эквалайзера" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:SettingBadge Kind="New" Key="IslandEqualizerLevel" Margin="8,0,0,0" />
+                                </WrapPanel>
                                 <ComboBox x:Name="IslandEqualizerLevelCombo" AutomationProperties.Name="Алгоритм эквалайзера" SelectionChanged="IslandLookCombo_SelectionChanged"
                                           Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="310" Margin="0">
                                     <ComboBoxItem Content="Динамика: упор на изменения и удары" Tag="Dynamic" />
@@ -488,13 +494,14 @@
         <Expander x:Name="IslandAdvancedExpander" Style="{StaticResource AdvancedSettingsExpanderStyle}" Expanded="IslandAdvanced_Toggled" Collapsed="IslandAdvanced_Toggled">
             <Expander.Header>
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <TextBlock Text="Дополнительно" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <local:SettingBadge Kind="New" Key="IslandMoveKey,IslandCornerRadius,IslandCoverTransition,IslandLyricsOpen,IslandCoverGlow,IslandWordRoll,IslandCompactLyricsAuto,IslandLyricsWordRoll,IslandWheelBrowseLyrics,IslandWheelSeek" Margin="8,0,0,0" />
                         <Border x:Name="IslandAdvancedBadge" Visibility="Collapsed" Margin="10,0,0,0" Padding="8,2" CornerRadius="8" VerticalAlignment="Center"
                                 Background="{DynamicResource ControlFillColorTertiaryBrush}">
                             <TextBlock x:Name="IslandAdvancedBadgeText" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </Border>
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock Text="Анимации, колесо мыши и мелкие параметры вида и поведения" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Expander.Header>
@@ -762,7 +769,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <TextBlock Text="Показывать строки песни в свёрнутом острове сразу" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <WrapPanel>
+                                        <TextBlock Text="Показывать строки песни в свёрнутом острове сразу" Style="{StaticResource SettingsRowTitleStyle}" />
+                                        <local:SettingBadge Kind="New" Key="IslandCompactLyricsAuto" Margin="8,0,0,0" />
+                                    </WrapPanel>
                                     <TextBlock Text="Синхронный текст появляется в свёрнутом острове сам, без нажатия кнопки текста. Если у трека нет синхронного текста, остров остаётся обычным."
                                                Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
