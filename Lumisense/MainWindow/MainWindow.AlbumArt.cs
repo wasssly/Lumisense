@@ -360,7 +360,7 @@ public partial class MainWindow
 
             // Три независимые перекраски идут отдельными шагами: одним куском они давали остановку интерфейса на 70-190 мс.
             if (_settings.AccentColorMode == "Cover")
-                RunAlbumArtRefreshStep(ApplyAccentColor);
+                RunAlbumArtRefreshStep(ApplyCoverAccent);
             else if (_settings.CoverBaseFromCover)
                 RunAlbumArtRefreshStep(ApplyCoverBaseBackground);
 

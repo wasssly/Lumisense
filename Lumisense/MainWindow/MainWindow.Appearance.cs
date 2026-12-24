@@ -388,9 +388,21 @@ public partial class MainWindow
     // Форма звука текущего трека для предпросмотра в настройках; null, пока она не посчитана или выбрана не Waveform.
     public float[]? GetCurrentWaveformPeaks() => ProgressWaveform.Peaks;
 
-    public void ApplyAccentColor()
+    private Color? _appliedAccent;
+
+    // Смена трека: перекраска акцента занимает десятки миллисекунд, а у треков одного альбома цвет обычно тот же.
+    private void ApplyCoverAccent()
     {
         RefreshCoverThemeColor();
+        if (_appliedAccent == GetResolvedAccentColor()) ApplyCoverBaseBackground();
+        else ApplyAccentColor();
+    }
+
+    public void ApplyAccentColor()
+    {
+        long started = Stopwatch.GetTimestamp();
+        RefreshCoverThemeColor();
+        long themed = Stopwatch.GetTimestamp();
         Color appliedAccent;
 
         if (_settings.AccentColorMode == "Cover" && _coverAccentColor is Color coverColor)
@@ -419,13 +431,22 @@ public partial class MainWindow
             appliedAccent = GetResolvedAccentColor();
         }
 
+        long themeApplied = Stopwatch.GetTimestamp();
+        _appliedAccent = appliedAccent;
         IconResources.AccentContrastBrush = new SolidColorBrush(GetAccentContrastColor(appliedAccent));
         ApplySelectableControlAccentResources(appliedAccent);
+        long resources = Stopwatch.GetTimestamp();
         RefreshAccentDependentIcons();
+        long icons = Stopwatch.GetTimestamp();
         _miniPlayerWindow?.ApplyArtworkProgressColor();
         _nowPlayingWindow?.ApplyAccentColor();
+        long windows = Stopwatch.GetTimestamp();
         ApplyProgressAppearance();
         ApplyCoverBaseBackground();
+
+        double totalMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (totalMs > 30)
+            Logger.Warn($"Акцент {totalMs:0} мс: цвет обложки {Stopwatch.GetElapsedTime(started, themed).TotalMilliseconds:0} мс, тема {Stopwatch.GetElapsedTime(themed, themeApplied).TotalMilliseconds:0} мс, ресурсы {Stopwatch.GetElapsedTime(themeApplied, resources).TotalMilliseconds:0} мс, значки {Stopwatch.GetElapsedTime(resources, icons).TotalMilliseconds:0} мс, другие окна {Stopwatch.GetElapsedTime(icons, windows).TotalMilliseconds:0} мс, полосы и основа {Stopwatch.GetElapsedTime(windows).TotalMilliseconds:0} мс");
     }
 
     // Вызывается из SettingsWindow отдельно от ApplyAccentColor: окраска основы больше не
