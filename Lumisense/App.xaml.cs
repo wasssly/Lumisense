@@ -43,10 +43,6 @@ public partial class App : Application
         StartupTrace.Mark("runtime-and-app-init");
         base.OnStartup(e);
 
-        // Блокирующая сборка мусора останавливает все потоки, включая аудио: при нагрузке на процессор это щелчок в звуке.
-        // SustainedLowLatency просит среду выполнения обходиться фоновыми сборками и не делать полных блокирующих без нужды.
-        System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
-
         // Метка и кнопка сброса на ползунках настроек: значения по умолчанию берутся из AppSettings.
         SliderDefault.Initialize(SettingsSliderDefaults.Build());
 
