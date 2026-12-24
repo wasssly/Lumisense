@@ -15,7 +15,7 @@ public sealed class ReplayGainReaderTests
     }
 
     private static double Gain(params (string Key, string Value)[] fields) =>
-        ReplayGainReader.GetTrackGainLinear(TrackWith(fields));
+        ReplayGainReader.GetGainLinear(TrackWith(fields), false, 0);
 
     [Fact]
     public void AlbumMode_UsesAlbumGainAndFallsBackToTrackGain()
@@ -26,6 +26,16 @@ public sealed class ReplayGainReaderTests
 
         var trackOnly = TrackWith(("replaygain_track_gain", "-6 dB"));
         Assert.Equal(System.Math.Pow(10, -6 / 20.0), ReplayGainReader.GetGainLinear(trackOnly, true, 0), 6);
+    }
+
+    [Fact]
+    public void TrackMode_FallsBackToAlbumGain()
+    {
+        var albumOnly = TrackWith(("replaygain_album_gain", "-3 dB"));
+        Assert.Equal(System.Math.Pow(10, -3 / 20.0), ReplayGainReader.GetGainLinear(albumOnly, false, 0), 6);
+
+        var opusAlbumOnly = TrackWith(("R128_ALBUM_GAIN", "-512"));
+        Assert.Equal(System.Math.Pow(10, (-2.0 + 5.0) / 20.0), ReplayGainReader.GetGainLinear(opusAlbumOnly, false, 0), 6);
     }
 
     [Fact]
@@ -55,7 +65,7 @@ public sealed class ReplayGainReaderTests
     [Fact]
     public void TrackWithoutAdditionalFields_UsesUnityGain()
     {
-        Assert.Equal(1.0, ReplayGainReader.GetTrackGainLinear(new ATL.Track()));
+        Assert.Equal(1.0, ReplayGainReader.GetGainLinear(new ATL.Track(), false, 0));
     }
 
     [Fact]
@@ -63,7 +73,7 @@ public sealed class ReplayGainReaderTests
     {
         string missing = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "lumisense-missing-" + System.Guid.NewGuid().ToString("N") + ".mp3");
 
-        Assert.Equal(1.0, ReplayGainReader.GetTrackGainLinear(missing));
+        Assert.Equal(1.0, ReplayGainReader.GetGainLinear(missing, false, 0));
     }
 
     [Theory]

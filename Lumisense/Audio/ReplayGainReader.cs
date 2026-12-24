@@ -15,21 +15,7 @@ public static class ReplayGainReader
     private const double R128ToReplayGainOffsetDb = 5.0;
     public const double MaxPreampDb = 12.0;
 
-    // Переводит ReplayGain в линейный множитель для AudioFileReader.Volume. Тега нет или файл
-    // не открылся — 1.0, тихая деградация, а не ошибка воспроизведения.
-    public static double GetTrackGainLinear(string filePath)
-    {
-        try
-        {
-            return GetTrackGainLinear(TrackTagCache.TryGetCachedTrack(filePath) ?? new ATL.Track(filePath));
-        }
-        catch
-        {
-            // Файл не открылся или тег повреждён: ReplayGain просто не применяется, воспроизведение не страдает.
-            return 1.0;
-        }
-    }
-
+    // Линейный множитель для AudioFileReader.Volume; тега нет или файл не открылся — 1.0, а не ошибка воспроизведения.
     public static double GetGainLinear(string filePath, bool preferAlbum, double preampDb)
     {
         try
@@ -71,6 +57,17 @@ public static class ReplayGainReader
                 gainDb = r128Track / 256.0 + R128ToReplayGainOffsetDb;
                 found = true;
             }
+            // Только альбомный тег в режиме «по треку»: он точнее, чем не выравнивать файл вовсе.
+            else if (TryReadDb(track, AlbumGainKeys, out gainDb))
+            {
+                found = true;
+                TryReadDb(track, AlbumPeakKeys, out peak);
+            }
+            else if (TryReadDb(track, R128AlbumKeys, out double albumOnlyR128))
+            {
+                gainDb = albumOnlyR128 / 256.0 + R128ToReplayGainOffsetDb;
+                found = true;
+            }
 
             // Тегов нет: берём результат собственного анализа громкости (LoudnessScanner), если он уже посчитан.
             if (!found)
@@ -100,29 +97,6 @@ public static class ReplayGainReader
         catch
         {
             return true; // не смогли прочитать тег — не трогаем файл анализом
-        }
-    }
-
-    internal static double GetTrackGainLinear(ATL.Track track)
-    {
-        try
-        {
-            if (!TryReadDb(track, GainKeys, out double gainDb)) return 1.0;
-
-            double linear = System.Math.Pow(10.0, gainDb / 20.0);
-
-            // Пиковый лимитер — часть спецификации ReplayGain: без него завышенный gain
-            // мог бы клиппинговать сильнее, чем вообще без него. Peak уже линеен (не в дБ).
-            if (TryReadDb(track, PeakKeys, out double peak) && peak > 0)
-                linear = System.Math.Min(linear, 1.0 / peak);
-
-            return linear;
-        }
-        catch
-        {
-            // Нет тега, повреждён, формат не поддерживает ReplayGain — считаем, что тега
-            // просто нет, а не роняем воспроизведение.
-            return 1.0;
         }
     }
 
