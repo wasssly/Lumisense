@@ -26,7 +26,7 @@ internal sealed class LevelFollower
     {
         IslandLevelAlgorithm.Classic => new MixProfile(0, 1.5, 0, 0.1, 0, 0),
         IslandLevelAlgorithm.Voice => new MixProfile(0.5, 1.2, 0.35, 0.2, 0.25, 0.3),
-        _ => new MixProfile(0.5, 1.35, 0.1, 0.2, 0.4, 0),
+        _ => new MixProfile(0.5, 1.35, 0.1, 0.15, 0.3, 0),
     };
 
     private const int BassBands = 12;
