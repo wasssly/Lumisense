@@ -105,6 +105,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private readonly DispatcherTimer _playlistSearchDebounceTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
     // Discord отбрасывает обновления сверх ~5 за 20 секунд, а смена трека шлёт два: сразу и после поиска обложки.
     private static readonly TimeSpan DiscordTrackChangeMinInterval = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan DiscordSettleDelay = TimeSpan.FromMilliseconds(300);
     private readonly DispatcherTimer _discordTrackChangeTimer = new();
     private DateTime _discordTrackChangeAtUtc;
     private bool _discordTrackChangePending;
@@ -521,8 +522,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
         // Rich Presence использует те же единые события, что и мини-плеер: это исключает
         // отдельный таймер, опрос UI и расхождение со сменой состояния аудиоустройства.
-        TrackInfoChanged += (_, _, _) => QueueDiscordRichPresenceTrackUpdate();
-        PlaybackStateChanged += _ => UpdateDiscordRichPresence(force: false);
+        TrackInfoChanged += (_, _, _) => QueueDiscordRichPresenceUpdate();
+        PlaybackStateChanged += _ => QueueDiscordRichPresenceUpdate();
         ProgressChanged += (_, _) => UpdateDiscordRichPresence(force: false);
         StartupTrace.Mark("ctor-audio-monitor");
         ApplySettingsOnStartup();
@@ -1837,21 +1838,15 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             force);
     }
 
-    // Смена трека уходит сразу, если прошло достаточно времени; иначе ждёт остаток и публикует последний трек серии.
-    private void QueueDiscordRichPresenceTrackUpdate()
+    // Отправка всегда отложена: пока грузится трек, плеер числится на паузе, а лишнее обновление Discord отбрасывает вместе
+    // со следующим. Публикуется состояние на момент отправки, не чаще DiscordTrackChangeMinInterval.
+    private void QueueDiscordRichPresenceUpdate()
     {
         if (_discordTrackChangeTimer.IsEnabled) return;
 
         TimeSpan wait = DiscordTrackChangeMinInterval - (DateTime.UtcNow - _discordTrackChangeAtUtc);
-        if (wait <= TimeSpan.Zero)
-        {
-            _discordTrackChangeAtUtc = DateTime.UtcNow;
-            UpdateDiscordRichPresence(force: true);
-            return;
-        }
-
         _discordTrackChangePending = true;
-        _discordTrackChangeTimer.Interval = wait;
+        _discordTrackChangeTimer.Interval = wait > DiscordSettleDelay ? wait : DiscordSettleDelay;
         _discordTrackChangeTimer.Start();
     }
 
