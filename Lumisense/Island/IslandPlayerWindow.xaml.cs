@@ -1840,9 +1840,21 @@ internal partial class IslandPlayerWindow : Window
     private void UpdateTrackInfo(string title, string artist, Brush? art, bool announce)
     {
         long started = Stopwatch.GetTimestamp();
+        _trackInfoStages.Clear();
+        _trackInfoStageStart = started;
         UpdateTrackInfoCore(title, artist, art, announce);
         double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        if (ms > 25) Logger.Warn($"Остров: обновление трека заняло {ms:0} мс (вид {_state})");
+        if (ms > 25) Logger.Warn($"Остров: обновление трека заняло {ms:0} мс (вид {_state}): {string.Join(", ", _trackInfoStages)}");
+    }
+
+    private readonly List<string> _trackInfoStages = new(7);
+    private long _trackInfoStageStart;
+
+    private void MarkTrackInfoStage(string name)
+    {
+        long now = Stopwatch.GetTimestamp();
+        _trackInfoStages.Add($"{name} {Stopwatch.GetElapsedTime(_trackInfoStageStart, now).TotalMilliseconds:0} мс");
+        _trackInfoStageStart = now;
     }
 
     private void UpdateTrackInfoCore(string title, string artist, Brush? art, bool announce)
@@ -1869,23 +1881,28 @@ internal partial class IslandPlayerWindow : Window
         if (CompactTitle.Text != compactText) StopCompactMarquee();
         RollText(CompactTitle, CompactTitleRoll, compactText, live && _state == State.Compact, Settings.IslandWordRoll, default,
             () => FitCompactWidth(compactText), CompactRollWidth, inDelayMs: CompactGrowDelay);
+        MarkTrackInfoStage("строка свёрнутого");
         RollText(ToastTitle, ToastTitleRoll, title, live && _state == State.Toast, Settings.IslandWordRoll, default, null, ToastTitleWidth);
+        MarkTrackInfoStage("название карточки");
         // Исполнитель только гаснет и проявляется на месте: вертикальный сдвиг размывал текст и дёргал строку при серии переключений.
         SwapText(ToastArtist, artist, live && _state == State.Toast, TimeSpan.FromMilliseconds(45), slide: false);
         RollText(OpenTitle, OpenTitleRoll, title, live && _state == State.Open, Settings.IslandWordRoll, default, null, OpenTitle.ActualWidth, inDelayMs: CompactGrowDelay);
         SwapText(OpenArtist, artist, live && _state == State.Open, TimeSpan.FromMilliseconds(45), slide: false, inDelayMs: CompactGrowDelay);
+        MarkTrackInfoStage("раскрытый вид");
 
         // Трек переключили не кнопкой острова (горячая клавиша, другое окно): значок в раскрытом острове подталкивается так же.
         int skipped = _host.LastTrackChangeDirection;
         if (newTrack && live && _state == State.Open && skipped != 0 && Environment.TickCount64 - _nudgedAt > 800)
             Nudge(skipped > 0 ? NextNudge : PrevNudge, Math.Sign(skipped));
 
+        MarkTrackInfoStage("значки");
         if (!ReferenceEquals(art, _shownArt) || _coverLayer is null)
         {
             _shownArt = art;
             ShowCover(art, _host.LastTrackChangeDirection, animate: announce && !ReduceMotion);
         }
 
+        MarkTrackInfoStage("обложка");
         // Очередь сдвинулась: стопка показывает обложки уже других следующих треков (даже если обложка у альбома та же).
         if (newTrack)
         {
@@ -1896,11 +1913,13 @@ internal partial class IslandPlayerWindow : Window
             RefreshStackArt();
         }
 
+        MarkTrackInfoStage("стопка");
         RefreshControlStates();
         if (_state == State.Open) UpdatePlayback(LiveSnapshot());
         RefreshSeekLines();
         if ((_lyricsShown || _compactLyricsOn) && _host.CurrentTrackPath != _lyricsPath) StartLyricsLoad();
 
+        MarkTrackInfoStage("состояние");
         // Состояние воспроизведения при смене трека может прийти позже названия, поэтому «играет» здесь не проверяется.
         if (!announce || !newTrack || !Settings.IslandTrackToast || IsAway
             || (Settings.IslandQuietInGames && _host.EffectiveGameOverlayCompatibilityEnabled)) return;
