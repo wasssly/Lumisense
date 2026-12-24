@@ -455,14 +455,20 @@ public partial class MainWindow
         // ScrollIntoView и прокручивает, и заставляет WPF реализовать контейнер виртуализированного списка (иначе ContainerFromItem
         // вне видимой области вернул бы null).
         long found = Stopwatch.GetTimestamp();
-        if (IsStudioDesign || !IsRowFullyVisible(listView, row))
+        // Уже созданную строку новые виды центрируют без ScrollIntoView и UpdateLayout: принудительный пересчёт занимал 60-75 мс.
+        bool realized = IsStudioDesign && listView.ItemContainerGenerator.ContainerFromItem(row) is FrameworkElement { IsArrangeValid: true, ActualHeight: > 0 };
+        if (!realized && (IsStudioDesign || !IsRowFullyVisible(listView, row)))
             listView.ScrollIntoView(row);
         long scrolled = Stopwatch.GetTimestamp();
         listView.SelectedItem = row;
+        long selected = Stopwatch.GetTimestamp();
+        // UpdateLayout нужен центрированию; замеряется отдельно, потому что подозревается в большей части задержки.
+        if (IsStudioDesign && !realized) listView.UpdateLayout();
+        long laidOut = Stopwatch.GetTimestamp();
         if (IsStudioDesign) CenterRowInList(listView, row);
         double totalMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         if (totalMs > 40)
-            Logger.Warn($"Прокрутка плейлиста: поиск строки {Stopwatch.GetElapsedTime(started, found).TotalMilliseconds:0} мс, прокрутка {Stopwatch.GetElapsedTime(found, scrolled).TotalMilliseconds:0} мс, выделение и центрирование {Stopwatch.GetElapsedTime(scrolled).TotalMilliseconds:0} мс");
+            Logger.Warn($"Прокрутка плейлиста: поиск строки {Stopwatch.GetElapsedTime(started, found).TotalMilliseconds:0} мс, прокрутка {Stopwatch.GetElapsedTime(found, scrolled).TotalMilliseconds:0} мс, выделение {Stopwatch.GetElapsedTime(scrolled, selected).TotalMilliseconds:0} мс, раскладка {Stopwatch.GetElapsedTime(selected, laidOut).TotalMilliseconds:0} мс, центрирование {Stopwatch.GetElapsedTime(laidOut).TotalMilliseconds:0} мс");
     }
 
     // ScrollIntoView на виртуализированном списке стоит 60-120 мс даже когда строка уже на экране.
@@ -479,7 +485,6 @@ public partial class MainWindow
     // ScrollIntoView ставит строку к краю списка, и при перемешивании список прыгает то вверх, то вниз: ставим её по центру.
     private static void CenterRowInList(System.Windows.Controls.ListView listView, object row)
     {
-        listView.UpdateLayout();
         if (listView.ItemContainerGenerator.ContainerFromItem(row) is not FrameworkElement container) return;
         if (FindVisualChild<System.Windows.Controls.ScrollViewer>(listView) is not { ViewportHeight: > 0 } scroller) return;
 
