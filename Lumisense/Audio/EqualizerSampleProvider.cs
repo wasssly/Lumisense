@@ -31,6 +31,8 @@ public sealed class EqualizerSampleProvider : ISampleProvider
     private readonly bool[] _bandSupportedBySource;
     private readonly double[] _targetGainsDb;
     private readonly double[] _currentGainsDb;
+    // Снимок целей для аудиопотока: копируется в готовый массив, чтобы не выделять память каждые 32 кадра.
+    private readonly double[] _blockTargets;
     private readonly Biquad[] _coefficients;
     private readonly double[,] _z1;
     private readonly double[,] _z2;
@@ -79,6 +81,7 @@ public sealed class EqualizerSampleProvider : ISampleProvider
         int bands = BandFrequencies.Length;
         _targetGainsDb = new double[bands];
         _currentGainsDb = new double[bands];
+        _blockTargets = new double[bands];
         _coefficients = new Biquad[bands];
         _z1 = new double[bands, _channels];
         _z2 = new double[bands, _channels];
@@ -176,11 +179,11 @@ public sealed class EqualizerSampleProvider : ISampleProvider
     // Один раз на блок: плавно двигает усиления и преамп к целям и пересчитывает коэффициенты только у изменившихся полос.
     private void UpdateBlockCoefficients(out double preamp)
     {
-        double[] targets;
+        double[] targets = _blockTargets;
         double peakBoost;
         lock (_gainLock)
         {
-            targets = (double[])_targetGainsDb.Clone();
+            Array.Copy(_targetGainsDb, targets, targets.Length);
             peakBoost = _peakBoostDb;
         }
 
