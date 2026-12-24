@@ -37,7 +37,7 @@ Your music stays on your disk: no streaming, no accounts, no subscriptions.
   </tr>
 </table>
 
-> **Disclaimer.** Lumisense was largely created with the help of **Claude** and **Manus AI** and was originally developed for personal use, around the author's habits and preferences, not as a universal product for everyone. Some decisions may therefore be subjective, and some features may still need polish. If you find a bug or miss an important feature, please open an [issue](https://github.com/wasssly/Lumisense/issues).
+> **Disclaimer.** Lumisense was largely created with the help of **Claude**, **ChatGPT** and **Manus AI** and was originally developed for personal use, around the author's habits and preferences, not as a universal product for everyone. Some decisions may therefore be subjective, and some features may still need polish. If you find a bug or miss an important feature, please open an [issue](https://github.com/wasssly/Lumisense/issues).
 
 ## Installation
 
