@@ -190,12 +190,26 @@ public partial class MainWindow
             BuildSignalPath());
     }
 
-    private SignalPathDescription? BuildSignalPath()
+    private SignalPathDescription? BuildSignalPath() =>
+        BuildSignalPathState() is { } state ? SignalPathDescriber.Describe(state, localized: true) : null;
+
+    // Лимитер и дизеринг отключаются, пока путь без обработки: иначе вывод не bit-perfect. Звать после любой смены обработки.
+    private void RefreshOutputPrecision()
+    {
+        bool exact = BuildSignalPathState() is { } state && SignalPathDescriber.IsBitPerfect(state);
+        if (_limiter != null)
+            _limiter.Enabled = _settings.LimiterEnabled && !exact;
+        if (_dither != null)
+            _dither.Exact = exact;
+    }
+
+    private SignalPathState? BuildSignalPathState()
     {
         if (_outputDevice is null || _audioFile is null) return null;
 
         var format = _audioFile.WaveFormat;
-        var state = new SignalPathState(
+        var output = (_outputDevice as WasapiPlayer)?.OutputWaveFormat;
+        return new SignalPathState(
             format.SampleRate,
             format.Channels,
             string.IsNullOrEmpty(_currentTrackPath) ? null : System.IO.Path.GetExtension(_currentTrackPath),
@@ -203,14 +217,18 @@ public partial class MainWindow
             _outputDiagnostics.ActiveFormat,
             Math.Abs(_runtimePlaybackRate - 1.0) > 0.0001 || Math.Abs(_settings.PlaybackPitchSemitones) > 0.0001,
             Math.Abs(_replayGainFactor - 1.0) > 1e-6,
-            _settings.EqualizerEnabled && _settings.EqualizerBandGainsDb.Any(gain => Math.Abs(gain) > 0.005),
+            _settings.EqualizerEnabled && (GetAutoEqProfile() is not null || _settings.EqualizerBandGainsDb.Any(gain => Math.Abs(gain) > 0.005)),
             _settings.PlaybackChannelMode == "Mono",
             _settings.PlaybackBalance != 0,
             _masterVolume is not null && Math.Abs(_masterVolume.Gain - 1f) > 1e-6f,
             _settings.LimiterEnabled,
             _settings.StereoWidthPercent != 100 || _settings.CrossfeedPercent > 0,
-            _settings.LoudnessCompensationPercent > 0);
-        return SignalPathDescriber.Describe(state, localized: true);
+            _settings.LoudnessCompensationPercent > 0,
+            _sourceBitDepth,
+            output?.Channels ?? 0,
+            output?.BitsPerSample ?? 0,
+            _sourceLossless,
+            _audioFile.DecodedBitDepth);
     }
 
     // Отчёт формируется только по явному действию пользователя для clipboard. Он не включает

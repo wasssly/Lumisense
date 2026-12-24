@@ -68,6 +68,54 @@ public sealed class DitherSampleProviderTests
         Assert.All(output, sample => Assert.InRange(sample, -1f, 1f));
     }
 
+    // Проверка против настоящих преобразователей NAudio: если они изменят масштаб, тест это покажет.
+    [Fact]
+    public void Exact_DeliversDecodedIntegersToNAudioUnchanged()
+    {
+        short[] expected = Enumerable.Range(-32767, 65535).Select(i => (short)i).ToArray();
+        float[] input = expected.Select(i => i / 32768f).ToArray();
+        var provider = new DitherSampleProvider(new ArrayProvider(input)) { TargetBits = 16, Exact = true };
+        var bytes = new byte[input.Length * 2];
+
+        new NAudio.Wave.SampleProviders.SampleToWaveProvider16(provider).Read(bytes.AsSpan());
+
+        Assert.Equal(expected, System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(bytes).ToArray());
+    }
+
+    [Fact]
+    public void Exact_Keeps24BitIntegers()
+    {
+        int[] expected = Enumerable.Range(0, 20000).Select(i => -8388607 + i * 838).ToArray();
+        float[] input = expected.Select(i => i / 8388608f).ToArray();
+        var provider = new DitherSampleProvider(new ArrayProvider(input)) { TargetBits = 24, Exact = true };
+        var bytes = new byte[input.Length * 3];
+
+        new NAudio.Wave.SampleProviders.SampleToWaveProvider24(provider).Read(bytes.AsSpan());
+
+        int[] actual = Enumerable.Range(0, expected.Length)
+            .Select(i => (bytes[i * 3] | (bytes[i * 3 + 1] << 8) | ((sbyte)bytes[i * 3 + 2] << 16))).ToArray();
+        Assert.Equal(expected, actual);
+    }
+
+    // Падает, если в новой версии NAudio переименуют поле, через которое читается разрядность декодера.
+    [Fact]
+    public void MediaTrackReader_ReportsDecoderBitDepth()
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "lumisense-" + Guid.NewGuid().ToString("N") + ".wav");
+        try
+        {
+            using (var writer = new WaveFileWriter(path, new WaveFormat(44100, 16, 2)))
+                writer.Write(new byte[400], 0, 400);
+
+            using ITrackReader reader = new MediaTrackReader(path);
+            Assert.Equal(16, reader.DecodedBitDepth);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
     private sealed class ArrayProvider : ISampleProvider
     {
         private readonly float[] _samples;

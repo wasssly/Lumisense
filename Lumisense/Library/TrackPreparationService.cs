@@ -12,6 +12,9 @@ internal sealed class PreparedTrack : IDisposable
     public required SoundTouchSampleProvider TempoProvider { get; init; }
     public required EqualizerSampleProvider Equalizer { get; init; }
     public required double ReplayGainFactor { get; init; }
+    // 0 — разрядность неизвестна.
+    public int SourceBitDepth { get; init; }
+    public bool SourceLossless { get; init; }
     public int BitrateKbps { get; init; }
     public string? Title { get; init; }
     public string? Artist { get; init; }
@@ -81,6 +84,8 @@ internal sealed class TrackPreparationService
         string? albumArtMimeType = null;
         AlbumArtPictureKind? albumArtPictureType = null;
         int bitrateKbps = 0;
+        int sourceBitDepth = 0;
+        bool sourceLossless = false;
         long tagsMilliseconds = 0;
         long embeddedArtworkMilliseconds = 0;
         bool tagsMeasured = false;
@@ -99,6 +104,8 @@ internal sealed class TrackPreparationService
             album = tags.Album;
             artist = tags.Artist;
             bitrateKbps = tags.BitrateKbps;
+            sourceBitDepth = tags.Track.BitDepth;
+            sourceLossless = tags.Track.CodecFamily == ATL.AudioData.AudioDataIOFactory.CF_LOSSLESS;
             albumArt = tags.AlbumArt;
             albumArtBytes = tags.AlbumArtBytes;
             albumArtMimeType = tags.AlbumArtMimeType;
@@ -152,6 +159,8 @@ internal sealed class TrackPreparationService
                 TempoProvider = tempoProvider,
                 Equalizer = equalizer,
                 ReplayGainFactor = replayGain,
+                SourceBitDepth = sourceBitDepth,
+                SourceLossless = sourceLossless,
                 BitrateKbps = bitrateKbps,
                 Title = title,
                 Artist = artist,

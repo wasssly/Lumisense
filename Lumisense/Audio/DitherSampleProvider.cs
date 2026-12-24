@@ -10,6 +10,7 @@ public sealed class DitherSampleProvider : ISampleProvider
 {
     private readonly ISampleProvider _source;
     private int _targetBits;
+    private int _exact;
     private uint _state = 0x9E3779B9u;
 
     public DitherSampleProvider(ISampleProvider source) => _source = source;
@@ -23,6 +24,13 @@ public sealed class DitherSampleProvider : ISampleProvider
         set => Volatile.Write(ref _targetBits, value is 16 or 24 ? value : 0);
     }
 
+    // Bit-perfect путь: вместо шума отсчёты подгоняются под преобразование в целые внутри NAudio.
+    public bool Exact
+    {
+        get => Volatile.Read(ref _exact) != 0;
+        set => Volatile.Write(ref _exact, value ? 1 : 0);
+    }
+
     public int Read(Span<float> buffer)
     {
         int read = _source.Read(buffer);
@@ -30,6 +38,12 @@ public sealed class DitherSampleProvider : ISampleProvider
         if (read <= 0 || bits == 0) return read;
 
         Span<float> samples = buffer[..read];
+        if (Exact)
+        {
+            KeepIntegers(samples, bits);
+            return read;
+        }
+
         if (IsSilent(samples)) return read;
 
         // Один шаг младшего разряда: амплитуда треугольного шума — ±1 LSB.
@@ -41,6 +55,19 @@ public sealed class DitherSampleProvider : ISampleProvider
         }
 
         return read;
+    }
+
+    // Декодер делит целые на 2^(bits-1), а NAudio умножает на 2^(bits-1)−1 и отбрасывает дробь: без поправки почти
+    // каждый отсчёт уходит на 1 LSB. Неточным остаётся только отрицательный максимум, его NAudio обрезает.
+    private static void KeepIntegers(Span<float> samples, int bits)
+    {
+        double decodeScale = 1 << (bits - 1);
+        double encodeScale = decodeScale - 1;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            double value = Math.Round(samples[i] * decodeScale);
+            if (value != 0) samples[i] = (float)((value + 0.5 * Math.Sign(value)) / encodeScale);
+        }
     }
 
     // Цифровая тишина (пауза, начало fade-in) остаётся тишиной, а не шипением на −96 dBFS.

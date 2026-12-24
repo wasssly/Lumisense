@@ -40,6 +40,7 @@ public partial class MainWindow
 
         _equalizer.AutoHeadroom = _settings.EqualizerAutoHeadroom;
         _equalizer.Enabled = _settings.EqualizerEnabled;
+        RefreshOutputPrecision();
     }
 
     public bool IsEqualizerEnabled => _settings.EqualizerEnabled;
@@ -51,13 +52,10 @@ public partial class MainWindow
         bool vinyl = _settings.PlaybackSpeedChangesPitch;
         _tempoProvider.Tempo = vinyl ? 1.0 : _runtimePlaybackRate;
         _tempoProvider.Rate = vinyl ? _runtimePlaybackRate : 1.0;
+        RefreshOutputPrecision();
     }
 
-    public void ApplyLimiter()
-    {
-        if (_limiter != null)
-            _limiter.Enabled = _settings.LimiterEnabled;
-    }
+    public void ApplyLimiter() => RefreshOutputPrecision();
 
     public void RefreshPlaybackRateMode() => ApplyPlaybackRateToCurrentStream();
 
@@ -128,6 +126,7 @@ public partial class MainWindow
         _settings.PlaybackPitchSemitones = clamped;
         if (_tempoProvider != null)
             _tempoProvider.PitchSemiTones = clamped;
+        RefreshOutputPrecision();
     }
 
     public bool IsEqualizerAutoHeadroom => _settings.EqualizerAutoHeadroom;
@@ -146,6 +145,7 @@ public partial class MainWindow
             _equalizer.Enabled = enabled;
         if (_parametricEq != null)
             _parametricEq.Enabled = enabled;
+        RefreshOutputPrecision();
     }
 
     public string EqualizerAutoEqName => _settings.EqualizerAutoEqName;
@@ -188,6 +188,7 @@ public partial class MainWindow
         _settings.EqualizerAutoEqName = Path.GetFileNameWithoutExtension(filePath);
         if (_parametricEq != null)
             _parametricEq.Profile = GetAutoEqProfile();
+        RefreshOutputPrecision();
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
         return true;
     }
@@ -198,6 +199,7 @@ public partial class MainWindow
         _settings.EqualizerAutoEqName = "";
         if (_parametricEq != null)
             _parametricEq.Profile = null;
+        RefreshOutputPrecision();
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 
@@ -221,6 +223,7 @@ public partial class MainWindow
 
         _settings.EqualizerBandGainsDb[band] = gainDb;
         _equalizer?.SetBandGain(band, gainDb);
+        RefreshOutputPrecision();
     }
 
     // Кнопка "Сбросить" в настройках — обнуляет все полосы разом.
@@ -319,6 +322,7 @@ public partial class MainWindow
             _masterVolume.Gain = gain;
         if (_loudness != null)
             _loudness.VolumeGain = gain;
+        RefreshOutputPrecision();
     }
 
     private float ComputeAudioFileVolume(double sliderValue, double replayGainFactor) =>
@@ -330,6 +334,7 @@ public partial class MainWindow
 
         _channelMode.MonoEnabled = _settings.PlaybackChannelMode == "Mono";
         _channelMode.Balance = _settings.PlaybackBalance;
+        RefreshOutputPrecision();
     }
 
     public void ApplyStereoImage()
@@ -338,11 +343,13 @@ public partial class MainWindow
 
         _stereoImage.WidthPercent = _settings.StereoWidthPercent;
         _stereoImage.CrossfeedPercent = _settings.CrossfeedPercent;
+        RefreshOutputPrecision();
     }
 
     public void ApplyLoudnessCompensation()
     {
         if (_loudness != null) _loudness.StrengthPercent = _settings.LoudnessCompensationPercent;
+        RefreshOutputPrecision();
     }
 
     public void ApplyTrackStateBadgeMode() => UpdateTrackUserStatePresentation();

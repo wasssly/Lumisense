@@ -89,7 +89,7 @@ A manual track pick, switching folders on or off and changing the playlist do no
 - **Limiter:** transparently attenuates only peaks above −0.1 dBFS (about 2 ms of latency).
 - **Space:** stereo width, crossfeed for headphones, loudness compensation, mono mode and balance.
 - **Output:** any Windows device; the equalizer and balance can be remembered per device. WASAPI Shared (default) or Exclusive with automatic fallback to Shared, adjustable latency and elevated process priority. If the saved device disappears, sound is restored on the system one. In Exclusive mode on 16- and 24-bit devices the output is dithered.
-- **Signal path:** a line in the output settings shows which processing stages are on; "bit-perfect" is shown only with no processing, in Exclusive mode and at the file's sample rate.
+- **Signal path:** a line in the output settings shows which processing stages are on; "bit-perfect" is shown only for lossless files with no processing, in Exclusive mode, at the file's sample rate and bit depth.
 - **MP3 export** with the current speed and pitch; the original is never overwritten. Encoding is done by the built-in LAME (libmp3lame), no Windows codecs required.
 
 </details>
@@ -194,7 +194,7 @@ Results come after LRCLIB and are labeled with their source.
 
 ## Signal path
 
-This is how sound travels from the file to the device. Unneeded stages can be turned off, and with all processing off in Exclusive mode the signal is bit-perfect.
+This is how sound travels from the file to the device. Unneeded stages can be turned off, and with all processing off in Exclusive mode a lossless file reaches the device bit-perfect.
 
 <p align="center"><img src="docs/signal-path.en.svg" alt="Signal path: file, speed and pitch, equalizer, mono and balance, stereo width and crossfeed, loudness compensation, volume, limiter, gapless transition and crossfade, WASAPI" width="860"></p>
 

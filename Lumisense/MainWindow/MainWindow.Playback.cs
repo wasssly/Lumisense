@@ -185,6 +185,8 @@ public partial class MainWindow
         ApplyPlaybackRateToCurrentStream();
         _equalizer = prepared.Equalizer;
         _replayGainFactor = prepared.ReplayGainFactor;
+        _sourceBitDepth = prepared.SourceBitDepth;
+        _sourceLossless = prepared.SourceLossless;
         return prepared;
     }
 
@@ -224,7 +226,9 @@ public partial class MainWindow
         _activeFade = fadeIn;
         var dither = new DitherSampleProvider(fadeIn);
         InitializeOutputDevice(dither);
+        _dither = dither;
         ConfigureDither(dither);
+        RefreshOutputPrecision();
         _settingsWindow?.RefreshOutputDeviceRuntimeStatus();
         performance.MarkStage("initialize-output");
         _outputDevice!.PlaybackStopped += OutputDevice_PlaybackStopped;

@@ -114,6 +114,9 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
     // Множитель из ReplayGain-тегов трека (1.0 без тегов); применяется на AudioFileReader.Volume.
     private double _replayGainFactor = 1.0;
+    private int _sourceBitDepth;
+    private bool _sourceLossless;
+    private DitherSampleProvider? _dither;
     private Color? _coverAccentColor;
     // Waveform-полоса (AppSettings.ProgressBarStyle): кэш пиков по пути — пересчитывать волну при повторной загрузке трека
     // незачем; ограничен WaveformCacheLimit (LRU) и живёт только в сессии.

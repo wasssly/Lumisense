@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using NAudio.Wave;
 using NVorbis;
 
@@ -12,6 +13,8 @@ public interface ITrackReader : ISampleProvider, IDisposable
     TimeSpan TotalTime { get; }
     TimeSpan CurrentTime { get; set; }
     float Volume { get; set; }
+    // Разрядность, которую декодер отдаёт до перевода в float; 0 — неизвестна или звук сжат с потерями.
+    int DecodedBitDepth => 0;
 }
 
 // Windows-кодеки через Media Foundation: mp3, wav, wma, flac, m4a, aac и всё остальное, что умеет система.
@@ -54,6 +57,25 @@ internal sealed class MediaTrackReader : ITrackReader
     public string FileName => _inner.FileName;
     public WaveFormat WaveFormat => _inner.WaveFormat;
     public float Volume { get => _inner.Volume; set => _inner.Volume = value; }
+
+    public int DecodedBitDepth
+    {
+        get
+        {
+            try
+            {
+                return ReaderStreamOf(_inner).WaveFormat.BitsPerSample;
+            }
+            catch (MissingFieldException)
+            {
+                return 0;
+            }
+        }
+    }
+
+    // AudioFileReader не открывает формат декодера, а без него нельзя знать, не урезала ли Windows 24 бита до 16.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "readerStream")]
+    private static extern ref WaveStream ReaderStreamOf(AudioFileReader reader);
 
     private bool Trimmed => _totalFrames > 0;
 

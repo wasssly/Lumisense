@@ -1218,6 +1218,7 @@ public static class LocalizationService
         ["Путь сигнала"] = "Signal path",
         ["Темп/тон"] = "Tempo/pitch",
         ["Лимитер (без вмешательства, пока нет пиков)"] = "Limiter (idle unless peaks)",
+        ["Декодер урезал разрядность"] = "Decoder reduced bit depth",
         ["Без обработки: сигнал идёт в Exclusive на частоте файла (bit-perfect)."] = "No processing: the signal goes to Exclusive at the file sample rate (bit-perfect).",
         ["Защита от клиппинга (лимитер)"] = "Clipping protection (limiter)",
         ["Прозрачно ослабляет только те пики, что выходят за 0 dBFS, например при подъёмах эквалайзера или громком ReplayGain. На обычный звук не влияет. Добавляет задержку около 2 мс."] = "Transparently attenuates only the peaks that go beyond 0 dBFS, for example with equalizer boosts or loud ReplayGain. Normal sound is not affected. Adds about 2 ms of latency.",

@@ -16,13 +16,32 @@ internal sealed record SignalPathState(
     bool VolumeScaled,
     bool Limiter,
     bool StereoImage = false,
-    bool Loudness = false);
+    bool Loudness = false,
+    int SourceBitDepth = 0,
+    int OutputChannels = 0,
+    int OutputBits = 0,
+    bool Lossless = false,
+    int DecodedBitDepth = 0);
 
 internal sealed record SignalPathDescription(string Text, bool IsBitPerfect);
 
-// «Bit-perfect» только при выключенной обработке и Exclusive на частоте файла: громкость системы плеер не контролирует.
+// «Bit-perfect» — только Exclusive без обработки и без потерь в формате; громкость системы плеер не контролирует.
 internal static class SignalPathDescriber
 {
+    // Сжатый с потерями файл декодируется в float и может выходить за ±1: ему лимитер и дизеринг остаются.
+    public static bool IsBitPerfect(SignalPathState state)
+    {
+        bool neutral = !state.TempoOrPitch && !state.ReplayGain && !state.Equalizer && !state.Mono && !state.Balance
+            && !state.VolumeScaled && !state.StereoImage && !state.Loudness;
+        // Устройство на 32 бита у NAudio — float, в нём без потерь помещаются только источники до 24 бит.
+        return neutral && state.Lossless && state.Exclusive
+            && state.SourceSampleRate is int rate && state.OutputFormat is { } format
+            && format.StartsWith(FormatRate(rate) + " ", System.StringComparison.Ordinal)
+            && state.SourceChannels == state.OutputChannels
+            && state.SourceBitDepth is > 0 and <= 24 && state.OutputBits >= state.SourceBitDepth
+            && state.DecodedBitDepth >= state.SourceBitDepth;
+    }
+
     public static SignalPathDescription Describe(SignalPathState state, bool localized)
     {
         string T(string russian, string english) => localized ? LocalizationService.Translate(russian) : english;
@@ -33,6 +52,9 @@ internal static class SignalPathDescriber
                 + (state.SourceChannels is int channels ? $" · {channels} ch" : "")
             : T("Файл", "File");
         stages.Add(source);
+        if (state.Lossless && state.DecodedBitDepth > 0 && state.DecodedBitDepth < state.SourceBitDepth)
+            stages.Add(T("Декодер урезал разрядность", "Decoder reduced bit depth")
+                + $" {state.SourceBitDepth} → {state.DecodedBitDepth}");
 
         if (state.TempoOrPitch) stages.Add(T("Темп/тон", "Tempo/pitch"));
         if (state.ReplayGain) stages.Add("ReplayGain");
@@ -42,16 +64,11 @@ internal static class SignalPathDescriber
         if (state.StereoImage) stages.Add(T("Стереобаза", "Stereo image"));
         if (state.Loudness) stages.Add(T("Тонкомпенсация", "Loudness"));
         if (state.VolumeScaled) stages.Add(T("Громкость", "Volume"));
-        if (state.Limiter) stages.Add(T("Лимитер (без вмешательства, пока нет пиков)", "Limiter (idle unless peaks)"));
+        bool bitPerfect = IsBitPerfect(state);
+        if (state.Limiter && !bitPerfect) stages.Add(T("Лимитер (без вмешательства, пока нет пиков)", "Limiter (idle unless peaks)"));
 
         string mode = state.Exclusive ? "WASAPI Exclusive" : "WASAPI Shared";
         stages.Add(string.IsNullOrEmpty(state.OutputFormat) ? mode : $"{mode} {state.OutputFormat}");
-
-        bool neutral = !state.TempoOrPitch && !state.ReplayGain && !state.Equalizer && !state.Mono && !state.Balance && !state.VolumeScaled && !state.StereoImage && !state.Loudness;
-        bool sameRate = state.SourceSampleRate is int sourceRate
-            && state.OutputFormat is { Length: > 0 } format
-            && format.StartsWith(FormatRate(sourceRate), System.StringComparison.Ordinal);
-        bool bitPerfect = neutral && state.Exclusive && sameRate;
 
         string text = string.Join(" → ", stages);
         if (bitPerfect)
