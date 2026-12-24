@@ -302,7 +302,6 @@ public static class LumiProfileIO
         target.ControlButtonsBackground = source.ControlButtonsBackground;
         target.PlayButtonAccentBackground = source.PlayButtonAccentBackground;
         target.PlayButtonRound = source.PlayButtonRound;
-        target.MoreMenuSpring = source.MoreMenuSpring;
         target.ClassicShowSideButtons = source.ClassicShowSideButtons;
         target.ClassicControlSlots = MainWindow.NormalizeClassicSlots(source.ClassicControlSlots);
         target.IsShuffleEnabled = source.IsShuffleEnabled;

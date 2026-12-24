@@ -31,7 +31,6 @@ internal static class NewFeatureBadges
         ["MainWindowLayoutCenter"] = "1.25.0",
         ["CenterTinted"] = "1.25.0",
         ["CenterControls"] = "1.25.0",
-        ["MoreMenuSpring"] = "1.25.0",
         ["DiscordShowWhenPaused"] = "1.25.0",
         ["AutoMetadata"] = "1.25.0",
         ["EqualizerAutoEq"] = "1.25.0",

@@ -42,11 +42,6 @@ internal static class MotionTokens
     public static readonly SpringSpec ReadAlongLine = new(600, 48);
     public static readonly SpringSpec ReadAlongFade = new(300, 30);
 
-    // Dynamic menu.
-    public static readonly SpringSpec MenuWidth = new(320, 26);
-    public static readonly SpringSpec MenuHeight = new(240, 22);
-    public static readonly SpringSpec MenuCross = new(380, 24);
-    public static readonly SpringSpec MenuItem = new(260, 22);
 }
 
 // Набор пружин, которые двигаются вместе и применяют значения одним вызовом.
@@ -61,7 +56,7 @@ internal sealed class SpringTrack
     // Вызывается один раз, когда трек остановился.
     public Action? Settled { get; init; }
 
-    // Короткие жесты (меню «Ещё») двигаются в каждом кадре монитора, а не в общих 60 тиках FrameClock: на 120–180 Гц лимит
+    // Короткие жесты двигаются в каждом кадре монитора, а не в общих 60 тиках FrameClock: на 120–180 Гц лимит
     // в 60 кадров выглядел как нехватка fps. Остальные анимации лимит сохраняют.
     public bool FullRate { get; init; }
 

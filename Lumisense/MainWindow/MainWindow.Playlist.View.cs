@@ -125,8 +125,15 @@ public partial class MainWindow
         AddButton.Visibility = showPlaylist ? Visibility.Visible : Visibility.Collapsed;
         ClearPlaylistButton.Visibility = showPlaylist ? Visibility.Visible : Visibility.Collapsed;
         SetAccentButtonActive(FavoritesButton, _isFavoritesView && !showLyrics);
-        LyricsPanelButton.Opacity = showLyrics ? 1.0 : 0.86;
+        UpdateLyricsButtonState(showLyrics);
         UpdateCoverForLyrics(showLyrics);
+    }
+
+    // В ряду управления включённое состояние видно по значку, в меню «Ещё» - по полоске слева.
+    private void UpdateLyricsButtonState(bool active)
+    {
+        if (active) LyricsPanelButtonIcon.SetResourceReference(SvgPathIcon.ForegroundProperty, "AccentTextFillColorPrimaryBrush");
+        else LyricsPanelButtonIcon.ClearValue(SvgPathIcon.ForegroundProperty);
     }
 
     // Ручное обновление — запасной вариант для сетевых папок и ФС без событий FileSystemWatcher; как и автообновление,

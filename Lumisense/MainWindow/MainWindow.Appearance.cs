@@ -556,9 +556,7 @@ public partial class MainWindow
             _ => RepeatButton.Icon
         };
         SetAccentButtonActive(RepeatButton, _repeatMode != RepeatMode.Off);
-        // Кнопка текста лежит в Popup «Ещё»: SetAccentButtonActive не годится — он переводит Button в Secondary и делает
-        // одну строку меню визуально тяжелее другой.
-        LyricsPanelButton.Opacity = _isLyricsPanelActive ? 1.0 : 0.86;
+        UpdateLyricsButtonState(_isLyricsPanelActive);
 
         if (_isFavoritesView)
         {

@@ -415,41 +415,6 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <Border Style="{StaticResource SettingsRowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Меню «Ещё» (три точки)">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsEnabled, ElementName=MoreMenuStyleRadioCombo}" Value="False">
-                                                            <Setter Property="Opacity" Value="0.45" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <local:SettingBadge Kind="New" Key="MoreMenuSpring" Margin="8,0,0,0" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <StackPanel x:Name="MoreMenuStyleRadioGroup" Grid.Column="1" VerticalAlignment="Center">
-                                    <ComboBox x:Name="MoreMenuStyleRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Меню «Ещё» (три точки)" MinWidth="260" HorizontalAlignment="Right">
-                                        <ComboBoxItem Content="Пружинное (растёт из кнопки)" Tag="MoreMenuSpringRadio" />
-                                        <ComboBoxItem Content="Классическое окошко" Tag="MoreMenuClassicRadio" />
-                                    </ComboBox>
-                                    <StackPanel Visibility="Collapsed">
-                                        <RadioButton x:Name="MoreMenuSpringRadio" GroupName="MoreMenuStyle" Content="Пружинное (растёт из кнопки)"
-                                        Checked="MoreMenuStyle_Changed" />
-                                        <RadioButton x:Name="MoreMenuClassicRadio" GroupName="MoreMenuStyle" Content="Классическое окошко" Checked="MoreMenuStyle_Changed" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
                         <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=CompactCoverAlignmentCombo}">
                             <Grid>
                                 <Grid.ColumnDefinitions>

@@ -156,7 +156,6 @@ public partial class SettingsWindow
         AddLazy("Открыть папку с логами", "О плеере", "About", "OpenLogsButton", "логи log ошибка краш crash диагностика");
         AddLazy("Фон у кнопок управления", "Окно и запуск", "Window", "ControlButtonsBackgroundCheckBox", "кнопки плашка подложка прозрачные без фона buttons background plate transparent");
         AddLazy("Вид кнопки Пуск/Пауза", "Окно и запуск", "Window", "PlayButtonStyleRadioGroup", "акцентный фон как у остальных кнопок play pause accent");
-        AddLazy("Меню «Ещё» (три точки)", "Окно и запуск", "Window", "MoreMenuStyleRadioGroup", "три точки очередь текст песни меню пружина анимация dynamic menu more");
         AddLazy("Форма кнопки Пуск/Пауза", "Окно и запуск", "Window", "PlayButtonShapeRadioGroup", "квадратный круглый круг квадрат по умолчанию форма кнопки play pause square round circle shape");
         AddLazy("Диагностика производительности", "О плеере", "About", "DiagnosticsButton", "проверка нагрузка процессор память утечки тест фоновое наблюдение за ресурсами watchdog diagnostics performance cpu memory leak");
         AddLazy("Автоматически переводить журнал изменений на английский", "Оформление", "Appearance", "ChangelogAutoTranslateCheckBox", "чейнджлог changelog перевод английский google translate история изменений патчноуты");

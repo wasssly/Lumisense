@@ -46,8 +46,6 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
         PlayButtonPlainRadio.IsChecked = !_settings.PlayButtonAccentBackground;
         PlayButtonSquareRadio.IsChecked = !_settings.PlayButtonRound;
         PlayButtonRoundRadio.IsChecked = _settings.PlayButtonRound;
-        MoreMenuSpringRadio.IsChecked = _settings.MoreMenuSpring;
-        MoreMenuClassicRadio.IsChecked = !_settings.MoreMenuSpring;
         SettingsWindow.SelectComboByTag(CompactCoverAlignmentCombo, _settings.CompactCoverAlignment);
         ClassicSlotsGrid.IsEnabled = _settings.ClassicShowSideButtons;
         SelectClassicSlotCombos(MainWindow.NormalizeClassicSlots(_settings.ClassicControlSlots));
@@ -136,15 +134,6 @@ public sealed partial class WindowSettingsPage : System.Windows.Controls.UserCon
 
         _settings.PlayButtonAccentBackground = PlayButtonAccentRadio.IsChecked == true;
         _owner.ApplyMainWindowLayoutLive();
-        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
-    }
-
-    private void MoreMenuStyle_Changed(object sender, RoutedEventArgs e)
-    {
-        if (_isInitializing) return;
-        NewFeatureBadges.Dismiss("MoreMenuSpring");
-
-        _settings.MoreMenuSpring = MoreMenuSpringRadio.IsChecked == true;
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 

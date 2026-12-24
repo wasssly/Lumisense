@@ -250,10 +250,9 @@ public partial class MainWindow
                  { (FavoritesButton, "Избранное"), (StatisticsButton, "Статистика"), (ClearPlaylistButton, "Очистить") })
         {
             MoveDesign(button, MoreActionsItemsPanel);
-            SetDesign(button, FrameworkElement.WidthProperty, 136.0);
-            SetDesign(button, FrameworkElement.HeightProperty, 32.0);
-            SetMargin(button, 0, 4, 0, 0);
-            SetDesign(button, System.Windows.Controls.Control.PaddingProperty, new Thickness(8, 0, 8, 0));
+            SetDesign(button, FrameworkElement.WidthProperty, double.NaN);
+            SetDesign(button, FrameworkElement.HeightProperty, double.NaN);
+            SetMargin(button, 0, 0, 0, 0);
             SetDesign(button, System.Windows.Controls.ContentControl.ContentProperty, LocalizationService.Translate(text));
         }
 
@@ -351,8 +350,6 @@ public partial class MainWindow
         _designEventsAttached = true;
 
         FavoritesChangeNotifier.Instance.PropertyChanged += (_, _) => QueueDesignRefresh();
-        MoreActionsItemsPanel.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
-            new RoutedEventHandler((_, _) => { if (IsStudioDesign) MoreActionsPopup.IsOpen = false; }), handledEventsToo: true);
     }
 
     // Откладывается: смена трека, очереди и плейлиста приходит раньше, чем обновлены путь текущего трека и история шаффла.
