@@ -42,6 +42,6 @@ internal static class LyricsSourceHealth
             State[source] = (failures, pauses, pausedUntil);
         }
 
-        if (pause > TimeSpan.Zero) Logger.Info($"Источник текстов {source} не отвечает: опрос приостановлен на {pause.TotalMinutes:0} мин");
+        if (pause > TimeSpan.Zero) Logger.Info($"Источник {source} не отвечает: опрос приостановлен на {pause.TotalMinutes:0} мин");
     }
 }

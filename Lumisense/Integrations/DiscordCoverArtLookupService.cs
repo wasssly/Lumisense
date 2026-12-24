@@ -48,20 +48,22 @@ public static class DiscordCoverArtLookupService
                 found = FirstByArtistAndTitle(deezerResults, artist, title);
             }
 
-            if (found is null)
+            if (found is null && !LyricsSourceHealth.IsPaused(CoverArtProviders.YandexHealthKey))
             {
                 var yandexResults = await CoverArtProviders.SearchYandexMusicAsync(query, timeoutCts.Token);
                 found = FirstByArtistAndTitle(yandexResults, artist, title);
             }
 
-            if (found is null)
+            if (found is null && !LyricsSourceHealth.IsPaused(CoverArtProviders.GeniusHealthKey))
             {
                 var geniusResults = await CoverArtProviders.SearchGeniusAsync(query, timeoutCts.Token);
                 found = FirstByArtistAndTitle(geniusResults, artist, title);
             }
 
             url = found?.FullUrl;
-            lookupCompleted = true;
+            // Пока источник на паузе, «не найдено» не окончательно и кэшируется ненадолго.
+            lookupCompleted = url is not null || (!LyricsSourceHealth.IsPaused(CoverArtProviders.YandexHealthKey)
+                && !LyricsSourceHealth.IsPaused(CoverArtProviders.GeniusHealthKey));
         }
         catch (OperationCanceledException)
         {

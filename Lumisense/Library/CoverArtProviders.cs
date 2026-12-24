@@ -45,6 +45,16 @@ public static class CoverArtProviders
         }
     }
 
+    public const string YandexHealthKey = "Обложки: Yandex Music";
+    public const string GeniusHealthKey = "Обложки: Genius";
+
+    // 403 и 429 значат, что сервис отвергает запросы: автоматический поиск после нескольких подряд делает паузу.
+    private static void ReportRejection(string key, Exception ex)
+    {
+        if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests })
+            LyricsSourceHealth.Failure(key);
+    }
+
     // MusicBrainz отвечает 503 (иногда 429), когда лимит исчерпан: он считается на всех пользователей с одним User-Agent,
     // поэтому сработать может и при одиночных запросах. Это не «нет связи», и запрос стоит повторить чуть позже.
     public sealed class MusicBrainzBusyException(string message) : HttpRequestException(message);
@@ -228,14 +238,17 @@ public static class CoverArtProviders
             using var response = await Http.SendAsync(request, token);
             response.EnsureSuccessStatusCode();
             var json = Encoding.UTF8.GetString(await ReadBytesWithLimitAsync(response.Content, MaxApiJsonBytes, token));
+            LyricsSourceHealth.Success(YandexHealthKey);
             return ParseYandexMusicResults(json);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            ReportRejection(YandexHealthKey, ex);
+            Logger.Warn($"Поиск обложки, Yandex Music: {ex.Message}");
             // См. комментарий в SearchItunesAsync: сбой одного источника не должен ломать остальные.
             return new List<ArtResult>();
         }
@@ -317,14 +330,17 @@ public static class CoverArtProviders
             response.EnsureSuccessStatusCode();
             if (!ResponseStayedOnGenius(response)) return new List<ArtResult>();
             var json = Encoding.UTF8.GetString(await ReadBytesWithLimitAsync(response.Content, MaxApiJsonBytes, token));
+            LyricsSourceHealth.Success(GeniusHealthKey);
             return ParseGeniusSearchResults(json);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            ReportRejection(GeniusHealthKey, ex);
+            Logger.Warn($"Поиск обложки, Genius: {ex.Message}");
             return new List<ArtResult>();
         }
     }
