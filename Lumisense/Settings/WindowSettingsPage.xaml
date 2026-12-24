@@ -17,7 +17,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <TextBlock Text="Вид главного окна">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
@@ -30,7 +30,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <local:SettingBadge Kind="New" Key="MainWindowLayoutCenter" Margin="8,0,0,0" />
-                                </StackPanel>
+                                </WrapPanel>
                             </StackPanel>
                             <StackPanel x:Name="MainWindowLayoutRadioGroup" Grid.Column="1" VerticalAlignment="Center">
                                 <ComboBox x:Name="MainWindowLayoutRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Вид главного окна" MinWidth="420" HorizontalAlignment="Right">
@@ -279,7 +279,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal">
+                                    <WrapPanel>
                                         <TextBlock Text="Цветной фон окна в цвет обложки (вид «Центр»)">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
@@ -292,7 +292,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <local:SettingBadge Kind="New" Key="CenterTinted" Margin="8,0,0,0" />
-                                    </StackPanel>
+                                    </WrapPanel>
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CenterTintedBackgroundCheckBox"
                                 AutomationProperties.Name="Цветной фон окна в цвет обложки (вид «Центр»)"
@@ -306,7 +306,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                    <StackPanel Orientation="Horizontal">
+                                    <WrapPanel>
                                         <TextBlock Text="Подложка у кнопок управления (вид «Центр»)">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
@@ -319,7 +319,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <local:SettingBadge Kind="New" Key="CenterControls" Margin="8,0,0,0" />
-                                    </StackPanel>
+                                    </WrapPanel>
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="CenterControlsBackgroundCheckBox"
                                 AutomationProperties.Name="Подложка у кнопок управления (вид «Центр»)"

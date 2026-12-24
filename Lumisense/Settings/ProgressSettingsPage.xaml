@@ -479,7 +479,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <TextBlock Text="Вид ползунков">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
@@ -492,7 +492,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <local:SettingBadge Kind="New" Key="SliderStyleMiuix" Margin="8,0,0,0" />
-                                </StackPanel>
+                                </WrapPanel>
                             </StackPanel>
                             <StackPanel x:Name="SliderStyleRadioGroup" Grid.Column="1" VerticalAlignment="Center">
                                 <ComboBox x:Name="SliderStyleRadioCombo" Tag="RadioGroup" AutomationProperties.Name="Вид ползунков" MinWidth="410" HorizontalAlignment="Right">

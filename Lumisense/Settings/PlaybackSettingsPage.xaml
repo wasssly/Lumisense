@@ -701,7 +701,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <TextBlock Text="Переход между треками без паузы">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
@@ -714,7 +714,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Следующий трек открывается заранее и подхватывается без остановки звука: живые альбомы и сведённые подряд записи идут без провала. Работает при автопереходе, даже если у треков разная частота дискретизации (моно и стерео тоже сочетаются); при повторе одного трека и после ручного выбора переход обычный." TextWrapping="Wrap" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GaplessCheckBox" AutomationProperties.Name="Переход между треками без паузы"

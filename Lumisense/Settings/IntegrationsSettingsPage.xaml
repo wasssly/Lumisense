@@ -119,7 +119,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <TextBlock Text="Показывать активность на паузе">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
@@ -132,7 +132,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <local:SettingBadge Kind="New" Key="DiscordShowWhenPaused" Margin="8,0,0,0" />
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Выключено: на паузе активность убирается из профиля и возвращается с продолжением воспроизведения. Включено: статус остаётся с пометкой «На паузе», но Discord продолжает показывать идущий счётчик времени." TextWrapping="Wrap" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="DiscordRichPresenceShowWhenPausedCheckBox"
