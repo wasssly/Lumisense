@@ -115,8 +115,9 @@ public static class CoverArtProviders
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Warn($"Поиск обложки, iTunes: {ex.Message}");
             // Любой сбой источника (сеть, JSON, таймаут) не роняет поиск: остальные источники ещё могут найти обложку.
             return new List<ArtResult>();
         }
@@ -174,8 +175,9 @@ public static class CoverArtProviders
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Warn($"Поиск обложки, Deezer: {ex.Message}");
             // См. подробный комментарий в SearchItunesAsync — сюда же попадает и таймаут
             // самого HttpClient, а не только настоящая отмена.
             return new List<ArtResult>();
@@ -377,8 +379,9 @@ public static class CoverArtProviders
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Warn($"Поиск обложки, SoundCloud: {ex.Message}");
             return new List<ArtResult>();
         }
     }
@@ -503,8 +506,9 @@ public static class CoverArtProviders
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.Warn($"Поиск обложки, MusicBrainz: {ex.Message}");
             return new List<ArtResult>();
         }
     }

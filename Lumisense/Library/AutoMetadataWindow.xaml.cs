@@ -106,13 +106,16 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
             // Если MusicBrainz ничего уверенного не дал, подключаются iTunes и Deezer.
             var outcome = await AutoMetadataService.SearchAsync(artist, title, _current.Album, token);
             var list = outcome.Candidates;
-            if (list.Count == 0 && (outcome.MusicBrainzBusy || outcome.MusicBrainzFailed))
+            string failed = string.Join(", ", outcome.FailedSources);
+            if (list.Count == 0 && failed.Length > 0)
             {
-                EndOperation("MusicBrainz сейчас недоступен или ограничивает запросы, а другие источники ничего не нашли. Попробуйте ещё раз через минуту.", error: true);
+                EndOperation(string.Format(LocalizationService.Translate("Ничего не нашлось. Не ответили: {0}."), failed), error: true);
                 return;
             }
 
             ShowCandidates(list, "Ничего не нашлось. Проверьте название и исполнителя в окне тегов или попробуйте определить по звуку.");
+            if (failed.Length > 0 && list.Count > 0)
+                StatusText.Text += " " + string.Format(LocalizationService.Translate("Не ответили: {0}."), failed);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

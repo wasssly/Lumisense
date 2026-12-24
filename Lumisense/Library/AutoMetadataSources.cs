@@ -51,7 +51,9 @@ public static partial class AutoMetadataService
         All = MusicBrainz | Itunes | Deezer
     }
 
-    public readonly record struct SearchOutcome(List<Candidate> Candidates, bool MusicBrainzBusy, bool MusicBrainzFailed);
+    // FailedSources — источники, которые не ответили: без этого «ничего не нашлось» неотличимо от сбоя.
+    public readonly record struct SearchOutcome(
+        List<Candidate> Candidates, bool MusicBrainzBusy, bool MusicBrainzFailed, IReadOnlyList<string> FailedSources);
 
     // Ищет по очереди: MusicBrainz, затем iTunes и Deezer. Без queryAll останавливается на первом уверенном совпадении,
     // с queryAll опрашивает все выбранные (MusicBrainz иногда уверенно ошибается). Бросает исключение, только если
@@ -63,20 +65,43 @@ public static partial class AutoMetadataService
         var (cleanArtist, cleanTitle) = CleanQuery(artist, title);
         if (cleanTitle.Length == 0) (cleanArtist, cleanTitle) = (artist.Trim(), title.Trim());
 
-        var outcome = await SearchCoreAsync(cleanArtist, cleanTitle, album, token, sources, queryAll);
-        if (outcome.Candidates.Count > 0 || cleanArtist.Length == 0 || outcome.MusicBrainzBusy) return outcome;
+        var artists = SplitArtists(cleanArtist);
+        string primary = artists.Count > 0 ? artists[0] : cleanArtist;
+        var outcome = await SearchCoreAsync(primary, cleanTitle, album, token, sources, queryAll);
+        if (outcome.Candidates.Count > 0 || cleanArtist.Length == 0) return outcome;
 
-        // Ничего не нашлось: ещё одна попытка только по названию (исполнитель в тегах бывает записан не так, как в каталогах).
-        try
+        // Ничего не нашлось: пробуются остальные исполнители из тега, затем одно название (в каталогах исполнитель бывает записан иначе).
+        foreach (string artistQuery in artists.Skip(1).Take(2).Append(string.Empty))
         {
-            var byTitle = await SearchCoreAsync(string.Empty, cleanTitle, album, token, sources, queryAll);
-            return byTitle.Candidates.Count > 0 ? byTitle : outcome;
+            try
+            {
+                var retry = await SearchCoreAsync(artistQuery, cleanTitle, string.Empty, token, sources, queryAll);
+                if (retry.Candidates.Count == 0) continue;
+                if (artistQuery.Length > 0) return retry;
+
+                // Без исполнителя совпасть мог чужой трек с тем же названием: такой вариант не отмечается сам.
+                return retry with
+                {
+                    Candidates = retry.Candidates.Select(c => c with { Score = Math.Min(c.Score, ConfidentScore - 1) }).ToList()
+                };
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !token.IsCancellationRequested)
+            {
+                break;
+            }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !token.IsCancellationRequested)
-        {
-            return outcome;
-        }
+
+        return outcome;
     }
+
+    // «A;B», «A feat. B» — несколько исполнителей: каталоги по такой строке целиком ничего не находят. Запятая и «&» не
+    // разделители: они часто входят в название группы.
+    internal static List<string> SplitArtists(string artist) =>
+        ArtistSeparator.Split(artist).Select(part => part.Trim()).Where(part => part.Length > 0).ToList();
+
+    private static string PrimaryArtist(string artist) => SplitArtists(artist) is [var first, ..] ? first : artist;
+
+    private static readonly Regex ArtistSeparator = new(@"\s*;\s*|\s+(?:feat\.?|ft\.|featuring)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static async Task<SearchOutcome> SearchCoreAsync(string artist, string title, string album, CancellationToken token,
         SearchSources sources, bool queryAll)
@@ -86,6 +111,7 @@ public static partial class AutoMetadataService
         bool failed = false;
         Exception? firstFailure = null;
         bool anySourceAnswered = false;
+        var failedSources = new List<string>();
 
         if (!sources.HasFlag(SearchSources.MusicBrainz))
         {
@@ -106,32 +132,37 @@ public static partial class AutoMetadataService
             {
                 busy = true;
                 firstFailure = ex;
+                failedSources.Add("MusicBrainz");
+                Logger.Warn($"Подбор тегов, MusicBrainz: {ex.Message}");
                 _musicBrainzPausedUntilUtc = DateTime.UtcNow.AddSeconds(60);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
             {
                 failed = true;
                 firstFailure = ex;
+                failedSources.Add("MusicBrainz");
+                Logger.Warn($"Подбор тегов, MusicBrainz: {ex.Message}");
             }
         }
         else
         {
             busy = true;
+            failedSources.Add("MusicBrainz");
         }
 
         if (queryAll || !all.Any(IsConfident))
         {
-            var secondary = new List<Func<string, string, string, CancellationToken, Task<List<Candidate>>>>();
-            if (sources.HasFlag(SearchSources.Itunes)) secondary.Add(SearchItunesAsync);
-            if (sources.HasFlag(SearchSources.Deezer)) secondary.Add(SearchDeezerAsync);
-            if (sources.HasFlag(SearchSources.Yandex)) secondary.Add(SearchYandexAsync);
-            if (sources.HasFlag(SearchSources.YouTubeMusic)) secondary.Add(SearchYouTubeMusicAsync);
+            var secondary = new List<(string Name, Func<string, string, string, CancellationToken, Task<List<Candidate>>> Search)>();
+            if (sources.HasFlag(SearchSources.Itunes)) secondary.Add(("iTunes", SearchItunesAsync));
+            if (sources.HasFlag(SearchSources.Deezer)) secondary.Add(("Deezer", SearchDeezerAsync));
+            if (sources.HasFlag(SearchSources.Yandex)) secondary.Add(("Yandex Music", SearchYandexAsync));
+            if (sources.HasFlag(SearchSources.YouTubeMusic)) secondary.Add(("YouTube Music", SearchYouTubeMusicAsync));
 
-            foreach (var source in secondary)
+            foreach (var (name, search) in secondary)
             {
                 try
                 {
-                    all.AddRange(await source(artist, title, album, token));
+                    all.AddRange(await search(artist, title, album, token));
                     anySourceAnswered = true;
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -141,6 +172,8 @@ public static partial class AutoMetadataService
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
                 {
                     firstFailure ??= ex;
+                    failedSources.Add(name);
+                    Logger.Warn($"Подбор тегов, {name}: {ex.Message}");
                 }
 
                 if (!queryAll && all.Any(IsConfident)) break;
@@ -162,7 +195,7 @@ public static partial class AutoMetadataService
             if (unique.Count == 8) break;
         }
 
-        return new SearchOutcome(unique, busy, failed);
+        return new SearchOutcome(unique, busy, failed, failedSources);
     }
 
     // ----- iTunes -----

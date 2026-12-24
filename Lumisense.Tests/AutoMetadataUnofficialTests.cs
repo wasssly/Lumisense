@@ -66,6 +66,16 @@ public class AutoMetadataUnofficialTests
     }
 
     [Fact]
+    [Theory]
+    [InlineData("Buckshot;fakemink", "Buckshot|fakemink")]
+    [InlineData("A feat. B", "A|B")]
+    [InlineData("Tyler, The Creator", "Tyler, The Creator")]
+    [InlineData("AC/DC", "AC/DC")]
+    public void SplitArtists_SplitsOnlySafeSeparators(string artist, string expected)
+    {
+        Assert.Equal(expected.Split('|'), AutoMetadataService.SplitArtists(artist));
+    }
+
     public void SearchSourcesAll_DoesNotIncludeUnofficial()
     {
         Assert.False(AutoMetadataService.SearchSources.All.HasFlag(AutoMetadataService.SearchSources.Yandex));

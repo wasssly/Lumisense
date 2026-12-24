@@ -512,8 +512,8 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
                         // MusicBrainz первым, при неуверенном результате или его недоступности — iTunes и Deezer.
                         SearchOutcome outcome = await SearchAsync(artist, title, string.Empty, token, sources, queryAll);
                         row.SetCandidates(outcome.Candidates);
-                        if (outcome.Candidates.Count == 0 && (outcome.MusicBrainzBusy || outcome.MusicBrainzFailed))
-                            row.SetStatus(T("Не найдено: MusicBrainz был недоступен"));
+                        if (outcome.Candidates.Count == 0 && outcome.FailedSources.Count > 0)
+                            row.SetStatus(string.Format(T("Не найдено, не ответили: {0}"), string.Join(", ", outcome.FailedSources)));
                         failuresInRow = 0;
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -940,7 +940,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             row.SetCandidates(outcome.Candidates);
             PreviewResearchHint.Text = outcome.Candidates.Count > 0
                 ? string.Format(T("Найдено вариантов: {0}. Выберите нужный в списке справа от трека."), outcome.Candidates.Count)
-                : T("Ничего не нашлось ни в одном источнике.");
+                : outcome.FailedSources.Count > 0
+                    ? string.Format(T("Ничего не нашлось. Не ответили: {0}."), string.Join(", ", outcome.FailedSources))
+                    : T("Ничего не нашлось ни в одном источнике.");
         }
         catch (OperationCanceledException)
         {
