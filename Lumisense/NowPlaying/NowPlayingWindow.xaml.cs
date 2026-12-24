@@ -475,7 +475,7 @@ public partial class NowPlayingWindow : Window
     // Обычно кнопки в углу еле заметны (0,42). В режиме без лишнего они полностью скрыты и проявляются только под курсором.
     private void UpdateTopButtonsOpacity()
     {
-        foreach (var button in new System.Windows.Controls.Control[] { FocusModeButton, CloseWindowButton })
+        foreach (var button in new System.Windows.Controls.Control[] { FocusModeButton, NowPlayingSettingsButton, CloseWindowButton })
         {
             double target = _focusMode ? (button.IsMouseOver ? 0.9 : 0) : 0.42;
             if (Math.Abs(button.Opacity - target) < 0.001) continue;
@@ -1796,6 +1796,7 @@ public partial class NowPlayingWindow : Window
     private void NextButton_Click(object sender, RoutedEventArgs e) => _owner.ExternalNext();
     private void PreviousButton_Click(object sender, RoutedEventArgs e) => _owner.ExternalPrev();
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+    private void SettingsButton_Click(object sender, RoutedEventArgs e) => _owner.ShowSettingsWindow("Cover");
 
     private void FindLyricsButton_Click(object sender, RoutedEventArgs e)
     {

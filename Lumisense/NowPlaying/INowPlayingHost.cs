@@ -29,4 +29,5 @@ internal interface INowPlayingHost
     void ExternalNext();
     void ExternalPrev();
     void ToggleLyricsDisplayMode();
+    void ShowSettingsWindow(string? section = null);
 }
