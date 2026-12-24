@@ -103,9 +103,46 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             {
                 if (_isChecked == value) return;
                 _isChecked = value;
-                Notify(nameof(IsChecked));
+                Notify(nameof(IsChecked), nameof(BoxChecked));
                 changed();
             }
+        }
+
+        // До поиска галочка строки выбирает, искать ли трек; после него — записывать ли найденное.
+        private bool _forSearch = true;
+        public bool ForSearch
+        {
+            get => _forSearch;
+            set
+            {
+                if (_forSearch == value) return;
+                _forSearch = value;
+                Notify(nameof(ForSearch), nameof(BoxChecked));
+                changed();
+            }
+        }
+
+        private bool _choosing = true;
+        private bool _searching;
+
+        public bool BoxChecked
+        {
+            get => _choosing || _searching ? ForSearch : IsChecked;
+            set
+            {
+                if (_choosing) ForSearch = value;
+                else if (!_searching) IsChecked = value;
+            }
+        }
+
+        public bool BoxEnabled => _choosing || (!_searching && HasOptions);
+
+        public void SetPhase(bool choosing, bool searching)
+        {
+            if (_choosing == choosing && _searching == searching) return;
+            _choosing = choosing;
+            _searching = searching;
+            Notify(nameof(BoxChecked), nameof(BoxEnabled));
         }
 
         // Что писать именно в этот трек: теги и обложка настраиваются отдельно (например, теги поправить, а обложку не трогать).
@@ -177,7 +214,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
                 .OrderByDescending(c => c.Score)
                 .Select(c => new CandidateOption(c))
                 .ToList();
-            Notify(nameof(Options), nameof(HasOptions), nameof(ProposedVisibility));
+            Notify(nameof(Options), nameof(HasOptions), nameof(ProposedVisibility), nameof(BoxEnabled));
             if (Options.Count == 0)
             {
                 SetStatus(T("Не найдено"));
@@ -188,7 +225,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             _selected = Options[0];
             Notify(nameof(Selected), nameof(ProposedText));
             _isChecked = IsConfident(_selected.Candidate) && DiffersFromCurrent(_selected.Candidate);
-            Notify(nameof(IsChecked));
+            Notify(nameof(IsChecked), nameof(BoxChecked));
             RefreshStatus();
         }
 
@@ -242,7 +279,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
 
         foreach (string path in files) _rows.Add(new FolderRow(path, OnRowChanged));
         RowsList.ItemsSource = _rows;
-        StatusText.Text = string.Format(T("Треков в папке: {0}. Нажмите «Начать поиск»."), _rows.Count);
+        ShowChosenCount();
 
         Closing += (_, e) =>
         {
@@ -256,7 +293,21 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             _previewCts?.Cancel();
             _researchCts?.Cancel();
         };
+        Loaded += async (_, _) => await ReadTagsForListAsync();
         UpdateUi();
+    }
+
+    // Теги видны в списке ещё до поиска: по ним и выбирают, какие треки искать.
+    private async Task ReadTagsForListAsync()
+    {
+        foreach (FolderRow row in _rows.ToList())
+        {
+            // Поиск читает теги сам, а после закрытия окна читать незачем.
+            if (_stage != Stage.Idle || !IsVisible) return;
+            if (row.Read) continue;
+            await Task.Run(() => ReadCurrentTags(row));
+            row.NotifyRead();
+        }
     }
 
     private int GlobalCoverMode => Math.Max(CoverModeCombo?.SelectedIndex ?? 1, 0);
@@ -286,8 +337,20 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         if (_stage == Stage.Review) RefreshPreview();
     }
 
+    private int ChosenCount => _rows.Count(r => r.ForSearch);
+
+    private void ShowChosenCount() =>
+        StatusText.Text = string.Format(T("Треков в папке: {0}, выбрано для поиска: {1}."), _rows.Count, ChosenCount);
+
     private void OnRowChanged()
     {
+        if (_stage == Stage.Idle)
+        {
+            ShowChosenCount();
+            UpdateUi();
+            return;
+        }
+
         if (_stage != Stage.Review) return;
         UpdateUi();
         RefreshPreview();
@@ -367,7 +430,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         PreviewResearchButton.IsEnabled = review && RowsList.SelectedItem is FolderRow;
         CoverModeCombo.IsEnabled = idle || review;
         RenameCheck.IsEnabled = idle || review;
-        SelectAllButton.IsEnabled = SelectNoneButton.IsEnabled = SelectConfidentButton.IsEnabled = review;
+        SelectAllButton.IsEnabled = SelectNoneButton.IsEnabled = idle || review;
+        SelectConfidentButton.IsEnabled = review;
+        foreach (FolderRow row in _rows) row.SetPhase(idle, _stage == Stage.Searching);
         CloseButton.IsEnabled = !applying;
 
         RenameOthersCheck.IsEnabled = (idle || review) && RenameCheck.IsChecked == true;
@@ -377,11 +442,14 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         {
             Stage.Review => CheckedCount > 0 || renameOnly > 0,
             Stage.Applying => false,
+            Stage.Idle => ChosenCount > 0,
             _ => true
         };
         PrimaryButton.Content = _stage switch
         {
-            Stage.Idle => T("Начать поиск"),
+            Stage.Idle => ChosenCount < _rows.Count
+                ? string.Format(T("Начать поиск ({0})"), ChosenCount)
+                : T("Начать поиск"),
             Stage.Searching => T("Остановить"),
             Stage.Review => CheckedCount > 0
                 ? string.Format(T("Применить ({0})"), CheckedCount)
@@ -414,12 +482,19 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
 
     private void SelectAllButton_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var row in _rows.Where(r => r.HasOptions)) row.IsChecked = true;
+        if (_stage == Stage.Idle)
+            foreach (var row in _rows) row.ForSearch = true;
+        else
+            foreach (var row in _rows.Where(r => r.HasOptions)) row.IsChecked = true;
     }
 
     private void SelectNoneButton_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var row in _rows) row.IsChecked = false;
+        foreach (var row in _rows)
+        {
+            if (_stage == Stage.Idle) row.ForSearch = false;
+            else row.IsChecked = false;
+        }
     }
 
     private void SelectConfidentButton_Click(object sender, RoutedEventArgs e)
@@ -459,14 +534,16 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         bool skipFilled = SkipFilledCheck.IsChecked == true;
         SearchSources sources = SourcesPicker.Selected;
         bool queryAll = QueryAllCheck.IsChecked == true;
-        int total = _rows.Count;
+        List<FolderRow> chosen = _rows.Where(r => r.ForSearch).ToList();
+        foreach (FolderRow row in _rows.Where(r => !r.ForSearch)) row.SetStatus(T("Не выбран для поиска"));
+        int total = chosen.Count;
         int done = 0;
         int failuresInRow = 0;
         string? abortMessage = null;
 
         try
         {
-            foreach (FolderRow row in _rows)
+            foreach (FolderRow row in chosen)
             {
                 token.ThrowIfCancellationRequested();
                 row.SetStatus(T("Ищу…"));
@@ -923,6 +1000,13 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             {
                 PreviewResearchHint.Text = T("Введите хотя бы название трека.");
                 return;
+            }
+
+            // Трек, не участвовавший в общем поиске, ещё без тегов: без них сравнение и режим обложки ошиблись бы.
+            if (!row.Read)
+            {
+                await Task.Run(() => ReadCurrentTags(row), token);
+                row.NotifyRead();
             }
 
             SearchOutcome outcome = await SearchAsync(artist, title, string.Empty, token, SourcesPicker.Selected, queryAll: true);

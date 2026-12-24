@@ -33,7 +33,7 @@
                     <TextBlock Text="Экспериментально" FontSize="11" Opacity="0.8" />
                 </Border>
             </StackPanel>
-            <TextBlock Text="Для каждого трека ищется подходящий вариант в MusicBrainz, а если там нет уверенного совпадения — в iTunes и Deezer. В файлах ничего не меняется, пока вы не нажмёте «Применить»: сначала просмотрите результат, у ненужных треков снимите галочки или выберите другой вариант справа."
+            <TextBlock Text="Отметьте треки, для которых нужен поиск. Для каждого отмеченного ищется подходящий вариант в MusicBrainz, а если там нет уверенного совпадения — в iTunes и Deezer. В файлах ничего не меняется, пока вы не нажмёте «Применить»: сначала просмотрите результат, у ненужных треков снимите галочки или выберите другой вариант справа."
                        FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,10" />
 
             <Grid>
@@ -157,7 +157,7 @@
                             </Grid.ColumnDefinitions>
 
                             <CheckBox Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0"
-                                      IsChecked="{Binding IsChecked, Mode=TwoWay}" IsEnabled="{Binding HasOptions}" />
+                                      IsChecked="{Binding BoxChecked, Mode=TwoWay}" IsEnabled="{Binding BoxEnabled}" />
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
