@@ -12,7 +12,7 @@ internal static class UiStallProbe
     private const long LogGapMs = 250;
     private const int PosterFrames = 3;
 
-    private static readonly Stack<(long Started, DispatcherPriority Priority)> Running = new();
+    private static readonly Stack<(long Started, DispatcherPriority Priority, bool Pumped)> Running = new();
     private static readonly ConditionalWeakTable<DispatcherOperation, string> Posters = new();
     private static long _lastLoggedAt;
 
@@ -25,14 +25,19 @@ internal static class UiStallProbe
 
             Posters.AddOrUpdate(e.Operation, DescribePoster());
         };
-        dispatcher.Hooks.OperationStarted += (_, e) => Running.Push((Stopwatch.GetTimestamp(), e.Operation.Priority));
+        dispatcher.Hooks.OperationStarted += (_, e) =>
+        {
+            // Операция, внутри которой пошли другие, крутит свой цикл сообщений (модальное окно): это ожидание, а не зависание.
+            if (Running.TryPop(out var outer)) Running.Push(outer with { Pumped = true });
+            Running.Push((Stopwatch.GetTimestamp(), e.Operation.Priority, false));
+        };
         dispatcher.Hooks.OperationCompleted += (_, e) =>
         {
             if (Running.Count == 0) return;
 
-            (long started, DispatcherPriority priority) = Running.Pop();
+            (long started, DispatcherPriority priority, bool pumped) = Running.Pop();
             double elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            if (elapsed < ThresholdMs || Environment.TickCount64 - _lastLoggedAt < LogGapMs) return;
+            if (pumped || elapsed < ThresholdMs || Environment.TickCount64 - _lastLoggedAt < LogGapMs) return;
 
             _lastLoggedAt = Environment.TickCount64;
             string poster = Posters.TryGetValue(e.Operation, out string? who) ? who : "внутри WPF";
