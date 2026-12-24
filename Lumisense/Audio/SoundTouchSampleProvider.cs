@@ -24,6 +24,10 @@ internal sealed class SoundTouchSampleProvider : ISampleProvider
     private readonly SoundTouchProcessor _processor;
     private readonly float[] _inputBuffer = new float[4096];
     private readonly object _sync = new();
+    private double _tempo = 1.0;
+    private double _pitchSemiTones;
+    private double _rate = 1.0;
+    private int _parametersChanged;
     private readonly int _standardTailFadeFrames;
     private bool _isFlushed;
     private int _tailFadeFrames = -1;
@@ -62,22 +66,39 @@ internal sealed class SoundTouchSampleProvider : ISampleProvider
 
     public WaveFormat WaveFormat => _source.WaveFormat;
 
+    // Сеттеры не берут _sync: аудиопоток держит его и на время чтения файла, и UI замирал вместе с медленным диском.
     public double Tempo
     {
-        get { lock (_sync) return _processor.Tempo; }
-        set { lock (_sync) _processor.Tempo = value; }
+        get => Volatile.Read(ref _tempo);
+        set => SetParameter(ref _tempo, value);
     }
 
     public double PitchSemiTones
     {
-        get { lock (_sync) return _processor.PitchSemiTones; }
-        set { lock (_sync) _processor.PitchSemiTones = value; }
+        get => Volatile.Read(ref _pitchSemiTones);
+        set => SetParameter(ref _pitchSemiTones, value);
     }
 
     public double Rate
     {
-        get { lock (_sync) return _processor.Rate; }
-        set { lock (_sync) _processor.Rate = value; }
+        get => Volatile.Read(ref _rate);
+        set => SetParameter(ref _rate, value);
+    }
+
+    private void SetParameter(ref double field, double value)
+    {
+        Volatile.Write(ref field, value);
+        Volatile.Write(ref _parametersChanged, 1);
+    }
+
+    private void ApplyPendingParameters()
+    {
+        if (Interlocked.Exchange(ref _parametersChanged, 0) == 0)
+            return;
+
+        _processor.Tempo = Volatile.Read(ref _tempo);
+        _processor.PitchSemiTones = Volatile.Read(ref _pitchSemiTones);
+        _processor.Rate = Volatile.Read(ref _rate);
     }
 
     /// <summary>
@@ -145,6 +166,7 @@ internal sealed class SoundTouchSampleProvider : ISampleProvider
         {
             lock (_sync)
             {
+                ApplyPendingParameters();
                 if (_decisionPending)
                 {
                     _decisionPending = false;
