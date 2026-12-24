@@ -238,6 +238,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         Loaded += (_, _) => Owner = null;
         _owner = owner;
         FolderNameHeader.Text = folderName;
+        SourcesPicker.Load(owner.Settings);
 
         foreach (string path in files) _rows.Add(new FolderRow(path, OnRowChanged));
         RowsList.ItemsSource = _rows;
@@ -339,31 +340,6 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         });
     }
 
-    // ----- Источники -----
-
-    private SearchSources SelectedSources
-    {
-        get
-        {
-            var sources = SearchSources.None;
-            if (SourceMusicBrainzCheck.IsChecked == true) sources |= SearchSources.MusicBrainz;
-            if (SourceItunesCheck.IsChecked == true) sources |= SearchSources.Itunes;
-            if (SourceDeezerCheck.IsChecked == true) sources |= SearchSources.Deezer;
-            if (SourceYandexCheck.IsChecked == true) sources |= SearchSources.Yandex;
-            if (SourceYouTubeMusicCheck.IsChecked == true) sources |= SearchSources.YouTubeMusic;
-            return sources;
-        }
-    }
-
-    private void SourceOption_Changed(object sender, RoutedEventArgs e)
-    {
-        // Событие приходит и во время InitializeComponent, когда часть элементов ещё не создана.
-        if (SourceMusicBrainzCheck is null || SourceItunesCheck is null || SourceDeezerCheck is null || SourceYandexCheck is null || SourceYouTubeMusicCheck is null) return;
-
-        // Хотя бы один источник должен остаться, иначе искать негде.
-        if (SelectedSources == SearchSources.None && sender is CheckBox box) box.IsChecked = true;
-    }
-
     private void CoverModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (PreviewCovers is null) return;
@@ -385,7 +361,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         bool applying = _stage == Stage.Applying;
 
         SkipFilledCheck.IsEnabled = idle;
-        SourceMusicBrainzCheck.IsEnabled = SourceItunesCheck.IsEnabled = SourceDeezerCheck.IsEnabled = SourceYandexCheck.IsEnabled = SourceYouTubeMusicCheck.IsEnabled = QueryAllCheck.IsEnabled = idle;
+        // На просмотре источники тоже меняются: по ним работает повторный поиск одного трека.
+        SourcesPicker.IsEnabled = idle || review;
+        QueryAllCheck.IsEnabled = idle;
         PreviewResearchButton.IsEnabled = review && RowsList.SelectedItem is FolderRow;
         CoverModeCombo.IsEnabled = idle || review;
         RenameCheck.IsEnabled = idle || review;
@@ -479,7 +457,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         UpdateUi();
 
         bool skipFilled = SkipFilledCheck.IsChecked == true;
-        SearchSources sources = SelectedSources;
+        SearchSources sources = SourcesPicker.Selected;
         bool queryAll = QueryAllCheck.IsChecked == true;
         int total = _rows.Count;
         int done = 0;
@@ -936,7 +914,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
                 return;
             }
 
-            SearchOutcome outcome = await SearchAsync(artist, title, string.Empty, token, SelectedSources, queryAll: true);
+            SearchOutcome outcome = await SearchAsync(artist, title, string.Empty, token, SourcesPicker.Selected, queryAll: true);
             row.SetCandidates(outcome.Candidates);
             PreviewResearchHint.Text = outcome.Candidates.Count > 0
                 ? string.Format(T("Найдено вариантов: {0}. Выберите нужный в списке справа от трека."), outcome.Candidates.Count)

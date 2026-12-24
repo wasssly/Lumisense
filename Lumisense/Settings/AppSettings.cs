@@ -471,6 +471,8 @@ public class AppSettings
     // Дополнительно определять трек по звуковому отпечатку (нужны fpcalc и ключ приложения AcoustID).
     public bool AutoMetadataFingerprint { get; set; }
     public string AcoustIdApiKey { get; set; } = string.Empty;
+    // Отмеченные источники тегов (биты AutoMetadataService.SearchSources); 7 — MusicBrainz, iTunes и Deezer.
+    public int AutoMetadataSourceFlags { get; set; } = 7;
 
     // Фон у каждой кнопки ряда управления главного окна (плашка под значком), во всех видах.
     public bool ControlButtonsBackground { get; set; } = true;

@@ -298,6 +298,7 @@ public static class LumiProfileIO
         target.CenterControlsBackground = source.CenterControlsBackground;
         target.AutoMetadataEnabled = source.AutoMetadataEnabled;
         target.AutoMetadataFingerprint = source.AutoMetadataFingerprint;
+        target.AutoMetadataSourceFlags = source.AutoMetadataSourceFlags;
         target.ControlButtonsBackground = source.ControlButtonsBackground;
         target.PlayButtonAccentBackground = source.PlayButtonAccentBackground;
         target.PlayButtonRound = source.PlayButtonRound;

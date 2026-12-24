@@ -60,23 +60,7 @@
                 <Border Grid.Column="1" Margin="6,0,6,0" Padding="14,10" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
                     <StackPanel>
                         <TextBlock Text="Источники" FontSize="12" FontWeight="SemiBold" Opacity="0.6" Margin="0,0,0,8" />
-                        <WrapPanel>
-                            <CheckBox x:Name="SourceMusicBrainzCheck" Content="MusicBrainz" IsChecked="True" Margin="0,0,14,6"
-                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                            <CheckBox x:Name="SourceItunesCheck" Content="iTunes" IsChecked="True" Margin="0,0,14,6"
-                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                            <CheckBox x:Name="SourceDeezerCheck" Content="Deezer" IsChecked="True" Margin="0,0,14,6"
-                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                        </WrapPanel>
-                        <TextBlock Text="Неофициальные" FontSize="11" Opacity="0.55" Margin="0,2,0,4" />
-                        <WrapPanel>
-                            <CheckBox x:Name="SourceYandexCheck" Content="Yandex Music" Margin="0,0,14,0"
-                                      ToolTip="Неофициальный доступ без ключа: может перестать работать без предупреждения"
-                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                            <CheckBox x:Name="SourceYouTubeMusicCheck" Content="YouTube Music"
-                                      ToolTip="Неофициальный доступ без ключа: может перестать работать без предупреждения"
-                                      Checked="SourceOption_Changed" Unchecked="SourceOption_Changed" />
-                        </WrapPanel>
+                        <local:SearchSourcesPicker x:Name="SourcesPicker" />
                     </StackPanel>
                 </Border>
 
@@ -290,9 +274,9 @@
                         <ui:TextBox x:Name="PreviewQueryArtist" PlaceholderText="Исполнитель" Margin="0,0,0,4" />
                         <ui:TextBox x:Name="PreviewQueryTitle" PlaceholderText="Название" />
 
-                        <ui:Button x:Name="PreviewResearchButton" Content="Искать этот трек во всех источниках" Appearance="Secondary"
+                        <ui:Button x:Name="PreviewResearchButton" Content="Искать этот трек в выбранных источниках" Appearance="Secondary"
                                    HorizontalAlignment="Stretch" Margin="0,12,0,0" Click="ResearchButton_Click" IsEnabled="False"
-                                   ToolTip="Спросит MusicBrainz, iTunes и Deezer только про этот трек и заменит список вариантов справа от него" />
+                                   ToolTip="Спросит все отмеченные источники только про этот трек и заменит список вариантов справа от него" />
                         <TextBlock x:Name="PreviewResearchHint" FontSize="11" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
                     </StackPanel>
                 </ScrollViewer>

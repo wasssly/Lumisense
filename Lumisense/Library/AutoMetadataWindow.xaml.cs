@@ -46,6 +46,7 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         FileNameHeader.Text = Path.GetFileName(filePath);
         if (owner is not null) Owner = owner;
 
+        SourcesPicker.Load(settings);
         if (currentCover is not null) CurrentCoverImage.Source = Decode(currentCover);
         FingerprintButton.Visibility = settings is { AutoMetadataFingerprint: true } ? Visibility.Visible : Visibility.Collapsed;
 
@@ -79,7 +80,7 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         StatusText.Text = LocalizationService.Translate(status);
         StatusText.Foreground = (Brush)FindResource("TextFillColorPrimaryBrush");
         LoadingIndicator.Visibility = Visibility.Visible;
-        FingerprintButton.IsEnabled = false;
+        FingerprintButton.IsEnabled = SearchAgainButton.IsEnabled = false;
         CandidatesList.ItemsSource = null;
         CandidatesList.Visibility = CandidatesLabel.Visibility = DiffSection.Visibility = Visibility.Collapsed;
         ApplyButton.IsEnabled = false;
@@ -89,22 +90,22 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
     private void EndOperation(string? message, bool error = false)
     {
         LoadingIndicator.Visibility = Visibility.Collapsed;
-        FingerprintButton.IsEnabled = true;
+        FingerprintButton.IsEnabled = SearchAgainButton.IsEnabled = true;
         StatusText.Text = message is null ? string.Empty : LocalizationService.Translate(message);
         StatusText.Foreground = (Brush)FindResource(error ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush");
     }
 
     private async Task SearchByTagsAsync()
     {
-        var token = BeginOperation("Ищу в MusicBrainz, iTunes и Deezer…");
+        var token = BeginOperation("Ищу в выбранных источниках…");
         try
         {
             var (guessArtist, guessTitle) = GuessFromFileName(_filePath);
             string title = _current.Title.Trim().Length > 0 ? _current.Title : guessTitle;
             string artist = _current.Artist.Trim().Length > 0 ? _current.Artist : guessArtist;
 
-            // Если MusicBrainz ничего уверенного не дал, подключаются iTunes и Deezer.
-            var outcome = await AutoMetadataService.SearchAsync(artist, title, _current.Album, token);
+            // Трек один, поэтому спрашиваются все отмеченные источники. Альбом не передаётся: опечатка в нём сузила бы поиск до нуля.
+            var outcome = await AutoMetadataService.SearchAsync(artist, title, string.Empty, token, SourcesPicker.Selected, queryAll: true);
             var list = outcome.Candidates;
             string failed = string.Join(", ", outcome.FailedSources);
             if (list.Count == 0 && failed.Length > 0)
@@ -134,6 +135,8 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
             EndOperation("Не получилось выполнить поиск. Попробуйте позже.", error: true);
         }
     }
+
+    private async void SearchAgainButton_Click(object sender, RoutedEventArgs e) => await SearchByTagsAsync();
 
     private async void FingerprintButton_Click(object sender, RoutedEventArgs e)
     {

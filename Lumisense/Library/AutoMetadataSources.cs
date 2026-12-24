@@ -48,6 +48,7 @@ public static partial class AutoMetadataService
         // Неофициальные источники без ключей: в All не входят, включаются только явным выбором.
         Yandex = 8,
         YouTubeMusic = 16,
+        NetEase = 32,
         All = MusicBrainz | Itunes | Deezer
     }
 
@@ -157,6 +158,7 @@ public static partial class AutoMetadataService
             if (sources.HasFlag(SearchSources.Deezer)) secondary.Add(("Deezer", SearchDeezerAsync));
             if (sources.HasFlag(SearchSources.Yandex)) secondary.Add(("Yandex Music", SearchYandexAsync));
             if (sources.HasFlag(SearchSources.YouTubeMusic)) secondary.Add(("YouTube Music", SearchYouTubeMusicAsync));
+            if (sources.HasFlag(SearchSources.NetEase)) secondary.Add(("NetEase", SearchNetEaseAsync));
 
             foreach (var (name, search) in secondary)
             {

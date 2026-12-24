@@ -66,6 +66,29 @@ public class AutoMetadataUnofficialTests
     }
 
     [Fact]
+    public void ParseNetEase_ReadsTrackFields()
+    {
+        const string json = """
+        {"result":{"songs":[{"name":"Get Lucky","dt":369684,"no":8,"publishTime":1368979200000,
+          "ar":[{"name":"Daft Punk"},{"name":"Pharrell Williams"}],
+          "al":{"name":"Random Access Memories","picUrl":"http://p1.music.126.net/a.jpg"}}]}}
+        """;
+
+        var c = Assert.Single(AutoMetadataService.ParseNetEase(json, "Daft Punk", "Get Lucky"));
+
+        Assert.Equal(("Get Lucky", "Daft Punk, Pharrell Williams", "Random Access Memories", 2013, 8, 369),
+            (c.Title, c.Artist, c.Album, c.Year, c.TrackNumber, c.DurationSeconds));
+        Assert.Equal("https://p1.music.126.net/a.jpg?param=1000y1000", c.CoverUrl);
+        Assert.Equal(100, c.Score);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"result\":\"a1b2c3\"}")]
+    [InlineData("{\"result\":{\"songs\":null}}")]
+    public void ParseNetEase_ToleratesMissingParts(string json) =>
+        Assert.Empty(AutoMetadataService.ParseNetEase(json, "a", "b"));
+
     [Theory]
     [InlineData("Buckshot;fakemink", "Buckshot|fakemink")]
     [InlineData("A feat. B", "A|B")]
@@ -78,6 +101,7 @@ public class AutoMetadataUnofficialTests
 
     public void SearchSourcesAll_DoesNotIncludeUnofficial()
     {
+        Assert.False(AutoMetadataService.SearchSources.All.HasFlag(AutoMetadataService.SearchSources.NetEase));
         Assert.False(AutoMetadataService.SearchSources.All.HasFlag(AutoMetadataService.SearchSources.Yandex));
         Assert.False(AutoMetadataService.SearchSources.All.HasFlag(AutoMetadataService.SearchSources.YouTubeMusic));
     }

@@ -5,13 +5,15 @@ using System.Text.RegularExpressions;
 
 namespace Lumisense;
 
-// Неофициальные источники без ключей: Яндекс Музыка и YouTube Music (внутренний youtubei). Формат ответа может
+// Неофициальные источники без ключей: Яндекс Музыка, YouTube Music (внутренний youtubei) и NetEase Cloud Music. Формат ответа может
 // измениться, поэтому они выключены по умолчанию (SearchSources.All их не включает), а разбор терпим к пустым полям.
 // Оценка считается так же, как у iTunes и Deezer.
 public static partial class AutoMetadataService
 {
     private static readonly RateGate YandexGate = new(TimeSpan.FromMilliseconds(800));
     private static readonly RateGate YouTubeMusicGate = new(TimeSpan.FromSeconds(1.5));
+
+    private static readonly RateGate NetEaseGate = new(TimeSpan.FromSeconds(1));
 
     // Фильтр «Песни» в поиске YouTube Music (тот же, что использует ytmusicapi).
     private const string YouTubeMusicSongsFilter = "EgWKAQIIAWoMEA4QChADEAQQCRAF";
@@ -71,6 +73,68 @@ public static partial class AutoMetadataService
             int score = MatchScore(queryArtist, queryTitle, artist, title);
             if (score >= MinSecondarySourceScore)
                 result.Add(new Candidate(title, artist, album, year, number, null, score, "Yandex Music", seconds, coverUrl));
+        }
+
+        return result.OrderByDescending(x => x.Score).Take(6).ToList();
+    }
+
+    // ----- NetEase Cloud Music -----
+
+    public static async Task<List<Candidate>> SearchNetEaseAsync(string artist, string title, string album, CancellationToken token)
+    {
+        title = title.Trim();
+        artist = artist.Trim();
+        if (title.Length == 0) return new List<Candidate>();
+
+        await NetEaseGate.WaitAsync(token);
+        string text = Uri.EscapeDataString($"{artist} {title}".Trim());
+        using var response = await CoverArtProviders.Http.GetAsync($"https://music.163.com/api/cloudsearch/pc?s={text}&type=1&limit=12", token);
+        response.EnsureSuccessStatusCode();
+        string json = Encoding.UTF8.GetString(await CoverArtProviders.ReadBytesWithLimitAsync(response.Content, CoverArtProviders.MaxApiJsonBytes, token));
+        return ParseNetEase(json, artist, title);
+    }
+
+    // Ответ вида {"result":{"songs":[{"name","dt","no","publishTime","ar":[{"name"}],"al":{"name","picUrl"}}]}}.
+    // Иногда вместо объекта result приходит зашифрованная строка: такой ответ считается пустым.
+    internal static List<Candidate> ParseNetEase(string json, string queryArtist, string queryTitle)
+    {
+        var result = new List<Candidate>();
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("result", out var r) || r.ValueKind != JsonValueKind.Object
+            || !r.TryGetProperty("songs", out var items) || items.ValueKind != JsonValueKind.Array) return result;
+
+        foreach (var item in items.EnumerateArray())
+        {
+            string title = item.TryGetProperty("name", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
+            if (title.Length == 0) continue;
+
+            var names = new List<string>();
+            if (item.TryGetProperty("ar", out var artists) && artists.ValueKind == JsonValueKind.Array)
+                foreach (var a in artists.EnumerateArray())
+                    if (a.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String && n.GetString() is { Length: > 0 } name) names.Add(name);
+            string artist = string.Join(", ", names);
+
+            string album = "";
+            string? coverUrl = null;
+            if (item.TryGetProperty("al", out var al) && al.ValueKind == JsonValueKind.Object)
+            {
+                album = al.TryGetProperty("name", out var an) && an.ValueKind == JsonValueKind.String ? an.GetString() ?? "" : "";
+                // Ссылки приходят по http, а обложки качаются только по https.
+                if (al.TryGetProperty("picUrl", out var pic) && pic.ValueKind == JsonValueKind.String && pic.GetString() is { Length: > 0 } picUrl)
+                    coverUrl = Regex.Replace(picUrl, "^http://", "https://") + "?param=1000y1000";
+            }
+
+            int year = item.TryGetProperty("publishTime", out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt64(out long published)
+                       && published > 0 && published < 4_102_444_800_000
+                ? DateTimeOffset.FromUnixTimeMilliseconds(published).Year : 0;
+            int number = item.TryGetProperty("no", out var no) && no.ValueKind == JsonValueKind.Number && no.TryGetInt32(out int num) ? num : 0;
+            int seconds = item.TryGetProperty("dt", out var dt) && dt.ValueKind == JsonValueKind.Number && dt.TryGetInt32(out int ms) ? ms / 1000 : 0;
+
+            // Запрос обычно называет одного исполнителя, а каталог перечисляет всех участников.
+            int score = Math.Max(MatchScore(queryArtist, queryTitle, artist, title),
+                names.Count > 1 ? MatchScore(queryArtist, queryTitle, names[0], title) : 0);
+            if (score >= MinSecondarySourceScore)
+                result.Add(new Candidate(title, artist, album, year, number, null, score, "NetEase", seconds, coverUrl));
         }
 
         return result.OrderByDescending(x => x.Score).Take(6).ToList();
