@@ -20,43 +20,31 @@
         <!-- Размер и насыщенность шрифта у всех строк одинаковы: смена активной строки не перекомпоновывает список.
              Прозрачность, подложка, полоска и масштаб текста выставляются из NowPlayingWindow.ApplyLyricLineStates
              по настройкам выделения; здесь только заготовка с неактивным видом. -->
+        <!-- Стиль контейнера отвечает только за устойчивую геометрию элемента списка. Визуальное состояние строки
+             полностью принадлежит NowPlayingLyricsLine: один TextBlock, один эффект за раз, одна система анимаций. -->
         <Style x:Key="LyricsLineStyle" TargetType="ListBoxItem">
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
-            <!-- Неактивная строка — белый с прозрачностью 0,65. Яркость строк меняется через альфа-канал цвета текста, а не через
-                 Opacity элемента: при Opacity меньше 1 WPF рисует строку через промежуточную поверхность, и в момент, когда
-                 прозрачность достигает 1, свечение активной строки внезапно менялось. -->
-            <Setter Property="Foreground" Value="#A6FFFFFF" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Root" CornerRadius="12" Background="{TemplateBinding Background}">
-                            <Grid>
-                                <Border x:Name="Bar" Width="3" CornerRadius="2" Margin="4,8" HorizontalAlignment="Left"
-                                        Background="White" Opacity="0" />
-                                <!-- Три слоя одного текста: чёткий, размытый и свечение. Размытие и свечение — копии с эффектом (его создаёт код),
-                                     а меняется только прозрачность слоёв, поэтому у чёткого текста эффекта нет и способ его отрисовки
-                                     не переключается в конце перехода (код — NowPlayingWindow.ApplyLyricLineStates). -->
-                                <Grid x:Name="Content" Margin="{TemplateBinding Padding}"
-                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                      RenderTransformOrigin="0,0.5" SnapsToDevicePixels="True">
-                                    <TextBlock x:Name="GlowText" Text="{Binding Content.Text, RelativeSource={RelativeSource TemplatedParent}}"
-                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Foreground="White" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False" />
-                                    <TextBlock x:Name="BlurText" Text="{Binding Content.Text, RelativeSource={RelativeSource TemplatedParent}}"
-                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False" />
-                                    <TextBlock x:Name="SharpText" Text="{Binding Content.Text, RelativeSource={RelativeSource TemplatedParent}}"
-                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </Grid>
+                        <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="False">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <DataTemplate x:Key="NowPlayingLyricsLineTemplate">
+            <local:NowPlayingLyricsLine />
+        </DataTemplate>
 
         <!-- Кнопка-«таблетка» выбора источника в панели поиска текста. -->
         <Style x:Key="LyricsSourceChipStyle" TargetType="RadioButton">
@@ -339,10 +327,12 @@
                                 <ListBox x:Name="SyncedLyricsList" BorderThickness="0" Background="Transparent" FontSize="18"
                                          TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale" TextOptions.TextHintingMode="Animated"
                                          ItemContainerStyle="{StaticResource LyricsLineStyle}"
+                                         ItemTemplate="{StaticResource NowPlayingLyricsLineTemplate}"
                                          SelectionChanged="SyncedLyricsList_SelectionChanged"
                                          PreviewMouseLeftButtonDown="SyncedLyricsList_PreviewMouseLeftButtonDown"
                                          PreviewMouseLeftButtonUp="SyncedLyricsList_PreviewMouseLeftButtonUp"
                                          ScrollViewer.CanContentScroll="False"
+                                         UseLayoutRounding="False"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          ScrollViewer.VerticalScrollBarVisibility="Hidden">
                                 </ListBox>

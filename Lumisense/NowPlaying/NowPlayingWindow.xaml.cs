@@ -140,43 +140,19 @@ public partial class NowPlayingWindow : Window
         "AnimatedScrollOffset", typeof(double), typeof(NowPlayingWindow),
         new PropertyMetadata(0.0, (d, e) =>
         {
-            if (d is not ScrollViewer viewer || e.NewValue is not double offset) return;
-            // Каждый кадр — целое число физических пикселей: размытые строки с эффектом привязаны к пикселям, а чёткие нет, и при дробном
-            // смещении соседние строки сдвигались относительно друг друга на пиксель.
-            double pixels = LyricsPixelsPerUnit(viewer);
-            viewer.ScrollToVerticalOffset(Math.Round(offset * pixels) / pixels);
+            if (d is not ScrollViewer viewer || e.NewValue is not double offset || double.IsNaN(offset)) return;
+            // ScrollViewer принимает DIP. Не округляем каждый кадр до пикселя: все строки остаются в одной
+            // системе координат и двигаются вместе без независимых микроскачков.
+            viewer.ScrollToVerticalOffset(Math.Clamp(offset, 0, viewer.ScrollableHeight));
         }));
 
     // Построчный пружинный сдвиг для перехода «Как в Apple Music».
     private readonly LyricsLineSpringShifter _lineShifter = new();
 
-    // Сколько физических пикселей в одной единице списка текста: масштаб экрана, умноженный на сжатие содержимого окна.
-    private static double LyricsPixelsPerUnit(FrameworkElement element)
-    {
-        double dpi = VisualTreeHelper.GetDpi(element).DpiScaleY;
-        double inner = 1;
-        try
-        {
-            Window? window = Window.GetWindow(element);
-            if (window is not null)
-            {
-                GeneralTransform transform = element.TransformToAncestor(window);
-                inner = Math.Abs(transform.Transform(new Point(0, 1)).Y - transform.Transform(new Point(0, 0)).Y);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            // Список ещё не в дереве окна.
-        }
-
-        double result = dpi * (inner > 0.01 ? inner : 1);
-        return result > 0.01 ? result : 1;
-    }
-
     // Активная строка стоит по вертикали в центре списка, а не у нижнего края, как после ScrollIntoView.
     private void SmoothScrollLyricsToLine(LyricLine line)
     {
-        // CanContentScroll=False: смещение, высота области и контейнера — в одних единицах (пикселях).
+        // CanContentScroll=False: смещение, высота области и контейнера — в одних DIP.
         SyncedLyricsList.UpdateLayout();
         if (UpdateLyricsEndPadding()) SyncedLyricsList.UpdateLayout();
         var container = SyncedLyricsList.ItemContainerGenerator.ContainerFromItem(line) as FrameworkElement;
@@ -198,13 +174,15 @@ public partial class NowPlayingWindow : Window
             itemTop.Y -= _lineShifter.CurrentShift(container);
             double viewportHeight = Math.Min(viewer.ViewportHeight, SyncedLyricsList.ActualHeight);
             double maxOffset = Math.Max(0, viewer.ExtentHeight - viewer.ViewportHeight);
-            // Смещение кратно физическому пикселю (с учётом масштаба экрана и сжатия содержимого окна): иначе строки, у которых
-            // размытая копия привязана к пикселям, а чёткий текст нет, стояли по-разному и «дёргались» на пиксель.
+            // Весь список прокручивается дробными DIP без покадрового округления.
             string transition = LyricsTransitionStyle.Normalize(_owner.Settings.SyncedLyricsTransition);
-            double pixelsPerUnit = LyricsPixelsPerUnit(SyncedLyricsList);
             double rawTarget = viewer.VerticalOffset + itemTop.Y - (viewportHeight - container.ActualHeight) * LyricsTransitionStyle.AnchorFraction(transition);
-            double target = Math.Clamp(Math.Round(rawTarget * pixelsPerUnit) / pixelsPerUnit, 0, Math.Floor(maxOffset * pixelsPerUnit) / pixelsPerUnit);
-            double scrollMs = LyricsTransitionStyle.ScrollMs(transition, 520);
+            double target = Math.Clamp(rawTarget, 0, maxOffset);
+            // Smooth line-state animation is 420 ms. Use the same duration for the list offset
+            // so the active row doesn't keep drifting after its scale/glow transition has settled.
+            double scrollMs = transition == LyricsTransitionStyle.Smooth
+                ? LyricsTransitionStyle.LineMs(transition)
+                : LyricsTransitionStyle.ScrollMs(transition, 520);
 
             if (scrollMs <= 0 || AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Lyrics))
             {
@@ -1359,8 +1337,8 @@ public partial class NowPlayingWindow : Window
     private const double InactiveLineOpacity = 0.65;
     private const double MinimumInactiveOpacity = 0.15;
 
-    // Подложка, полоска, масштаб и затухание строк зависят от настроек выделения и от расстояния до активной строки,
-    // поэтому задаются кодом, а не триггерами шаблона. Строки вне диапазона не трогаем: их цель не изменилась.
+    // NowPlayingLyricsLine сам управляет одним TextBlock и его единственным Effect. Здесь вычисляется только
+    // целевое состояние строки из настроек и расстояния до активной метки.
     private void ApplyLyricLineStates(int fromIndex, int toIndex, bool animate)
     {
         AppSettings settings = _owner.Settings;
@@ -1374,257 +1352,128 @@ public partial class NowPlayingWindow : Window
         double activeScale = LyricsHighlightStyle.ScaleFactor(settings.SyncedLyricsScalePercent);
         double glowRadius = LyricsHighlightStyle.GlowBlurRadius(settings.SyncedLyricsGlowStrength);
         double glowOpacity = LyricsHighlightStyle.GlowOpacity(settings.SyncedLyricsGlowStrength);
-        int visibleRadius = LyricsHighlightStyle.VisibleRadius(LyricsHighlightStyle.NormalizeVisibleLines(settings.SyncedLyricsVisibleLines));
+        int visibleRadius = LyricsHighlightStyle.VisibleRadius(
+            LyricsHighlightStyle.NormalizeVisibleLines(settings.SyncedLyricsVisibleLines));
         string transition = LyricsTransitionStyle.Normalize(settings.SyncedLyricsTransition);
-        bool animateNow = animate && transition != LyricsTransitionStyle.None
+        bool animateNow = animate
+            && transition != LyricsTransitionStyle.None
             && !AccessibilityPreferences.ShouldReduceMotion(settings, AnimationAreas.Lyrics);
-        _lineDuration = new Duration(TimeSpan.FromMilliseconds(Math.Max(1, LyricsTransitionStyle.LineMs(transition))));
-        _lineEase = LyricsTransitionStyle.LineEase(transition);
-        double originX = LyricsTextAlignmentMode.ToTextAlignment(settings.LyricsTextAlignment) switch
-        {
-            TextAlignment.Center => 0.5,
-            TextAlignment.Right => 1.0,
-            _ => 0.0,
-        };
-        // Увеличенный текст не должен упираться в край списка, поэтому при включённом масштабе у строк шире поля.
-        double sidePadding = scale ? LyricsHighlightStyle.ScaleSidePadding(settings.SyncedLyricsScalePercent) : 14;
-        var padding = new Thickness(sidePadding, 10, sidePadding, 10);
+        TimeSpan duration = animateNow
+            ? TimeSpan.FromMilliseconds(Math.Max(1, LyricsTransitionStyle.LineMs(transition)))
+            : TimeSpan.Zero;
+        IEasingFunction easing = LyricsTransitionStyle.LineEase(transition);
+        TextAlignment alignment = LyricsTextAlignmentMode.ToTextAlignment(settings.LyricsTextAlignment);
+        double sidePadding = scale
+            ? LyricsHighlightStyle.ScaleSidePadding(settings.SyncedLyricsScalePercent)
+            : 14;
         int anchor = Math.Max(_activeLyricIndex, -1);
 
-        for (int i = Math.Max(0, fromIndex); i <= Math.Min(_syncedLines.Count - 1, toIndex); i++)
+        int first = Math.Max(0, fromIndex);
+        int last = Math.Min(_syncedLines.Count - 1, toIndex);
+        for (int i = first; i <= last; i++)
         {
-            if (SyncedLyricsList.ItemContainerGenerator.ContainerFromIndex(i) is not ListBoxItem item) continue;
+            if (SyncedLyricsList.ItemContainerGenerator.ContainerFromIndex(i) is not ListBoxItem item)
+                continue;
+
+            item.ApplyTemplate();
+            NowPlayingLyricsLine? lineVisual = FindVisualChild<NowPlayingLyricsLine>(item);
+            if (lineVisual is null)
+                continue;
 
             bool active = i == _activeLyricIndex;
             int distance = Math.Abs(i - anchor);
-            // Волна Apple Music: строки ниже активной подхватывают движение по очереди.
-            _lineDelay = LyricsTransitionStyle.LineDelay(transition, i > anchor && anchor >= 0 ? i - anchor : 0);
             double opacity = active
                 ? 1.0
-                : fade ? Math.Clamp(InactiveLineOpacity - fadeStep * (distance - 1), MinimumInactiveOpacity, InactiveLineOpacity) : InactiveLineOpacity;
+                : fade
+                    ? Math.Clamp(InactiveLineOpacity - fadeStep * (distance - 1), MinimumInactiveOpacity, InactiveLineOpacity)
+                    : InactiveLineOpacity;
 
-            // За пределами окна видимых строк текст скрыт, а крайние строки окна — вполовину бледнее.
-            bool inWindow = active || distance <= visibleRadius;
-            if (!inWindow) opacity = 0;
-            else if (!active && visibleRadius > 0 && distance == visibleRadius) opacity *= 0.55;
+            bool inWindow = active || visibleRadius == int.MaxValue || distance <= visibleRadius;
+            if (!inWindow)
+                opacity = 0;
+            else if (!active && visibleRadius > 0 && distance == visibleRadius)
+                opacity *= 0.55;
+
             item.IsHitTestVisible = inWindow;
 
-            item.Padding = padding;
-            // Размытая строка: чёткий текст гаснет альфа-каналом, а размытая копия проявляется. Opacity у чёткого текста не трогаем:
-            // при Opacity меньше 1 WPF рисует его через промежуточную поверхность, и строка смещалась на пиксель.
-            // Радиус размытия у слоя один на все строки и не меняется: при смене радиуса менялись границы эффекта, и строка смещалась
-            // на пиксель. Степень размытия по расстоянию задают доли прозрачности чёткого и размытого слоёв.
-            double blurShare = blur && inWindow && !active && distance <= LyricsHighlightStyle.BlurReachLines
-                ? Math.Min(distance, 4) / 4.0
+            // У неактивных строк радиус зависит только от расстояния до активной. Уходящая строка
+            // получает ровно тот же радиус, что и любая другая строка на таком же расстоянии.
+            double blurRadius = blur && !active && distance <= LyricsHighlightStyle.BlurReachLines
+                ? LyricsHighlightStyle.BlurRadius(settings.SyncedLyricsBlurStrength, distance)
                 : 0;
-            if (LyricsHighlightStyle.BlurRadius(settings.SyncedLyricsBlurStrength, 4) < 0.05) blurShare = 0;
-            bool blurred = blurShare > 0;
-            AnimateTextAlpha(item, opacity * (1 - blurShare), animateNow);
 
-            item.ApplyTemplate();
-            if (item.Template?.FindName("Bar", item) is Border barElement)
-                AnimateOpacity(barElement, active && bar ? 1.0 : 0.0, animateNow);
+            bool glowHere = active && glow;
+            double targetScale = active && scale ? activeScale : 1.0;
+            Color pillColor = active && pill
+                ? Color.FromArgb(0x3B, 0xFF, 0xFF, 0xFF)
+                : Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF);
+            TimeSpan delay = animateNow
+                ? LyricsTransitionStyle.LineDelay(transition, i > anchor && anchor >= 0 ? i - anchor : 0)
+                : TimeSpan.Zero;
 
-            if (item.Template?.FindName("Content", item) is FrameworkElement content &&
-                item.Template.FindName("BlurText", item) is UIElement blurLayer &&
-                item.Template.FindName("GlowText", item) is UIElement glowLayer)
-            {
-                SetLayerBlur(blurLayer, LyricsHighlightStyle.BlurRadius(settings.SyncedLyricsBlurStrength, 4), false);
-                if (blurLayer is TextBlock blurText)
-                    // Своя кисть слоя: Foreground у TextBlock без локального значения возвращает унаследованную кисть строки.
-                    AnimateBrushAlpha(() => blurText.ReadLocalValue(TextBlock.ForegroundProperty) as Brush, brush => blurText.Foreground = brush, opacity * blurShare, animateNow);
-                SetLayerOpacity(blurLayer, blurred ? 1 : 0, animateNow);
-
-                bool glowHere = active && glow;
-                if (glowHere) SetLayerBlur(glowLayer, glowRadius, false);
-                // Свечение разгорается чуть позже текста: пока текст полупрозрачен, сквозь него просвечивает яркая середина свечения.
-                TimeSpan savedDelay = _lineDelay;
-                if (glowHere && animateNow) _lineDelay += TimeSpan.FromMilliseconds(_lineDuration.TimeSpan.TotalMilliseconds * 0.3);
-                SetLayerOpacity(glowLayer, glowHere ? glowOpacity : 0, animateNow);
-                _lineDelay = savedDelay;
-
-                content.RenderTransformOrigin = new Point(originX, 0.5);
-                // Трансформ из шаблона заморожен и не анимируется, поэтому у каждой строки заводим собственный.
-                if (content.RenderTransform is not ScaleTransform { IsFrozen: false } transform)
-                {
-                    transform = new ScaleTransform(1, 1);
-                    content.RenderTransform = transform;
-                }
-                double target = active && scale ? activeScale : 1.0;
-                AnimateScale(transform, target, animateNow);
-            }
-
-            AnimatePillColor(item, active && pill ? Color.FromArgb(0x3B, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), animateNow);
+            lineVisual.ApplyVisualState(
+                opacity,
+                glowHere,
+                glowRadius,
+                glowOpacity,
+                blurRadius,
+                targetScale,
+                active && bar,
+                pillColor,
+                SyncedLyricsList.FontSize,
+                alignment,
+                sidePadding,
+                duration,
+                easing,
+                delay,
+                animateNow);
         }
-
-        _lineDelay = TimeSpan.Zero;
     }
 
-    // Строки, чьё состояние могло измениться при смене активной: две строки или, при затухании, окрестность обеих.
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        if (parent is FrameworkElement frameworkElement)
+            frameworkElement.ApplyTemplate();
+
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+                return match;
+            if (FindVisualChild<T>(child) is { } nested)
+                return nested;
+        }
+        return null;
+    }
+
+    // Строки, чьё состояние могло измениться при смене активной: две строки или окрестность,
+    // где меняются затухание, размытие и ограничение числа видимых строк.
     private void ApplyLyricLineStatesForChange(int previous, int current)
     {
         AppSettings settings = _owner.Settings;
         int visible = LyricsHighlightStyle.NormalizeVisibleLines(settings.SyncedLyricsVisibleLines);
         if (settings.SyncedLyricsFadeDistantLines || settings.SyncedLyricsBlurInactive || visible > 0)
         {
-            // Затронуты строки, у которых цель зависит от расстояния до активной: окрестность старой и новой позиции.
             int fadeReach = settings.SyncedLyricsFadeDistantLines
-                ? (int)Math.Ceiling((InactiveLineOpacity - MinimumInactiveOpacity) / LyricsHighlightStyle.FadeStep(settings.SyncedLyricsFadeStrength)) + 1
+                ? (int)Math.Ceiling((InactiveLineOpacity - MinimumInactiveOpacity)
+                    / LyricsHighlightStyle.FadeStep(settings.SyncedLyricsFadeStrength)) + 1
                 : 0;
-            int blurReach = settings.SyncedLyricsBlurInactive ? Math.Min(LyricsHighlightStyle.BlurReachLines, visible > 0 ? LyricsHighlightStyle.VisibleRadius(visible) : LyricsHighlightStyle.BlurReachLines) : 0;
-            int reach = Math.Max(Math.Max(fadeReach, blurReach), visible > 0 ? LyricsHighlightStyle.VisibleRadius(visible) : 0) + 1;
-            int low = Math.Min(Math.Max(previous, 0), Math.Max(current, 0)) - reach;
-            int high = Math.Max(previous, current) + reach;
+            int blurReach = settings.SyncedLyricsBlurInactive
+                ? LyricsHighlightStyle.BlurReachLines
+                : 0;
+            int visibleReach = visible > 0 ? LyricsHighlightStyle.VisibleRadius(visible) : 0;
+            int reach = Math.Max(Math.Max(fadeReach, blurReach), visibleReach) + 1;
+            int oldAnchor = Math.Max(previous, 0);
+            int newAnchor = Math.Max(current, 0);
+            int low = Math.Min(oldAnchor, newAnchor) - reach;
+            int high = Math.Max(oldAnchor, newAnchor) + reach;
             ApplyLyricLineStates(low, high, animate: true);
             return;
         }
 
         if (previous >= 0) ApplyLyricLineStates(previous, previous, animate: true);
         if (current >= 0) ApplyLyricLineStates(current, current, animate: true);
-    }
-
-    // Параметры перехода строк (LyricsTransitionStyle) на время одного прохода ApplyLyricLineStates: длительность, сглаживание
-    // и задержка строки, по которой у Apple Music строится волна.
-    private Duration _lineDuration = new(TimeSpan.FromMilliseconds(320));
-    private IEasingFunction _lineEase = new CubicEase { EasingMode = EasingMode.EaseOut };
-    private TimeSpan _lineDelay = TimeSpan.Zero;
-
-    // Яркость текста строки задаётся альфа-каналом цвета (Foreground наследуется текстом), а не Opacity элемента:
-    // так строка и её свечение всегда рисуются одним и тем же путём, без скачка в конце анимации.
-    private void AnimateTextAlpha(ListBoxItem item, double alpha, bool animate) =>
-        AnimateBrushAlpha(() => item.Foreground, brush => item.Foreground = brush, alpha, animate);
-
-    private void AnimateBrushAlpha(Func<Brush?> get, Action<Brush> set, double alpha, bool animate)
-    {
-        Color to = Color.FromArgb((byte)Math.Round(Math.Clamp(alpha, 0, 1) * 255), 0xFF, 0xFF, 0xFF);
-        if (get() is not SolidColorBrush { IsFrozen: false } brush)
-        {
-            // Стартуем с цвета из стиля (он заморожен), иначе строка на миг вспыхнула бы белым.
-            brush = new SolidColorBrush(get() is SolidColorBrush style ? style.Color : to);
-            set(brush);
-        }
-
-        if (!animate)
-        {
-            brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
-            brush.Color = to;
-            return;
-        }
-
-        brush.BeginAnimation(SolidColorBrush.ColorProperty,
-            new ColorAnimation(to, _lineDuration) { EasingFunction = _lineEase, BeginTime = _lineDelay },
-            HandoffBehavior.SnapshotAndReplace);
-    }
-
-    private void AnimateOpacity(UIElement element, double to, bool animate)
-    {
-        if (!animate)
-        {
-            element.BeginAnimation(UIElement.OpacityProperty, null);
-            element.Opacity = to;
-            return;
-        }
-
-        element.BeginAnimation(UIElement.OpacityProperty,
-            new DoubleAnimation(to, _lineDuration) { EasingFunction = _lineEase, BeginTime = _lineDelay },
-            HandoffBehavior.SnapshotAndReplace);
-    }
-
-    // Размытие и свечение — отдельные слои с постоянным эффектом (шаблон LyricsLineStyle), у чёткого текста эффекта нет.
-    // Меняются только прозрачность слоёв и радиус размытия слоя, который виден. Выключенный слой после затухания сворачивается.
-    private readonly HashSet<UIElement> _layerFading = new();
-
-    private void SetLayerBlur(UIElement layer, double radius, bool animate)
-    {
-        if (layer.Effect is not System.Windows.Media.Effects.BlurEffect { IsFrozen: false } blur)
-        {
-            blur = new System.Windows.Media.Effects.BlurEffect
-            {
-                Radius = radius,
-                KernelType = System.Windows.Media.Effects.KernelType.Gaussian,
-                RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance,
-            };
-            layer.Effect = blur;
-            return;
-        }
-
-        if (!animate || layer.Visibility != Visibility.Visible)
-        {
-            blur.BeginAnimation(System.Windows.Media.Effects.BlurEffect.RadiusProperty, null);
-            blur.Radius = radius;
-            return;
-        }
-
-        blur.BeginAnimation(System.Windows.Media.Effects.BlurEffect.RadiusProperty,
-            new DoubleAnimation(radius, _lineDuration) { EasingFunction = _lineEase, BeginTime = _lineDelay },
-            HandoffBehavior.SnapshotAndReplace);
-    }
-
-    private void SetLayerOpacity(UIElement layer, double opacity, bool animate)
-    {
-        if (opacity > 0)
-        {
-            _layerFading.Remove(layer);
-            layer.Visibility = Visibility.Visible;
-            AnimateOpacity(layer, opacity, animate);
-            return;
-        }
-
-        if (layer.Visibility != Visibility.Visible) return;
-        if (!animate)
-        {
-            _layerFading.Remove(layer);
-            layer.BeginAnimation(UIElement.OpacityProperty, null);
-            layer.Opacity = 0;
-            layer.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        _layerFading.Add(layer);
-        var fade = new DoubleAnimation(0, _lineDuration) { EasingFunction = _lineEase, BeginTime = _lineDelay };
-        fade.Completed += (_, _) =>
-        {
-            if (!_layerFading.Remove(layer)) return;
-            layer.BeginAnimation(UIElement.OpacityProperty, null);
-            layer.Opacity = 0;
-            layer.Visibility = Visibility.Collapsed;
-        };
-        layer.BeginAnimation(UIElement.OpacityProperty, fade, HandoffBehavior.SnapshotAndReplace);
-    }
-
-    private void AnimateScale(ScaleTransform transform, double to, bool animate)
-    {
-        if (!animate)
-        {
-            transform.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            transform.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            transform.ScaleX = to;
-            transform.ScaleY = to;
-            return;
-        }
-
-        transform.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(to, _lineDuration) { EasingFunction = _lineEase, BeginTime = _lineDelay }, HandoffBehavior.SnapshotAndReplace);
-        transform.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(to, _lineDuration) { EasingFunction = _lineEase, BeginTime = _lineDelay }, HandoffBehavior.SnapshotAndReplace);
-    }
-
-    private void AnimatePillColor(ListBoxItem item, Color to, bool animate)
-    {
-        if (item.Background is not SolidColorBrush { IsFrozen: false } brush)
-        {
-            brush = new SolidColorBrush(Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF));
-            item.Background = brush;
-        }
-
-        if (!animate)
-        {
-            brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
-            brush.Color = to;
-            return;
-        }
-
-        brush.BeginAnimation(SolidColorBrush.ColorProperty,
-            new ColorAnimation(to, _lineDuration) { EasingFunction = _lineEase, BeginTime = _lineDelay },
-            HandoffBehavior.SnapshotAndReplace);
     }
 
     // Новый текст всегда показывается с начала: ScrollViewer сохраняет смещение, если Clear + Add происходят до layout,
@@ -1757,11 +1606,13 @@ public partial class NowPlayingWindow : Window
         {
             // Контейнера строки может не быть до layout: тогда состояние (в том числе свечение) задаём после него, а центрируем в любом случае.
             LyricLine activeLine = _syncedLines[index];
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
             {
                 if (_activeLyricIndex != index) return;
-                if (!hadContainer) ApplyLyricLineStatesForChange(previousIndex, index);
+                // Scroll in the same frame as the row states, or they sit one frame apart vertically.
+                // A virtualized row exists only after scrolling forced layout, so its state is applied afterwards.
                 SmoothScrollLyricsToLine(activeLine);
+                if (!hadContainer) ApplyLyricLineStatesForChange(previousIndex, index);
             }));
         }
     }
