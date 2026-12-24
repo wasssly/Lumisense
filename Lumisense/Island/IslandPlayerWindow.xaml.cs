@@ -69,11 +69,61 @@ internal partial class IslandPlayerWindow : Window
     private const long ToastLyricMinMs = 1000;
     private static readonly TimeSpan CoverSlide = TimeSpan.FromMilliseconds(560);
     private static readonly TimeSpan FadeInDelay = TimeSpan.FromMilliseconds(70);
-    private static readonly double[] LyricOpacity = [0.25, 0.5, 1, 0.5, 0.25];
-    private static readonly double[] LyricScale = [0.88, 0.92, 1.08, 0.92, 0.88];
-    private static readonly TimeSpan LyricSlide = TimeSpan.FromMilliseconds(460), LyricSpring = TimeSpan.FromMilliseconds(640);
+    // Eleven persistent lyric rows: five visible and three overscan rows on either side.
+    // The complete canvas slides as one surface; the buffer keeps lines populated during rapid LRC updates.
+    private static readonly double[] LyricOpacity = [0.02, 0.06, 0.12, 0.25, 0.5, 1.0, 0.5, 0.25, 0.12, 0.06, 0.02];
+    private const int LyricSlotCount = 11;
+    private const int LyricCenterSlot = 5;
+    private const int LyricFirstVisibleSlot = 3;
+    private const int LyricLastVisibleSlot = 7;
+    private const int LyricBrowseSlideLines = 12;
+    private const double LyricBaseLineHeight = 18.0;
+    private const double LyricActiveScale = 1.08;
+    private const double LyricNeighbourScale = 1.0;
+    private const double LyricFarScale = 0.97;
+    private const double LyricExitScale = 0.96;
+    private static readonly TimeSpan LyricSlide = TimeSpan.FromMilliseconds(330);
+    private static readonly TimeSpan LyricScaleIn = TimeSpan.FromMilliseconds(330);
+    private static readonly TimeSpan LyricScaleOut = TimeSpan.FromMilliseconds(300);
     private static readonly Color DefaultRim = Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF);
     private static readonly Brush DimBrush = CreateDimBrush();
+
+    // One animated scalar drives both the uniform render scale and reciprocal LineHeight.
+    // This keeps the visible distance between baselines constant at every animation frame.
+    private static readonly DependencyProperty LyricVisualScaleProperty = DependencyProperty.RegisterAttached(
+        "LyricVisualScale", typeof(double), typeof(IslandPlayerWindow),
+        new PropertyMetadata(1.0, OnLyricVisualScaleChanged));
+    private static readonly DependencyProperty LyricVisualLineCountProperty = DependencyProperty.RegisterAttached(
+        "LyricVisualLineCount", typeof(int), typeof(IslandPlayerWindow), new PropertyMetadata(1));
+
+    private static void OnLyricVisualScaleChanged(DependencyObject target, DependencyPropertyChangedEventArgs e)
+    {
+        if (target is not FrameworkElement element) return;
+
+        double scale = Math.Clamp((double)e.NewValue, 0.9, 1.15);
+        if (element.RenderTransform is not ScaleTransform transform)
+        {
+            transform = new ScaleTransform(scale, scale);
+            element.RenderTransform = transform;
+        }
+        else
+        {
+            transform.ScaleX = scale;
+            transform.ScaleY = scale;
+        }
+
+        element.RenderTransformOrigin = new Point(0.5, 0.5);
+        if (element is TextBlock text)
+        {
+            double lineHeight = LyricBaseLineHeight / scale;
+            int lineCount = Math.Max(1, (int)text.GetValue(LyricVisualLineCountProperty));
+            // TextBlock's outer height is fixed at 40 DIP. Compensate its inner padding
+            // as well as LineHeight so WPF never re-centres the TextBlock in its row.
+            double verticalPadding = Math.Max(0, (40.0 - lineCount * lineHeight) / 2.0);
+            text.LineHeight = lineHeight;
+            text.Padding = new Thickness(14, verticalPadding, 14, verticalPadding);
+        }
+    }
 
     private readonly IMiniPlayerHost _host;
     private readonly SpringValue _width = NewSpring(CompactShape.Width, 330, 22);
@@ -88,8 +138,22 @@ internal partial class IslandPlayerWindow : Window
     private readonly SpringValue _away = NewSpring(0, 260, 28);
     private readonly SpringValue _overshoot = NewSpring(0, 420, 18);
     private readonly SpringValue[] _springs;
-    private readonly TextBlock[] _lyricLines;
+    // Eleven persistent rows are recycled only while outside the clipped viewport. A single
+    // TranslateTransform moves the entire canvas, so every visible baseline shares one motion.
+    private TextBlock[] _lyricLines;
+    private Grid[] _lyricRows;
     private readonly TranslateTransform _lyricsShift = new();
+    private readonly SpringValue _lyricShiftSpring = new()
+    {
+        Stiffness = 520, DampingRatio = 0.9, RestDistance = 0.02, RestVelocity = 0.05
+    };
+    private SpringValue[] _lyricOpacitySprings = [];
+    private SpringValue[] _lyricScaleSprings = [];
+    private SpringTrack? _lyricMotionTrack;
+    private bool _lyricSlideActive;
+    // Logical center currently represented by the row slots. It remains unchanged
+    // while a slide is in flight, allowing a new LRC target to retarget the same spring.
+    private int _lyricBaseLine = int.MinValue;
     private readonly DispatcherTimer _collapseTimer = new();
     private readonly DispatcherTimer _hoverOpenTimer = new() { Interval = NotchHoverDelay };
     private readonly DispatcherTimer _toastTimer = new() { Interval = ToastDuration };
@@ -156,24 +220,61 @@ internal partial class IslandPlayerWindow : Window
         OpenVolumeIcon.Foreground = OpenVolumeText.Foreground = _openVolumeBrush;
         _springs = [_width, _height, _radius, _scale, _lean, _coverLeft, _coverTop, _coverSize, _coverScale, _away, _overshoot];
         _views = [CompactView, ToastView, VolumeView, OpenView, MenuView, DropView];
-        _lyricLines = [LyricLine0, LyricLine1, LyricLine2, LyricLine3, LyricLine4];
-        _browseTimer.Tick += (_, _) => EndLyricsBrowse();
-        for (int row = 0; row < _lyricLines.Length; row++)
+        _lyricLines = [LyricLine0, LyricLine1, LyricLine2, LyricLine3, LyricLine4, LyricLine5,
+            LyricLine6, LyricLine7, LyricLine8, LyricLine9, LyricLine10];
+        _lyricRows = [LyricSlot0, LyricSlot1, LyricSlot2, LyricSlot3, LyricSlot4, LyricSlot5,
+            LyricSlot6, LyricSlot7, LyricSlot8, LyricSlot9, LyricSlot10];
+        _lyricOpacitySprings = new SpringValue[LyricSlotCount];
+        _lyricScaleSprings = new SpringValue[LyricSlotCount];
+        var lyricMotionSprings = new SpringValue[1 + LyricSlotCount * 2];
+        lyricMotionSprings[0] = _lyricShiftSpring;
+        for (int i = 0; i < LyricSlotCount; i++)
         {
-            // Строка целиком ловит мышь: клик по ней при зажатых клавишах или во время просмотра перематывает на её начало.
-            if (_lyricLines[row].Parent is not Grid cell) continue;
-
-            int rowIndex = row;
-            cell.Background = Brushes.Transparent;
-            cell.PreviewMouseLeftButtonDown += (_, e) => LyricRow_Click(rowIndex, e);
+            _lyricOpacitySprings[i] = new SpringValue
+            {
+                Value = LyricOpacity[i], Target = LyricOpacity[i],
+                Stiffness = 580, DampingRatio = 0.94, RestDistance = 0.001, RestVelocity = 0.01
+            };
+            _lyricScaleSprings[i] = new SpringValue
+            {
+                Value = LyricScaleForSlot(i), Target = LyricScaleForSlot(i),
+                Stiffness = 620, DampingRatio = 0.92, RestDistance = 0.0005, RestVelocity = 0.004
+            };
+            lyricMotionSprings[1 + i] = _lyricOpacitySprings[i];
+            lyricMotionSprings[1 + LyricSlotCount + i] = _lyricScaleSprings[i];
         }
+        _lyricMotionTrack = new SpringTrack(ApplyLyricMotion, lyricMotionSprings)
+        {
+            FullRate = true,
+            Settled = CompleteLyricMotion
+        };
         LyricsLines.RenderTransform = _lyricsShift;
-        foreach (var line in _lyricLines)
+        ReadAlongHost.RenderTransform = Transform.Identity;
+        Canvas.SetTop(ReadAlongHost, 0);
+        Panel.SetZIndex(ReadAlongHost, 0);
+        for (int i = 0; i < LyricSlotCount; i++)
         {
+            TextBlock line = _lyricLines[i];
             line.RenderTransformOrigin = new Point(0.5, 0.5);
-            line.RenderTransform = new ScaleTransform();
+            line.RenderTransform = new ScaleTransform(1, 1);
+            line.SetValue(LyricVisualScaleProperty, LyricScaleForSlot(i));
+            Canvas.SetTop(_lyricRows[i], i * LyricRowHeight);
+            Panel.SetZIndex(_lyricRows[i], 1);
         }
-        ReadAlongHost.RenderTransform = (ScaleTransform)LyricLine2.RenderTransform;
+        LyricsPanel.IsVisibleChanged += (_, _) =>
+        {
+            if (!LyricsPanel.IsVisible) return;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => LyricsLines.UpdateLayout()));
+        };
+        _browseTimer.Tick += (_, _) => EndLyricsBrowse();
+        // Every recycled row keeps its click handler; LyricRow_Click checks the row's current
+        // Canvas.Top so hit testing remains correct after the slot arrays rotate.
+        for (int slot = 0; slot < LyricSlotCount; slot++)
+        {
+            Grid cell = _lyricRows[slot];
+            cell.Background = Brushes.Transparent;
+            cell.PreviewMouseLeftButtonDown += (_, e) => LyricRow_Click(cell, e);
+        }
         CoverHost.Children.Add(_vinyl);
         ApplyLyricStyles();
         // Текст при смене трека гаснет и появляется со сдвигом; сдвиг лежит на самом TextBlock.
@@ -309,6 +410,7 @@ internal partial class IslandPlayerWindow : Window
         FavoritesChangeNotifier.Instance.PropertyChanged -= OnFavoritesChanged;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         CancelLyricsLoad();
+        StopLyricMotion();
         _host.SetIslandAudioLevelWanted(false);
         _collapseTimer.Stop();
         _hoverOpenTimer.Stop();
@@ -1758,6 +1860,8 @@ internal partial class IslandPlayerWindow : Window
         {
             _lyrics = LyricsDocument.Empty;
             _lyricsLine = int.MinValue;
+            StopLyricMotion();
+            _lyricBaseLine = int.MinValue;
             ClearReadAlong();
         }
 
@@ -2780,8 +2884,8 @@ internal partial class IslandPlayerWindow : Window
     }
 
 
-    // Открытие текста песни, в три такта. Форма растёт; следом за ней за строками разгорается «прожектор» (мягкое пятно света);
-    // затем строки выплывают каскадом от активной к краям: каждая поднимается снизу на пружине и из размытия переходит в резкость.
+    // Открытие текста песни: форма и мягкий прожектор раскрываются, затем строки появляются каскадом
+    // через opacity и равномерный scale. Индивидуального вертикального подъёма у строк нет.
     private void PlayLyricsSpotlight()
     {
         var scale = (ScaleTransform)LyricsSpotlight.RenderTransform;
@@ -2810,27 +2914,33 @@ internal partial class IslandPlayerWindow : Window
     {
         if (ClassicLyricsOpen || ReduceMotion || _state != State.Open || LyricsPanel.Visibility != Visibility.Visible) return;
 
-        int[] order = [2, 1, 3, 0, 4];
+        int[] order = [LyricCenterSlot, LyricCenterSlot - 1, LyricCenterSlot + 1,
+            LyricCenterSlot - 2, LyricCenterSlot + 2, LyricCenterSlot - 3, LyricCenterSlot + 3,
+            LyricCenterSlot - 4, LyricCenterSlot + 4, LyricCenterSlot - 5, LyricCenterSlot + 5];
         for (int step = 0; step < order.Length; step++)
         {
-            var row = (FrameworkElement)_lyricLines[order[step]].Parent;
-            var delay = TimeSpan.FromMilliseconds(220 + step * 70);
-            if (row.RenderTransform is not TranslateTransform lift) row.RenderTransform = lift = new TranslateTransform();
+            int slot = order[step];
+            TextBlock line = _lyricLines[slot];
+            double targetOpacity = LyricOpacity[slot];
+            double targetScale = LyricScaleForSlot(slot);
+            TimeSpan delay = TimeSpan.FromMilliseconds(150 + step * 38);
 
-            // До своей очереди строка скрыта: без этого анимация с задержкой показывала бы её на месте.
-            row.BeginAnimation(OpacityProperty, null);
-            lift.BeginAnimation(TranslateTransform.YProperty, null);
-            row.Opacity = 0;
-            lift.Y = 22;
-
-            var appear = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)) { BeginTime = delay, EasingFunction = AppleMotion.Standard };
-            appear.Completed += (_, _) =>
-            {
-                row.BeginAnimation(OpacityProperty, null);
-                row.Opacity = 1;
-            };
-            row.BeginAnimation(OpacityProperty, appear);
-            lift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(22, 0, TimeSpan.FromMilliseconds(640)) { BeginTime = delay, EasingFunction = AppleMotion.Snappy });
+            StopAndCommit(line, UIElement.OpacityProperty);
+            StopAndCommit(line, LyricVisualScaleProperty);
+            line.Opacity = 0;
+            line.SetValue(LyricVisualScaleProperty, 0.94);
+            line.BeginAnimation(UIElement.OpacityProperty,
+                new DoubleAnimation(0, targetOpacity, LyricSlide)
+                {
+                    BeginTime = delay,
+                    EasingFunction = AppleMotion.Standard
+                });
+            line.BeginAnimation(LyricVisualScaleProperty,
+                new DoubleAnimation(0.94, targetScale, LyricScaleIn)
+                {
+                    BeginTime = delay,
+                    EasingFunction = AppleMotion.Snappy
+                });
         }
     }
 
@@ -2967,6 +3077,9 @@ internal partial class IslandPlayerWindow : Window
     // Пока текст ищется, вместо надписи бежит мерцание (если оно включено в настройках).
     private void ShowLyricsStatus(string text, bool loading = false)
     {
+        StopLyricMotion();
+        _lyricsLine = int.MinValue;
+        _lyricBaseLine = int.MinValue;
         LyricsLines.Visibility = LyricsScroll.Visibility = Visibility.Collapsed;
         ClearReadAlong();
         bool shimmer = loading && Settings.IslandLyricsShimmer;
@@ -2987,6 +3100,8 @@ internal partial class IslandPlayerWindow : Window
 
         _lyrics = document;
         _lyricsLine = int.MinValue;
+        StopLyricMotion();
+        _lyricBaseLine = int.MinValue;
         EndLyricsBrowse(follow: false);
         ClearReadAlong();
         if (synced && Settings.IslandSeekStyle == "Segments") SeekSegments.SetLines(document.Lines.Select(line => line.Time.TotalSeconds).ToArray());
@@ -3343,7 +3458,6 @@ internal partial class IslandPlayerWindow : Window
         int active = LyricsService.FindActiveLineIndex(_lyrics.Lines, TimeSpan.FromSeconds(positionSeconds));
         _playingLine = active;
 
-        // Идёт просмотр: строки не едут за воспроизведением, но играющая подсвечена цветом акцента.
         if (_browsing)
         {
             MarkPlayingLine();
@@ -3352,35 +3466,314 @@ internal partial class IslandPlayerWindow : Window
 
         if (active == _lyricsLine) return;
 
-        CenterLyricLines(active, animate);
-        SetupReadAlong(active);
+        bool transitionPending = CenterLyricLines(active, animate);
+        if (!transitionPending)
+        {
+            SetupReadAlong(active);
+            UpdateReadAlong(positionSeconds);
+        }
     }
 
-    // Ставит в середину (активную позицию) строку center: остальные строки окна выстраиваются вокруг неё.
-    private void CenterLyricLines(int center, bool animate)
+    // Eleven persistent row elements form a vertical carousel. During a transition their
+    // text and layout are not modified: only the parent canvas moves. Three overscan rows on
+    // each side keep the viewport filled when multiple timestamps are crossed quickly.
+    private bool CenterLyricLines(int center, bool animate)
     {
-        int previous = _lyricsLine;
-        _lyricsLine = center;
-        for (int i = 0; i < _lyricLines.Length; i++)
+        if (_lyricSlideActive && center == _lyricsLine) return true;
+        if (!_lyricSlideActive && center == _lyricsLine) return false;
+
+        int baseCenter = _lyricBaseLine;
+        if (baseCenter == int.MinValue)
         {
-            int index = center + i - 2;
-            _lyricLines[i].Text = index >= 0 && index < _lyrics.Lines.Count ? _lyrics.Lines[index].Text : "";
+            _lyricsLine = center;
+            _lyricBaseLine = center;
+            StopLyricMotion();
+            PopulateLyricRows(center);
+            LyricsLines.UpdateLayout();
+            MarkPlayingLine();
+            return false;
         }
 
-        // Если прежний сдвиг ещё не доехал, новый начинается с того места, где строки сейчас, а не с нуля: движение не дёргается.
-        double carry = _lyricsShift.Y;
-        ApplyLyricStyles();
-        if (previous != int.MinValue && animate && !ReduceMotion) AnimateLyricSlide(center - previous, carry);
+        int delta = center - baseCenter;
+        _lyricsLine = center;
+        double targetOffset = -delta * LyricRowHeight;
+        double currentOffset = _lyricSlideActive ? _lyricShiftSpring.Value : _lyricsShift.Y;
+        double remainingDistance = targetOffset - currentOffset;
+        // При просмотре колесом строки копятся быстрее, чем доезжают, поэтому предел больше, чем при смене по времени.
+        bool canSlide = animate && !ReduceMotion && Math.Abs(delta) <= (_browsing ? LyricBrowseSlideLines : 3)
+            && (Math.Abs(remainingDistance) > 0.35 || _lyricSlideActive);
+
+        if (!canSlide)
+        {
+            StopLyricMotion();
+            PopulateLyricRows(center);
+            LyricsLines.UpdateLayout();
+            MarkPlayingLine();
+            return false;
+        }
+
+        ClearReadAlong();
+        if (!_lyricSlideActive)
+        {
+            _lyricSlideActive = true;
+            _lyricShiftSpring.Value = _lyricsShift.Y;
+            _lyricShiftSpring.Velocity = 0;
+            _lyricShiftSpring.Target = targetOffset;
+
+            // Capture the current presentation values once when entering spring mode. If the
+            // track is already moving, keep both values and velocities; only retarget springs.
+            for (int slot = 0; slot < LyricSlotCount; slot++)
+            {
+                TextBlock line = _lyricLines[slot];
+                double opacity = StopAndCommit(line, UIElement.OpacityProperty);
+                double scale = StopAndCommit(line, LyricVisualScaleProperty);
+                _lyricOpacitySprings[slot].Value = _lyricOpacitySprings[slot].Target = opacity;
+                _lyricOpacitySprings[slot].Velocity = 0;
+                _lyricScaleSprings[slot].Value = _lyricScaleSprings[slot].Target = scale;
+                _lyricScaleSprings[slot].Velocity = 0;
+            }
+        }
+
+        // A single full-rate spring track applies canvas position, row opacity, and row scale
+        // on the same CompositionTarget.Rendering frame. Retargeting changes only Target;
+        // current Value and Velocity are preserved, so rapid LRC updates do not restart motion.
+        RetargetLyricRows(delta);
+        _lyricShiftSpring.Target = targetOffset;
+        SpringRunner.Start(_lyricMotionTrack!);
+        return true;
+    }
+
+    // Подсветка целится не дальше соседней строки: при долгой прокрутке она идёт вместе с опорной строкой.
+    private void RetargetLyricRows(int delta)
+    {
+        int step = Math.Clamp(delta, -1, 1);
+        for (int oldSlot = 0; oldSlot < LyricSlotCount; oldSlot++)
+        {
+            int newSlot = oldSlot - step;
+            _lyricOpacitySprings[oldSlot].Target = newSlot >= 0 && newSlot < LyricSlotCount ? LyricOpacity[newSlot] : 0;
+            _lyricScaleSprings[oldSlot].Target = newSlot >= 0 && newSlot < LyricSlotCount ? LyricScaleForSlot(newSlot) : LyricExitScale;
+        }
+    }
+
+    // Опорная строка догоняет движение на ходу: вокруг видимой области остаётся запас строк при любом расстоянии.
+    private void FollowLyricScroll()
+    {
+        int passed = (int)(-_lyricShiftSpring.Value / LyricRowHeight);
+        if (passed == 0) return;
+
+        RotateLyricRows(_lyricBaseLine + passed, passed);
+        _lyricShiftSpring.Value += passed * LyricRowHeight;
+        _lyricShiftSpring.Target += passed * LyricRowHeight;
+        for (int slot = 0; slot < LyricSlotCount; slot++)
+        {
+            int oldSlot = slot + passed;
+            if (oldSlot >= 0 && oldSlot < LyricSlotCount) continue;
+            ResetLyricRow(slot);
+        }
+
+        RetargetLyricRows(_lyricsLine - _lyricBaseLine);
+    }
+
+    private void ResetLyricRow(int slot)
+    {
+        TextBlock line = _lyricLines[slot];
+        line.Opacity = LyricOpacity[slot];
+        line.SetValue(LyricVisualScaleProperty, LyricScaleForSlot(slot));
+        line.ClearValue(TextBlock.ForegroundProperty);
+        _lyricOpacitySprings[slot].Value = _lyricOpacitySprings[slot].Target = LyricOpacity[slot];
+        _lyricOpacitySprings[slot].Velocity = 0;
+        _lyricScaleSprings[slot].Value = _lyricScaleSprings[slot].Target = LyricScaleForSlot(slot);
+        _lyricScaleSprings[slot].Velocity = 0;
+    }
+
+    private void ApplyLyricMotion()
+    {
+        FollowLyricScroll();
+        _lyricsShift.Y = _lyricShiftSpring.Value;
+        for (int slot = 0; slot < LyricSlotCount; slot++)
+        {
+            _lyricLines[slot].Opacity = Math.Clamp(_lyricOpacitySprings[slot].Value, 0, 1);
+            _lyricLines[slot].SetValue(LyricVisualScaleProperty, _lyricScaleSprings[slot].Value);
+        }
+    }
+
+    private void CompleteLyricMotion()
+    {
+        if (!_lyricSlideActive) return;
+
+        int center = _lyricsLine;
+        int delta = center - _lyricBaseLine;
+        CommitLyricSlide(center, delta);
+        _lyricSlideActive = false;
+        _lyricShiftSpring.Value = _lyricShiftSpring.Target = 0;
+        _lyricShiftSpring.Velocity = 0;
+        _lyricsShift.Y = 0;
         MarkPlayingLine();
+
+        if (!_browsing && Settings.IslandReadAlong)
+        {
+            SetupReadAlong(center);
+            UpdateReadAlong(_host.CurrentPlaybackSeconds);
+        }
+    }
+
+    private void StopLyricMotion()
+    {
+        if (_lyricMotionTrack is not null) SpringRunner.Stop(_lyricMotionTrack, finish: false);
+        _lyricSlideActive = false;
+        _lyricShiftSpring.Value = _lyricShiftSpring.Target = 0;
+        _lyricShiftSpring.Velocity = 0;
+        _lyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
+        _lyricsShift.Y = 0;
+        for (int slot = 0; slot < LyricSlotCount; slot++)
+        {
+            if (_lyricLines is null || slot >= _lyricLines.Length) continue;
+            _lyricOpacitySprings[slot].Velocity = 0;
+            _lyricScaleSprings[slot].Velocity = 0;
+        }
+    }
+
+    private void PopulateLyricRows(int center)
+    {
+        _lyricBaseLine = center;
+        _lyricShiftSpring.Value = _lyricShiftSpring.Target = 0;
+        _lyricShiftSpring.Velocity = 0;
+        for (int slot = 0; slot < LyricSlotCount; slot++)
+        {
+            TextBlock line = _lyricLines[slot];
+            StopAndCommit(line, UIElement.OpacityProperty);
+            StopAndCommit(line, LyricVisualScaleProperty);
+            string text = GetLyricText(center + slot - LyricCenterSlot);
+            if (line.Inlines.Count != 0 || !string.Equals(line.Text, text, StringComparison.Ordinal))
+                SetLyricText(line, text);
+
+            line.Opacity = LyricOpacity[slot];
+            line.SetValue(LyricVisualScaleProperty, LyricScaleForSlot(slot));
+            _lyricOpacitySprings[slot].Value = _lyricOpacitySprings[slot].Target = LyricOpacity[slot];
+            _lyricOpacitySprings[slot].Velocity = 0;
+            _lyricScaleSprings[slot].Value = _lyricScaleSprings[slot].Target = LyricScaleForSlot(slot);
+            _lyricScaleSprings[slot].Velocity = 0;
+            Canvas.SetTop(_lyricRows[slot], slot * LyricRowHeight);
+        }
+    }
+
+    private void CommitLyricSlide(int center, int delta)
+    {
+        RotateLyricRows(center, delta);
+        for (int slot = 0; slot < LyricSlotCount; slot++)
+        {
+            TextBlock line = _lyricLines[slot];
+            line.Opacity = LyricOpacity[slot];
+            line.SetValue(LyricVisualScaleProperty, LyricScaleForSlot(slot));
+            _lyricOpacitySprings[slot].Value = _lyricOpacitySprings[slot].Target = LyricOpacity[slot];
+            _lyricOpacitySprings[slot].Velocity = 0;
+            _lyricScaleSprings[slot].Value = _lyricScaleSprings[slot].Target = LyricScaleForSlot(slot);
+            _lyricScaleSprings[slot].Velocity = 0;
+        }
+
+        LyricsLines.UpdateLayout();
+    }
+
+    // Переставляет ряды на delta позиций: ушедшие за край переезжают на другой конец и получают новый текст.
+    private void RotateLyricRows(int center, int delta)
+    {
+        TextBlock[] oldLines = (TextBlock[])_lyricLines.Clone();
+        Grid[] oldRows = (Grid[])_lyricRows.Clone();
+        SpringValue[] oldOpacity = (SpringValue[])_lyricOpacitySprings.Clone();
+        SpringValue[] oldScale = (SpringValue[])_lyricScaleSprings.Clone();
+        var nextLines = new TextBlock[LyricSlotCount];
+        var nextRows = new Grid[LyricSlotCount];
+        var nextOpacity = new SpringValue[LyricSlotCount];
+        var nextScale = new SpringValue[LyricSlotCount];
+        var recycledOldSlots = new Queue<int>(Enumerable.Range(0, LyricSlotCount).Where(oldSlot =>
+            Enumerable.Range(0, LyricSlotCount).All(newSlot => newSlot + delta != oldSlot)));
+
+        for (int newSlot = 0; newSlot < LyricSlotCount; newSlot++)
+        {
+            int oldSlot = newSlot + delta;
+            if (oldSlot < 0 || oldSlot >= LyricSlotCount)
+                oldSlot = recycledOldSlots.Dequeue();
+
+            TextBlock line = oldLines[oldSlot];
+            nextLines[newSlot] = line;
+            nextRows[newSlot] = oldRows[oldSlot];
+            nextOpacity[newSlot] = oldOpacity[oldSlot];
+            nextScale[newSlot] = oldScale[oldSlot];
+            Canvas.SetTop(nextRows[newSlot], newSlot * LyricRowHeight);
+
+            string text = GetLyricText(center + newSlot - LyricCenterSlot);
+            // Do not rebuild TextBlocks that retained the same lyric while travelling. Rebuilding
+            // them would force a fresh text-format pass exactly at the end of every slide and can
+            // produce a one-frame baseline change for wrapped lines.
+            if (line.Inlines.Count != 0 || !string.Equals(line.Text, text, StringComparison.Ordinal))
+                SetLyricText(line, text);
+        }
+
+        _lyricLines = nextLines;
+        _lyricRows = nextRows;
+        _lyricOpacitySprings = nextOpacity;
+        _lyricScaleSprings = nextScale;
+        _lyricBaseLine = center;
+    }
+
+    private string GetLyricText(int index) =>
+        index >= 0 && index < _lyrics.Lines.Count ? _lyrics.Lines[index].Text : string.Empty;
+
+    private static double LyricScaleForSlot(int slot) => Math.Abs(slot - LyricCenterSlot) switch
+    {
+        0 => LyricActiveScale,
+        1 => LyricNeighbourScale,
+        2 => LyricFarScale,
+        _ => LyricExitScale
+    };
+
+    private static void SetLyricText(TextBlock block, string text)
+    {
+        block.Inlines.Clear();
+        block.LineHeight = LyricBaseLineHeight;
+        block.Padding = new Thickness(14, 0, 14, 0);
+        block.Text = text;
+        block.UpdateLayout();
+
+        // Count actual WPF visual lines (including automatic wraps). The TextBlock has a
+        // constant 40-DIP outer box; only its internal vertical padding is centred.
+        int lineCount = 1;
+        TextPointer cursor = block.ContentStart;
+        while (cursor is not null && cursor.CompareTo(block.ContentEnd) < 0)
+        {
+            TextPointer? next = cursor.GetLineStartPosition(1, out int moved);
+            if (moved <= 0 || next is null || next.CompareTo(block.ContentEnd) >= 0) break;
+            lineCount += moved;
+            cursor = next;
+        }
+
+        block.SetValue(LyricVisualLineCountProperty, Math.Clamp(lineCount, 1, 2));
+        double scale = Math.Clamp((double)block.GetValue(LyricVisualScaleProperty), 0.9, 1.15);
+        double lineHeight = LyricBaseLineHeight / scale;
+        double verticalPadding = Math.Max(0, (40.0 - Math.Clamp(lineCount, 1, 2) * lineHeight) / 2.0);
+        block.LineHeight = lineHeight;
+        block.Padding = new Thickness(14, verticalPadding, 14, verticalPadding);
+    }
+
+    // Reads the current animated value, removes its animation clock and commits that value as base.
+    // This is used when transitions overlap so the next one starts from the actual visual state.
+    private static double StopAndCommit(UIElement target, DependencyProperty property)
+    {
+        double value = (double)target.GetValue(property);
+        target.BeginAnimation(property, null);
+        target.SetValue(property, value);
+        return value;
     }
 
     // Во время просмотра играющая строка (если она в окне и не выбрана) окрашена в цвет акцента.
     private void MarkPlayingLine()
     {
+        if (_lyricSlideActive) return;
         for (int i = 0; i < _lyricLines.Length; i++)
         {
-            int index = _lyricsLine + i - 2;
-            if (_browsing && index == _playingLine && index != _lyricsLine) _lyricLines[i].Foreground = _accentBrush;
+            int index = _lyricsLine + i - LyricCenterSlot;
+            bool highlight = _browsing && index == _playingLine && index != _lyricsLine;
+            if (highlight) _lyricLines[i].Foreground = _accentBrush;
             else _lyricLines[i].ClearValue(TextBlock.ForegroundProperty);
         }
     }
@@ -3433,16 +3826,32 @@ internal partial class IslandPlayerWindow : Window
 
         _browsing = false;
         MarkPlayingLine();
-        if (follow) UpdateLyricLine(_host.CurrentPlaybackSeconds);
+        if (follow)
+        {
+            double position = _host.CurrentPlaybackSeconds;
+            int active = LyricsService.FindActiveLineIndex(_lyrics.Lines, TimeSpan.FromSeconds(position));
+            if (active == _lyricsLine)
+            {
+                SetupReadAlong(active);
+                UpdateReadAlong(position);
+            }
+            else
+            {
+                UpdateLyricLine(position);
+            }
+        }
     }
 
     // Клик по строке при зажатом Alt, Ctrl или Shift (или сразу после прокрутки) перематывает трек на её начало.
-    private void LyricRow_Click(int row, MouseButtonEventArgs e)
+    private void LyricRow_Click(Grid rowCell, MouseButtonEventArgs e)
     {
         if (!CanBrowseLyrics) return;
         if (!_browsing && !IsKeyDown(VkAlt) && !IsKeyDown(VkControl) && !IsKeyDown(VkShift)) return;
 
-        int index = _lyricsLine + row - 2;
+        int slot = (int)Math.Round(Canvas.GetTop(rowCell) / LyricRowHeight);
+        if (slot < LyricFirstVisibleSlot || slot > LyricLastVisibleSlot) return;
+        // Пока строки едут, ячейки ещё расставлены вокруг прежней центральной строки.
+        int index = _lyricBaseLine + slot - LyricCenterSlot;
         double duration = _host.PlaybackState.Current.DurationSeconds;
         if (index < 0 || index >= _lyrics.Lines.Count || duration <= 0) return;
 
@@ -3462,39 +3871,22 @@ internal partial class IslandPlayerWindow : Window
         if (BrowseLyrics(e.Delta)) e.Handled = true;
     }
 
-    // Строки стоят на месте, меняется только текст в них: сдвиг на строку возвращает прежнюю картинку, и она плавно едет к новой.
-    private void AnimateLyricSlide(int delta, double carry)
-    {
-        var ease = AppleMotion.Decelerate;
-        if (Math.Abs(delta) <= 2)
-            _lyricsShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(delta * LyricRowHeight + carry, 0, LyricSpring) { EasingFunction = AppleMotion.Smooth });
-
-        for (int i = 0; i < _lyricLines.Length; i++)
-        {
-            // Строка, ставшая i-й, раньше стояла на месте i + delta.
-            int was = i + delta;
-            bool known = was >= 0 && was < _lyricLines.Length;
-            var scale = (ScaleTransform)_lyricLines[i].RenderTransform;
-            var fade = new DoubleAnimation(known ? LyricOpacity[was] : 0, LyricOpacity[i], LyricSlide) { EasingFunction = ease };
-            var grow = new DoubleAnimation(known ? LyricScale[was] : LyricScale[0], LyricScale[i], LyricSlide) { EasingFunction = ease };
-            _lyricLines[i].BeginAnimation(OpacityProperty, fade);
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-        }
-    }
-
     private void ApplyLyricStyles()
     {
-        _lyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
-        _lyricsShift.Y = 0;
-        for (int i = 0; i < _lyricLines.Length; i++)
+        StopLyricMotion();
+        _lyricBaseLine = _lyricsLine;
+        for (int i = 0; i < LyricSlotCount; i++)
         {
-            var scale = (ScaleTransform)_lyricLines[i].RenderTransform;
-            _lyricLines[i].BeginAnimation(OpacityProperty, null);
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            _lyricLines[i].Opacity = LyricOpacity[i];
-            scale.ScaleX = scale.ScaleY = LyricScale[i];
+            TextBlock line = _lyricLines[i];
+            StopAndCommit(line, UIElement.OpacityProperty);
+            StopAndCommit(line, LyricVisualScaleProperty);
+            line.Opacity = LyricOpacity[i];
+            line.SetValue(LyricVisualScaleProperty, LyricScaleForSlot(i));
+            _lyricOpacitySprings[i].Value = _lyricOpacitySprings[i].Target = LyricOpacity[i];
+            _lyricOpacitySprings[i].Velocity = 0;
+            _lyricScaleSprings[i].Value = _lyricScaleSprings[i].Target = LyricScaleForSlot(i);
+            _lyricScaleSprings[i].Velocity = 0;
+            Canvas.SetTop(_lyricRows[i], i * LyricRowHeight);
         }
     }
 

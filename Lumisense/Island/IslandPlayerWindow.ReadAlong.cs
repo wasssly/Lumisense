@@ -34,14 +34,20 @@ internal partial class IslandPlayerWindow
         string[] parts = _lyrics.Lines[active].Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return;
 
-        LyricLine2.Inlines.Clear();
+        TextBlock centreLine = _lyricLines[LyricCenterSlot];
+        SetLyricText(centreLine, _lyrics.Lines[active].Text);
+        centreLine.Inlines.Clear();
         for (int i = 0; i < parts.Length; i++)
         {
             var run = new Run(parts[i]);
             _readWords.Add(run);
-            LyricLine2.Inlines.Add(run);
-            if (i < parts.Length - 1) LyricLine2.Inlines.Add(new Run(" "));
+            centreLine.Inlines.Add(run);
+            if (i < parts.Length - 1) centreLine.Inlines.Add(new Run(" "));
         }
+
+        // ReadAlong uses the currently visible front buffer. The line's uniform scale is
+        // compensated by LineHeight and its actual transform is included when measuring words.
+        centreLine.UpdateLayout();
 
         double lineStart = _lyrics.Lines[active].Time.TotalSeconds;
         double lineEnd = active + 1 < _lyrics.Lines.Count ? _lyrics.Lines[active + 1].Time.TotalSeconds : lineStart + 5;
@@ -65,6 +71,8 @@ internal partial class IslandPlayerWindow
 
     private void ClearReadAlong()
     {
+        foreach (Run word in _readWords)
+            word.ClearValue(TextElement.ForegroundProperty);
         _readWords.Clear();
         _readStarts = [];
         _readWord = -2;
@@ -93,7 +101,11 @@ internal partial class IslandPlayerWindow
         {
             Logger.Error("Read along: не удалось поставить пилюлю, подсветка слов отключена для этой строки", ex);
             ClearReadAlong();
-            if (_lyricsLine >= 0 && _lyricsLine < _lyrics.Lines.Count) LyricLine2.Text = _lyrics.Lines[_lyricsLine].Text;
+            if (_lyricsLine >= 0 && _lyricsLine < _lyrics.Lines.Count)
+            {
+                SetLyricText(_lyricLines[LyricCenterSlot], _lyrics.Lines[_lyricsLine].Text);
+                _lyricLines[LyricCenterSlot].UpdateLayout();
+            }
         }
     }
 
@@ -109,18 +121,24 @@ internal partial class IslandPlayerWindow
             return;
         }
 
-        LyricLine2.UpdateLayout();
+        TextBlock centreLine = _lyricLines[LyricCenterSlot];
+        centreLine.UpdateLayout();
         Run word = _readWords[_readWord];
         Rect start = word.ContentStart.GetCharacterRect(LogicalDirection.Forward);
         Rect end = word.ContentEnd.GetCharacterRect(LogicalDirection.Backward);
         if (start.IsEmpty || end.IsEmpty) return;
 
-        // Слой пилюли делит с TextBlock масштаб, поэтому координаты берутся без учёта масштаба: смещение строки в ячейке плюс
-        // прямоугольник слова внутри TextBlock. Так пилюля сидит на словах и пока строка ещё сдвигается и растёт.
-        double pad = LyricLine2.FontSize * ReadAlongPad;
-        Vector offset = VisualTreeHelper.GetOffset(LyricLine2);
-        var topLeft = new System.Windows.Point(start.Left - pad + offset.X, start.Top + offset.Y);
-        var bottomRight = new System.Windows.Point(end.Right + pad + offset.X, start.Bottom + offset.Y);
+        // The highlight host carries the same centred scale as the centre TextBlock. Measure
+        // word bounds in the row's unscaled coordinate space so the pill and glyphs are then
+        // transformed together, without a per-frame positional correction.
+        double pad = centreLine.FontSize * ReadAlongPad;
+        // Convert character bounds to the shared lyric-canvas coordinate system. The canvas
+        // itself moves as one rigid surface, so the pill remains attached to the same glyphs.
+        GeneralTransform toCanvas = centreLine.TransformToAncestor(LyricsLines);
+        Point topLeftPoint = toCanvas.Transform(new Point(start.Left - pad, start.Top));
+        Point bottomRightPoint = toCanvas.Transform(new Point(end.Right + pad, start.Bottom));
+        var topLeft = new System.Windows.Point(topLeftPoint.X, topLeftPoint.Y);
+        var bottomRight = new System.Windows.Point(bottomRightPoint.X, bottomRightPoint.Y);
         double height = bottomRight.Y - topLeft.Y;
         ReadAlongPill.Height = height;
         ReadAlongPill.CornerRadius = new CornerRadius(height * 0.34);

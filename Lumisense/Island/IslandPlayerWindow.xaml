@@ -41,6 +41,7 @@
             </Setter>
         </Style>
         <Style x:Key="IslandLyricLineStyle" TargetType="TextBlock">
+            <Setter Property="Height" Value="40" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="Foreground" Value="White" />
@@ -50,6 +51,8 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="LineHeight" Value="18" />
             <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Setter Property="UseLayoutRounding" Value="False" />
+            <Setter Property="SnapsToDevicePixels" Value="False" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
         <!-- Пункт меню: скруглённая плашка, которая плавно светлеет под курсором и слегка проседает при нажатии (PressSpring). -->
@@ -357,7 +360,8 @@
                 <!-- Фон раскрытого острова (свечение, волна, матрица): сам решает, что рисовать, по настройке «Фон острова». -->
                 <local:IslandBackdrop x:Name="IslandBackdropLayer" Visibility="Collapsed" />
 
-                <Grid x:Name="LyricsPanel" Margin="20,122,20,70" Visibility="Collapsed" Opacity="0">
+                <Grid x:Name="LyricsPanel" Margin="20,122,20,70" Visibility="Collapsed" Opacity="0"
+                      UseLayoutRounding="False" SnapsToDevicePixels="False">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
@@ -377,20 +381,35 @@
                                 <ScaleTransform ScaleX="0.5" ScaleY="0.5" />
                             </Ellipse.RenderTransform>
                         </Ellipse>
-                        <StackPanel x:Name="LyricsLines" VerticalAlignment="Center" PreviewMouseWheel="LyricsLines_PreviewMouseWheel">
-                            <Grid Height="40"><TextBlock x:Name="LyricLine0" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
-                            <Grid Height="40"><TextBlock x:Name="LyricLine1" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
-                            <Grid x:Name="LyricRow2" Height="40">
-                                <!-- Слой пилюли получает тот же масштаб, что и строка (преобразование общее), поэтому пилюля сидит на словах и во время сдвига. -->
-                                <Grid x:Name="ReadAlongHost" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                        <!--
+                            Continuous island lyric carousel. Seven persistent row containers are
+                            clipped to a five-row viewport. Text is recycled only beyond the clip;
+                            a single parent TranslateTransform performs each vertical transition.
+                        -->
+                        <Grid x:Name="LyricsViewport" Height="200" VerticalAlignment="Center"
+                              ClipToBounds="True" UseLayoutRounding="False" SnapsToDevicePixels="False"
+                              Background="Transparent" PreviewMouseWheel="LyricsLines_PreviewMouseWheel">
+                            <Canvas x:Name="LyricsLines" Height="440" Margin="0,-120,0,0"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                    UseLayoutRounding="False" SnapsToDevicePixels="False">
+                                <Grid x:Name="ReadAlongHost" Width="{Binding ActualWidth, ElementName=LyricsLines}" Height="440"
+                                      Canvas.Top="0" IsHitTestVisible="False">
                                     <Border x:Name="ReadAlongPill" HorizontalAlignment="Left" VerticalAlignment="Top" Height="0" Opacity="0"
                                             Background="White" />
                                 </Grid>
-                                <TextBlock x:Name="LyricLine2" Style="{StaticResource IslandLyricLineStyle}" />
-                            </Grid>
-                            <Grid Height="40"><TextBlock x:Name="LyricLine3" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
-                            <Grid Height="40"><TextBlock x:Name="LyricLine4" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
-                        </StackPanel>
+                                <Grid x:Name="LyricSlot0" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="0" ClipToBounds="True"><TextBlock x:Name="LyricLine0" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot1" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="40" ClipToBounds="True"><TextBlock x:Name="LyricLine1" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot2" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="80" ClipToBounds="True"><TextBlock x:Name="LyricLine2" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot3" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="120" ClipToBounds="True"><TextBlock x:Name="LyricLine3" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot4" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="160" ClipToBounds="True"><TextBlock x:Name="LyricLine4" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot5" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="200" ClipToBounds="True"><TextBlock x:Name="LyricLine5" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot6" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="240" ClipToBounds="True"><TextBlock x:Name="LyricLine6" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot7" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="280" ClipToBounds="True"><TextBlock x:Name="LyricLine7" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot8" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="320" ClipToBounds="True"><TextBlock x:Name="LyricLine8" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot9" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="360" ClipToBounds="True"><TextBlock x:Name="LyricLine9" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                                <Grid x:Name="LyricSlot10" Height="40" Width="{Binding ActualWidth, ElementName=LyricsLines}" Canvas.Top="400" ClipToBounds="True"><TextBlock x:Name="LyricLine10" Style="{StaticResource IslandLyricLineStyle}" /></Grid>
+                            </Canvas>
+                        </Grid>
                         <!-- Простой текст прокручивается колесом мыши (громкость над ним не меняется, пока есть что листать). -->
                         <ScrollViewer x:Name="LyricsScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                       Focusable="False" Visibility="Collapsed" PreviewMouseWheel="LyricsScroll_PreviewMouseWheel">
