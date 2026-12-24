@@ -219,7 +219,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     private CancellationTokenSource? _cts;
     private CancellationTokenSource? _previewCts;
     private CancellationTokenSource? _researchCts;
-    private readonly Dictionary<Candidate, byte[]?> _coverCache = new();
+    private readonly Dictionary<(Candidate, SearchSources), byte[]?> _coverCache = new();
     private readonly Dictionary<string, byte[]?> _currentCoverCache = new(StringComparer.OrdinalIgnoreCase);
 
     // true, если хотя бы в один файл что-то записано: главное окно по этому флагу обновляет плейлист.
@@ -583,7 +583,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
                     int rowCover = row.EffectiveCover(coverMode);
                     byte[]? cover = null;
                     if (rowCover == 2 || (rowCover == 1 && !row.HasCover))
-                        cover = await FindCoverAsync(candidate, CancellationToken.None);
+                        cover = await FindCoverAsync(candidate, CancellationToken.None, SourcesPicker.Selected);
 
                     if (!row.ApplyTags && cover is null)
                     {
@@ -687,6 +687,13 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
         }
     }
 
+    private static string SizeText(byte[]? data)
+    {
+        if (data is null) return string.Empty;
+        var (width, height) = ImageDimensions(data);
+        return width > 0 ? $"{width}×{height}" : string.Empty;
+    }
+
     // Показывает справа, что будет записано в выбранный трек: теги «было → станет», обе обложки и новое имя файла.
     // Обложка найденного варианта подгружается отдельно и кэшируется, поэтому листать список можно быстро.
     private async void RefreshPreview()
@@ -732,9 +739,11 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             var currentImage = Decode(currentBytes);
             PreviewCurrentCover.Source = currentImage;
             PreviewCurrentHint.Text = currentImage is null ? T("нет обложки") : string.Empty;
+            PreviewCurrentSize.Text = SizeText(currentBytes);
 
             // Обложка варианта.
             PreviewNewCover.Source = null;
+            PreviewNewSize.Text = string.Empty;
             if (row.Selected is null)
             {
                 PreviewNewHint.Text = T("нет варианта");
@@ -749,15 +758,17 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
 
             Candidate candidate = row.Selected.Candidate;
             PreviewNewHint.Text = T("ищу…");
-            if (!_coverCache.TryGetValue(candidate, out byte[]? newBytes))
+            var key = (candidate, SourcesPicker.Selected);
+            if (!_coverCache.TryGetValue(key, out byte[]? newBytes))
             {
-                newBytes = await FindCoverAsync(candidate, token);
-                _coverCache[candidate] = newBytes;
+                newBytes = await FindCoverAsync(candidate, token, key.Item2);
+                _coverCache[key] = newBytes;
             }
             token.ThrowIfCancellationRequested();
 
             var newImage = Decode(newBytes);
             PreviewNewCover.Source = newImage;
+            PreviewNewSize.Text = SizeText(newBytes);
             PreviewNewCover.Opacity = willWriteCover ? 1.0 : 0.45;
             PreviewNewHint.Text = newImage is null ? T("обложка не найдена") : string.Empty;
             if (newImage is null && willWriteCover)

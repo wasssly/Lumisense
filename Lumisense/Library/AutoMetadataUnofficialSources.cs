@@ -222,7 +222,7 @@ public static partial class AutoMetadataService
         return result.OrderByDescending(x => x.Score).Take(6).ToList();
     }
 
-    // Квадратная обложка из ответа: берётся самая крупная миниатюра и растягивается до 600 px (размер зашит в конец ссылки).
+    // Квадратная обложка из ответа: берётся самая крупная миниатюра и растягивается до 1200 px (размер зашит в конец ссылки).
     private static string? YouTubeCoverUrl(JsonElement row)
     {
         foreach (var thumbnails in FindProperties(row, "thumbnails").Take(1))
@@ -234,7 +234,7 @@ public static partial class AutoMetadataService
 
             string url = urlElement.GetString() ?? "";
             return url.Contains("googleusercontent.com") || url.Contains("ggpht.com")
-                ? Regex.Replace(url, @"=w\d+-h\d+[^/]*$", "=w600-h600-l90-rj")
+                ? Regex.Replace(url, @"=w\d+-h\d+[^/]*$", "=w1200-h1200-l90-rj")
                 : null;
         }
 

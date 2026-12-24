@@ -48,6 +48,7 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
 
         SourcesPicker.Load(settings);
         if (currentCover is not null) CurrentCoverImage.Source = Decode(currentCover);
+        CurrentCoverSize.Text = currentCover is null ? string.Empty : SizeText(currentCover);
         FingerprintButton.Visibility = settings is { AutoMetadataFingerprint: true } ? Visibility.Visible : Visibility.Collapsed;
 
         Loaded += async (_, _) => await SearchByTagsAsync();
@@ -71,6 +72,12 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         {
             return null;
         }
+    }
+
+    private static string SizeText(byte[] bytes)
+    {
+        var (width, height) = ImageDimensions(bytes);
+        return width > 0 ? $"{width}×{height}" : string.Empty;
     }
 
     private CancellationToken BeginOperation(string status)
@@ -195,6 +202,7 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         // Обложка подгружается отдельно, чтобы выбор варианта не ждал сеть.
         _foundCover = null;
         FoundCoverImage.Source = null;
+        FoundCoverSize.Text = string.Empty;
         FoundCoverHint.Text = LocalizationService.Translate("ищу…");
         FoundCoverHint.Visibility = Visibility.Visible;
         ApplyCoverCheck.IsEnabled = false;
@@ -203,12 +211,13 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         var selected = row.Candidate;
         try
         {
-            byte[]? cover = await FindCoverAsync(selected, _cts?.Token ?? CancellationToken.None);
+            byte[]? cover = await FindCoverAsync(selected, _cts?.Token ?? CancellationToken.None, SourcesPicker.Selected);
             if (CandidatesList.SelectedItem is not Row now || now.Candidate != selected) return;
             if (cover is not null && Decode(cover) is { } image)
             {
                 _foundCover = cover;
                 FoundCoverImage.Source = image;
+                FoundCoverSize.Text = SizeText(cover);
                 FoundCoverHint.Visibility = Visibility.Collapsed;
                 ApplyCoverCheck.IsEnabled = true;
                 // Заменяем по умолчанию только пустую обложку: чужую хорошую картинку молча не трогаем.

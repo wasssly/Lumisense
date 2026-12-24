@@ -99,6 +99,18 @@ public class AutoMetadataUnofficialTests
         Assert.Equal(expected.Split('|'), AutoMetadataService.SplitArtists(artist));
     }
 
+    [Fact]
+    public void ImageDimensions_ReadsPngAndJpegHeaders()
+    {
+        byte[] png = [0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R', 0, 0, 4, 176, 0, 0, 3, 232];
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 0, 0, 0xFF, 0xC2, 0, 11, 8, 2, 88, 3, 32, 1, 0, 0, 0];
+
+        Assert.Equal((1200, 1000), AutoMetadataService.ImageDimensions(png));
+        Assert.Equal((800, 600), AutoMetadataService.ImageDimensions(jpeg));
+        Assert.Equal((0, 0), AutoMetadataService.ImageDimensions([1, 2, 3]));
+    }
+
+    [Fact]
     public void SearchSourcesAll_DoesNotIncludeUnofficial()
     {
         Assert.False(AutoMetadataService.SearchSources.All.HasFlag(AutoMetadataService.SearchSources.NetEase));

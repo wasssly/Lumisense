@@ -231,6 +231,7 @@
                                         <TextBlock x:Name="PreviewCurrentHint" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Opacity="0.6" />
                                     </Grid>
                                 </Border>
+                                <TextBlock x:Name="PreviewCurrentSize" FontSize="11" Opacity="0.6" HorizontalAlignment="Center" Margin="0,3,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Margin="4,0,0,0">
                                 <TextBlock Text="Будет" FontSize="11" Opacity="0.6" Margin="0,0,0,3" />
@@ -240,6 +241,7 @@
                                         <TextBlock x:Name="PreviewNewHint" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Opacity="0.6" TextWrapping="Wrap" TextAlignment="Center" Margin="6" />
                                     </Grid>
                                 </Border>
+                                <TextBlock x:Name="PreviewNewSize" FontSize="11" Opacity="0.6" HorizontalAlignment="Center" Margin="0,3,0,0" />
                             </StackPanel>
                         </Grid>
                         <TextBlock x:Name="PreviewCoverNote" FontSize="11" Opacity="0.75" TextWrapping="Wrap" Margin="0,6,0,10" Visibility="Collapsed" />

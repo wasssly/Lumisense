@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -157,25 +158,39 @@ public static partial class AutoMetadataService
         return result.OrderByDescending(c => c.Score).ThenByDescending(c => c.ReleaseId is not null).Take(8).ToList();
     }
 
-    // Обложка варианта. Сначала та, что отдал сам источник (Яндекс, YouTube Music, Deezer, iTunes присылают её вместе с треком), затем обложка
-    // релиза из Cover Art Archive, затем поиск по нескольким каталогам с несколькими формулировками запроса. Раньше после Cover Art Archive
-    // пробовался один iTunes по «исполнитель название», поэтому для треков из Яндекса и YouTube Music обложка часто не находилась.
-    public static async Task<byte[]?> FindCoverAsync(Candidate candidate, CancellationToken token)
+    // Меньшая обложка берётся, только если крупнее нигде не нашлось.
+    public const int PreferredCoverSize = 1000;
+
+    // Обложка варианта: та, что отдал сам источник, затем Cover Art Archive, затем поиск по каталогам. Если найденная меньше
+    // PreferredCoverSize, в каталогах ищется крупная обложка того же альбома (не чужого: сверяется название альбома).
+    public static async Task<byte[]?> FindCoverAsync(Candidate candidate, CancellationToken token, SearchSources sources = SearchSources.All)
     {
+        byte[]? best = null;
         try
         {
-            if (candidate.CoverUrl is { Length: > 0 } own && await DownloadCoverAsync(own, token) is { } fromSource) return fromSource;
+            bool Keep(byte[]? bytes)
+            {
+                if (bytes is null) return false;
+                if (best is null || CoverSize(bytes) > CoverSize(best)) best = bytes;
+                return CoverSize(best) >= PreferredCoverSize;
+            }
+
+            if (candidate.CoverUrl is { Length: > 0 } own && Keep(await DownloadCoverAsync(own, token))) return best;
 
             if (candidate.ReleaseId is { Length: > 0 } id)
             {
-                using var response = await CoverArtProviders.Http.GetAsync(
-                    $"https://coverartarchive.org/release/{Uri.EscapeDataString(id)}/front-500", token);
-                if (response.IsSuccessStatusCode)
-                    return await CoverArtProviders.ReadBytesWithLimitAsync(response.Content, MaxCoverBytes, token);
+                string release = $"https://coverartarchive.org/release/{Uri.EscapeDataString(id)}";
+                byte[]? archived = await DownloadCoverAsync(release + "/front-1200", token)
+                                   ?? await DownloadCoverAsync(release + "/front-500", token);
+                if (Keep(archived)) return best;
             }
 
             var (artist, title) = CleanQuery(candidate.Artist, candidate.Title);
-            string knownArtist = Normalize(artist);
+            string knownArtist = Normalize(PrimaryArtist(artist));
+            string knownAlbum = Normalize(candidate.Album);
+            // Уже найденную обложку заменяет только обложка того же альбома.
+            if (best is not null && knownAlbum.Length == 0) return best;
+
             var queries = new List<string>();
             void AddQuery(string query)
             {
@@ -183,12 +198,14 @@ public static partial class AutoMetadataService
                 if (query.Length > 0 && !queries.Contains(query, StringComparer.OrdinalIgnoreCase)) queries.Add(query);
             }
 
-            AddQuery($"{artist} {title}");
-            if (candidate.Album.Length > 0 && Normalize(candidate.Album) != Normalize(title)) AddQuery($"{artist} {candidate.Album}");
+            AddQuery($"{PrimaryArtist(artist)} {title}");
+            if (candidate.Album.Length > 0 && knownAlbum != Normalize(title)) AddQuery($"{PrimaryArtist(artist)} {candidate.Album}");
             if (artist.Length == 0) AddQuery(title);
 
-            Func<string, CancellationToken, Task<List<CoverArtProviders.ArtResult>>>[] providers =
-                [CoverArtProviders.SearchItunesAsync, CoverArtProviders.SearchDeezerAsync, CoverArtProviders.SearchYandexMusicAsync];
+            var providers = new List<Func<string, CancellationToken, Task<List<CoverArtProviders.ArtResult>>>>
+                { CoverArtProviders.SearchItunesAsync, CoverArtProviders.SearchDeezerAsync };
+            // Неофициальный источник спрашивается только по отметке пользователя.
+            if (sources.HasFlag(SearchSources.Yandex) && !LyricsSourceHealth.IsPaused(CoverArtProviders.YandexHealthKey)) providers.Add(CoverArtProviders.SearchYandexMusicAsync);
             foreach (string query in queries)
             {
                 foreach (var provider in providers)
@@ -196,13 +213,17 @@ public static partial class AutoMetadataService
                     foreach (var result in await provider(query, token))
                     {
                         // С известным исполнителем берётся только обложка, в подписи которой он есть: иначе подставится чужой альбом.
-                        if (knownArtist.Length > 0 && !Normalize(result.Label).Contains(knownArtist)) continue;
-                        if (await DownloadCoverAsync(result.FullUrl, token) is { } bytes) return bytes;
+                        string label = Normalize(result.Label);
+                        if (knownArtist.Length > 0 && !label.Contains(knownArtist)) continue;
+                        if (best is not null && !label.Contains(knownAlbum)) continue;
+                        byte[]? bytes = await DownloadCoverAsync(result.FullUrl, token);
+                        if (Keep(bytes)) return best;
+                        if (bytes is not null) break;
                     }
                 }
             }
 
-            return null;
+            return best;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -210,8 +231,36 @@ public static partial class AutoMetadataService
         }
         catch
         {
-            return null;
+            return best;
         }
+    }
+
+    // Меньшая сторона картинки в пикселях; 0, если формат не распознан.
+    internal static int CoverSize(byte[] data)
+    {
+        var (width, height) = ImageDimensions(data);
+        return Math.Min(width, height);
+    }
+
+    // Размер читается из заголовка PNG или JPEG без декодирования: сервис не зависит от WPF.
+    internal static (int Width, int Height) ImageDimensions(byte[] data)
+    {
+        if (data.Length >= 24 && data[0] == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G')
+            return (BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(16)), BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(20)));
+
+        if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8) return (0, 0);
+        int i = 2;
+        while (i + 9 < data.Length)
+        {
+            if (data[i] != 0xFF) return (0, 0);
+            byte marker = data[i + 1];
+            if (marker == 0xFF) { i++; continue; }
+            // SOF0–SOF15, кроме DHT (C4), JPG (C8) и DAC (CC).
+            if (marker is >= 0xC0 and <= 0xCF and not (0xC4 or 0xC8 or 0xCC))
+                return (BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(i + 7)), BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(i + 5)));
+            i += 2 + BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(i + 2));
+        }
+        return (0, 0);
     }
 
     private static async Task<byte[]?> DownloadCoverAsync(string url, CancellationToken token)
