@@ -386,7 +386,7 @@ public partial class MainWindow
         if (_isLyricsPanelActive)
             FireAndForget(LoadMainWindowLyricsAsync(armed.Path), "LoadMainWindowLyricsAsync");
 
-        StartLoudnessScanIfNeeded(armed.Path);
+        StartTrackAnalysis(armed.Path);
         SchedulePrefetchNeighbors();
         SetTrackUserState(TrackUserState.Playing);
         ShowTrackChangeToast(TrackChangeOrigin.Automatic, true);

@@ -60,7 +60,10 @@ public static class LoudnessAnalyzer
     };
 
     // Интегральная громкость в LUFS; −∞, если вся запись тише абсолютного порога. cancel проверяется между буферами.
-    public static double MeasureIntegratedLufs(ISampleProvider source, CancellationToken cancel = default)
+    public static double MeasureIntegratedLufs(ISampleProvider source, CancellationToken cancel = default) =>
+        MeasureIntegratedLufs(source, cancel, null);
+
+    internal static double MeasureIntegratedLufs(ISampleProvider source, CancellationToken cancel, WaveformGenerator.Peaks? peaks)
     {
         int channels = source.WaveFormat.Channels;
         int sampleRate = source.WaveFormat.SampleRate;
@@ -80,6 +83,7 @@ public static class LoudnessAnalyzer
             int read = source.Read(buffer);
             if (read <= 0) break;
 
+            peaks?.Add(buffer.AsSpan(0, read));
             int frames = read / channels;
             for (int frame = 0; frame < frames; frame++)
             {

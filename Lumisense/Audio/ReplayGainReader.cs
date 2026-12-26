@@ -71,7 +71,7 @@ public static class ReplayGainReader
 
             // Тегов нет: берём результат собственного анализа громкости (LoudnessScanner), если он уже посчитан.
             if (!found)
-                return LoudnessCache.TryGetLufs(track.Path, out double lufs) ? LoudnessAnalyzer.GainLinearFor(lufs, preampDb) : 1.0;
+                return LoudnessCache.Shared.TryGetLufs(track.Path, out double lufs) ? LoudnessAnalyzer.GainLinearFor(lufs, preampDb) : 1.0;
 
             double linear = System.Math.Pow(10.0, (gainDb + System.Math.Clamp(preampDb, -MaxPreampDb, MaxPreampDb)) / 20.0);
             if (peak > 0)

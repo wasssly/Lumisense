@@ -3,30 +3,36 @@ using System.Text.Json;
 
 namespace Lumisense;
 
-// Кэш LoudnessAnalyzer; запись привязана к размеру и времени файла, поэтому изменённый файл считается заново.
-internal static class LoudnessCache
+internal sealed class LoudnessCache(string filePath)
 {
-    private sealed class Entry
+    internal readonly record struct FileStamp(long Length, long WriteTicks)
     {
-        public double Lufs { get; set; }
-        public long Length { get; set; }
-        public long WriteTicks { get; set; }
+        public static FileStamp? Read(string path)
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? new(info.Length, info.LastWriteTimeUtc.Ticks) : null;
+        }
     }
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lumisense", "loudness-cache.json");
+    private sealed record Entry(double Lufs, long Length, long WriteTicks);
 
-    private static readonly object Gate = new();
-    private static Dictionary<string, Entry>? _entries;
+    public static LoudnessCache Shared { get; } = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lumisense", "loudness-cache.json"));
 
-    private static Dictionary<string, Entry> Load()
+    private readonly object _gate = new();
+    private readonly object _writeGate = new();
+    private Dictionary<string, Entry>? _entries;
+    private long _revision;
+    private long _savedRevision;
+
+    private Dictionary<string, Entry> Load()
     {
         if (_entries is not null) return _entries;
 
         try
         {
-            _entries = File.Exists(FilePath)
-                ? JsonSerializer.Deserialize<Dictionary<string, Entry>>(File.ReadAllText(FilePath)) ?? new()
+            _entries = File.Exists(filePath)
+                ? JsonSerializer.Deserialize<Dictionary<string, Entry>>(File.ReadAllText(filePath)) ?? new()
                 : new();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -38,17 +44,16 @@ internal static class LoudnessCache
         return _entries;
     }
 
-    public static bool TryGetLufs(string path, out double lufs)
+    public bool TryGetLufs(string path, out double lufs)
     {
         lufs = 0;
         try
         {
-            var info = new FileInfo(path);
-            lock (Gate)
+            if (FileStamp.Read(path) is not { } stamp) return false;
+            lock (_gate)
             {
-                if (!info.Exists || !Load().TryGetValue(path, out var entry)) return false;
-                if (entry.Length != info.Length || entry.WriteTicks != info.LastWriteTimeUtc.Ticks) return false;
-
+                if (!Load().TryGetValue(path, out var entry) || entry is null) return false;
+                if (entry.Length != stamp.Length || entry.WriteTicks != stamp.WriteTicks) return false;
                 lufs = entry.Lufs;
                 return true;
             }
@@ -59,27 +64,44 @@ internal static class LoudnessCache
         }
     }
 
-    public static void Store(string path, double lufs)
+    // Фоновый вызов. Чтение кэша не ждёт записи на диск, а параллельные обновления попадают в общий снимок.
+    public bool Store(string path, FileStamp stamp, double lufs, CancellationToken token)
     {
+        if (!double.IsFinite(lufs)) return false;
         try
         {
-            var info = new FileInfo(path);
-            if (!info.Exists) return;
-
-            lock (Gate)
+            if (FileStamp.Read(path) != stamp) return false;
+            long version;
+            lock (_gate)
             {
-                var entries = Load();
-                entries[path] = new Entry { Lufs = lufs, Length = info.Length, WriteTicks = info.LastWriteTimeUtc.Ticks };
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                // Через временный файл: оборванная запись не должна оставить битый кэш.
-                string temp = FilePath + ".tmp";
-                File.WriteAllText(temp, JsonSerializer.Serialize(entries));
-                File.Move(temp, FilePath, overwrite: true);
+                token.ThrowIfCancellationRequested();
+                Load()[path] = new Entry(lufs, stamp.Length, stamp.WriteTicks);
+                version = ++_revision;
             }
+
+            lock (_writeGate)
+            {
+                if (_savedRevision >= version) return true;
+                Dictionary<string, Entry> snapshot;
+                lock (_gate)
+                {
+                    snapshot = new(Load());
+                    version = _revision;
+                }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+                string temp = filePath + ".tmp";
+                using (var stream = File.Create(temp))
+                    JsonSerializer.Serialize(stream, snapshot);
+                File.Move(temp, filePath, overwrite: true);
+                _savedRevision = version;
+            }
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Logger.Warn($"Не удалось сохранить кэш громкости: {ex.Message}");
+            return false;
         }
     }
 }

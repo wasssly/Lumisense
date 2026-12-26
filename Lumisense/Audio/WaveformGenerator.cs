@@ -1,4 +1,6 @@
 using System.Linq;
+using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using NAudio.Wave;
@@ -22,47 +24,88 @@ public static class WaveformGenerator
     public static Task<float[]?> GenerateAsync(string filePath, CancellationToken ct = default)
         => Task.Run(() => Generate(filePath, ct), ct);
 
-    private static float[]? Generate(string filePath, CancellationToken ct)
+    internal sealed record CachedPeaks(LoudnessCache.FileStamp Stamp, float[] Values);
+
+    internal static async Task<CachedPeaks?> ResolveAsync(string path, CachedPeaks? cached,
+        Task<CachedPeaks?>? combined, CancellationToken token)
     {
-        try
+        var stamp = await Task.Run(() => LoudnessCache.FileStamp.Read(path), token);
+        if (stamp is null) return null;
+        if (cached?.Stamp == stamp) return cached;
+
+        var result = combined is null ? null : await combined.WaitAsync(token);
+        if (result is null)
         {
-            // Отдельный AudioFileReader: играющий (MainWindow._audioFile) уже читает цепочка вывода, и параллельное
-            // чтение из него сдвинуло бы позицию воспроизведения.
-            using var reader = TrackReaderFactory.Open(filePath);
+            var peaks = await GenerateAsync(path, token);
+            if (peaks is null) return null;
+            result = new CachedPeaks(stamp.Value, peaks);
+        }
 
-            int channels = System.Math.Max(reader.WaveFormat.Channels, 1);
-            var buffer = new float[ChunkSamples * channels];
-            var chunkPeaks = new System.Collections.Generic.List<float>();
+        // Файл могли заменить, пока декодер читал старую версию.
+        return await Task.Run(() => LoudnessCache.FileStamp.Read(path), token) == result.Stamp ? result : null;
+    }
 
-            int read;
-            while ((read = reader.Read(buffer.AsSpan())) > 0)
+    internal sealed class Peaks(int channels)
+    {
+        private readonly int _chunkSize = ChunkSamples * Math.Max(1, channels);
+        private readonly List<float> _chunks = [];
+        private int _filled;
+        private float _peak;
+
+        // Анализ короткого файла заканчивается раньше, чем JIT успевает оптимизировать векторный цикл.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        public void Add(ReadOnlySpan<float> samples)
+        {
+            // Размер порции декодера и шаг измерения LUFS не должны сдвигать границы пиков.
+            while (!samples.IsEmpty)
             {
-                ct.ThrowIfCancellationRequested();
-
-                float peak = 0f;
-                for (int i = 0; i < read; i++)
+                int count = Math.Min(samples.Length, _chunkSize - _filled);
+                float peak = _peak;
+                var block = samples[..count];
+                if (Vector.IsHardwareAccelerated && block.Length >= Vector<float>.Count)
                 {
-                    float abs = System.Math.Abs(buffer[i]);
-                    if (abs > peak) peak = abs;
+                    var maxima = Vector<float>.Zero;
+                    while (block.Length >= Vector<float>.Count)
+                    {
+                        maxima = Vector.Max(Vector.Abs(new Vector<float>(block)), maxima);
+                        block = block[Vector<float>.Count..];
+                    }
+                    for (int i = 0; i < Vector<float>.Count; i++)
+                        if (maxima[i] > peak) peak = maxima[i];
                 }
-                chunkPeaks.Add(peak);
+                foreach (float sample in block)
+                {
+                    float amplitude = Math.Abs(sample);
+                    if (amplitude > peak) peak = amplitude;
+                }
+                _peak = peak;
+                samples = samples[count..];
+                _filled += count;
+                if (_filled != _chunkSize) continue;
+                _chunks.Add(_peak);
+                _filled = 0;
+                _peak = 0;
             }
+        }
 
-            if (chunkPeaks.Count == 0) return null;
+        public float[]? Finish()
+        {
+            if (_filled > 0) _chunks.Add(_peak);
+            if (_chunks.Count == 0) return null;
 
             // Даунсемплинг до BucketCount: берём максимум в группе, а не среднее, чтобы короткие громкие
             // всплески (удар барабана) не размазывались.
             var result = new float[BucketCount];
             for (int b = 0; b < BucketCount; b++)
             {
-                int startIdx = (int)((long)b * chunkPeaks.Count / BucketCount);
-                int endIdx = (int)((long)(b + 1) * chunkPeaks.Count / BucketCount);
+                int startIdx = (int)((long)b * _chunks.Count / BucketCount);
+                int endIdx = (int)((long)(b + 1) * _chunks.Count / BucketCount);
                 if (endIdx <= startIdx) endIdx = startIdx + 1;
-                endIdx = System.Math.Min(endIdx, chunkPeaks.Count);
+                endIdx = System.Math.Min(endIdx, _chunks.Count);
 
                 float maxInGroup = 0f;
                 for (int i = startIdx; i < endIdx; i++)
-                    if (chunkPeaks[i] > maxInGroup) maxInGroup = chunkPeaks[i];
+                    if (_chunks[i] > maxInGroup) maxInGroup = _chunks[i];
 
                 result[b] = maxInGroup;
             }
@@ -76,6 +119,26 @@ public static class WaveformGenerator
             }
 
             return result;
+        }
+    }
+
+    private static float[]? Generate(string filePath, CancellationToken ct)
+    {
+        try
+        {
+            using var reader = TrackReaderFactory.Open(filePath);
+            int channels = reader.WaveFormat.Channels;
+            var peaks = new Peaks(channels);
+            // Читаем несколько блоков за раз, сохраняя разрешение волны и ограничивая размер буфера для многоканального аудио.
+            int chunksPerRead = Math.Clamp(8 / channels, 1, 4);
+            var buffer = new float[chunksPerRead * ChunkSamples * channels];
+            int read;
+            while ((read = reader.Read(buffer)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                peaks.Add(buffer.AsSpan(0, read));
+            }
+            return peaks.Finish();
         }
         catch (System.OperationCanceledException)
         {

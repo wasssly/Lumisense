@@ -118,9 +118,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private bool _sourceLossless;
     private DitherSampleProvider? _dither;
     private Color? _coverAccentColor;
-    // Waveform-полоса (AppSettings.ProgressBarStyle): кэш пиков по пути — пересчитывать волну при повторной загрузке трека
-    // незачем; ограничен WaveformCacheLimit (LRU) и живёт только в сессии.
-    private readonly Dictionary<string, float[]> _waveformCache = new();
+    private readonly Dictionary<string, WaveformGenerator.CachedPeaks> _waveformCache = new();
     private readonly Dictionary<string, LinkedListNode<string>> _waveformCacheNodes = new();
     private readonly LinkedList<string> _waveformCacheOrder = new();
     private const int WaveformCacheLimit = 40;
@@ -1273,7 +1271,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
     // Считает (или берёт из кэша) волну загруженного трека: из LoadAndPlay при режиме "Waveform" и из ApplyProgressBarStyle
     // при переключении на него на уже играющем треке.
-    private async Task EnsureWaveformForCurrentTrackAsync()
+    private async Task EnsureWaveformForCurrentTrackAsync(Task<WaveformGenerator.CachedPeaks?>? combined = null)
     {
         string? filePath = _currentTrackPath;
         _waveformCts?.Cancel();
@@ -1285,15 +1283,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             return;
         }
 
-        if (_waveformCache.TryGetValue(filePath, out var cached))
-        {
-            _waveformCts = null;
-            ProgressWaveform.Peaks = cached;
-            _settingsWindow?.RefreshProgressPreview();
-            TouchWaveformCache(filePath);
-            return;
-        }
-
+        _waveformCache.TryGetValue(filePath, out var cached);
         // Пока считаем — показываем заглушку, а не форму волны предыдущего трека.
         ProgressWaveform.Peaks = null;
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
@@ -1301,15 +1291,15 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
         try
         {
-            float[]? peaks = await WaveformGenerator.GenerateAsync(filePath, cts.Token);
+            var result = await WaveformGenerator.ResolveAsync(filePath, cached, combined, cts.Token);
             cts.Token.ThrowIfCancellationRequested();
 
             // Защита от устаревшего результата даже при изменении pipeline в будущем.
             if (!PathEquals(_currentTrackPath, filePath) || !ReferenceEquals(_waveformCts, cts)) return;
 
-            if (peaks != null)
+            if (result != null)
             {
-                _waveformCache[filePath] = peaks;
+                _waveformCache[filePath] = result;
                 TouchWaveformCache(filePath);
                 while (_waveformCacheOrder.Count > WaveformCacheLimit)
                 {
@@ -1319,7 +1309,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
                     _waveformCache.Remove(evicted);
                 }
             }
-            ProgressWaveform.Peaks = peaks;
+            ProgressWaveform.Peaks = result?.Values;
             _settingsWindow?.RefreshProgressPreview();
         }
         catch (OperationCanceledException)

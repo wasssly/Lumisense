@@ -124,7 +124,7 @@ public partial class MainWindow
 
             StartOutputChain(generation, performance);
             ApplyPlaybackStartState(autoPlay, filePath);
-            StartLoudnessScanIfNeeded(filePath);
+            StartTrackAnalysis(filePath);
             SchedulePrefetchNeighbors();
 
             // Причина и факт запуска передаются политике уведомлений явно: так автопереход,
@@ -309,9 +309,6 @@ public partial class MainWindow
     private void ApplyInitialPosition(TimeSpan position)
     {
         var audioFile = _audioFile!;
-        if (_settings.ProgressBarStyle == "Waveform")
-            FireAndForget(EnsureWaveformForCurrentTrackAsync(), "EnsureWaveformForCurrentTrackAsync");
-
         if (_playlistRestoreCompleted) QueueTrackChangePersist();
 
         ProgressSlider.Value = position.TotalSeconds;

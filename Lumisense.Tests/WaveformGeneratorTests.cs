@@ -11,6 +11,55 @@ namespace Lumisense.Tests;
 
 public sealed class WaveformGeneratorTests : IDisposable
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CachedWaveform_RechecksSizeAndTimestampAtSamePath(bool sameLength)
+    {
+        var token = TestContext.Current.CancellationToken;
+        string path = WriteWav((0.8, 1));
+        var cached = await WaveformGenerator.ResolveAsync(path, null, null, token);
+        Assert.NotNull(cached);
+        Assert.Same(cached, await WaveformGenerator.ResolveAsync(path, cached, null, token));
+        var modified = File.GetLastWriteTimeUtc(path);
+        File.Move(WriteWav((0, sameLength ? 1 : 2)), path, true);
+        File.SetLastWriteTimeUtc(path, sameLength ? modified.AddSeconds(5) : modified);
+        var replacement = await WaveformGenerator.ResolveAsync(path, cached, null, token);
+        Assert.NotNull(replacement);
+        Assert.NotSame(cached, replacement);
+        Assert.All(replacement.Values, peak => Assert.Equal(0f, peak));
+        File.Delete(path);
+        Assert.Null(await WaveformGenerator.ResolveAsync(path, replacement, null, token));
+    }
+
+    [Fact]
+    public async Task CombinedScan_DiscardsResultFromReplacedFile()
+    {
+        var token = TestContext.Current.CancellationToken;
+        string path = WriteWav((0.8, 1));
+        var old = await WaveformGenerator.ResolveAsync(path, null, null, token);
+        var pending = new TaskCompletionSource<WaveformGenerator.CachedPeaks?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = WaveformGenerator.ResolveAsync(path, null, pending.Task, token);
+        File.Move(WriteWav((0, 2)), path, true);
+        pending.SetResult(old);
+        Assert.Null(await result);
+    }
+
+    [Fact]
+    public void PeakReduction_PreservesNegativePeaksAndPartialVectors()
+    {
+        var samples = new float[2048 + 17];
+        samples[19] = -0.5f;
+        samples[^1] = -1;
+        var peaks = new WaveformGenerator.Peaks(2);
+        peaks.Add(samples.AsSpan(0, 21));
+        peaks.Add(samples.AsSpan(21));
+        var values = peaks.Finish();
+        Assert.NotNull(values);
+        Assert.Equal(0.5f, values[0]);
+        Assert.Equal(1f, values[^1]);
+    }
+
     private const int SampleRate = 44100;
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "lumisense-waveform-tests-" + Guid.NewGuid().ToString("N"));
 
@@ -36,6 +85,19 @@ public sealed class WaveformGeneratorTests : IDisposable
         }
 
         return path;
+    }
+
+    [Fact]
+    public async Task CombinedScan_MatchesBothStandalonePassesWithPartialLastBlock()
+    {
+        string path = WriteWav((0.7, 0.53), (0.15, 0.74));
+        var token = TestContext.Current.CancellationToken;
+        var (lufs, peaks) = LoudnessScanner.Analyze(path, true, token);
+        Assert.NotNull(lufs);
+        Assert.NotNull(peaks);
+        Assert.Equal(LoudnessScanner.Measure(path, token), lufs);
+        Assert.Equal(await WaveformGenerator.GenerateAsync(path, token), peaks);
+        Assert.ThrowsAny<OperationCanceledException>(() => LoudnessScanner.Analyze(path, true, new CancellationToken(true)));
     }
 
     [Fact]
