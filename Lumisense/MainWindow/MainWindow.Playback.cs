@@ -652,8 +652,8 @@ public partial class MainWindow
         string? currentPath = GetCurrentTrackPath();
         if (currentPath == null) return;
 
-        // Очередь важнее RepeatMode.One: иначе поставленный в очередь трек не сыграл бы при повторе одного трека
-        // (та ветка ниже просто перезапускает текущий, минуя PlayNextTrack/очередь).
+        // Повтор одного трека уступает только доступным трекам очереди.
+        _playbackQueue.PruneMissing();
         if (_playbackQueue.Count > 0)
         {
             PlayNextTrack(TrackChangeOrigin.Automatic);
@@ -673,15 +673,8 @@ public partial class MainWindow
 
             case RepeatMode.Off:
             default:
-                var active = FlattenActive();
-                int posInActive = active.IndexOf(currentPath);
-                // Без повтора останавливаемся на последнем треке активных групп (при шаффле — когда сыграли все треки),
-                // а не зацикливаем плейлист. Шафл могли включить посреди трека, поэтому играющий трек отмечаем здесь.
                 _shuffleSession.MarkPlayed(currentPath);
-                bool isLastTrack = _shuffleSession.IsEnabled
-                    ? _shuffleSession.HasPlayedAll(active)
-                    : posInActive < 0 || posInActive == active.Count - 1;
-                if (isLastTrack)
+                if (IsLastTrackOfRound(currentPath, GetAvailableActiveTracks()))
                 {
                     _shuffleSession.ResetRound();
                     StopPlayback();

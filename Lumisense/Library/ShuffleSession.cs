@@ -219,8 +219,9 @@ internal sealed class ShuffleSession
 
     public void ResetRound() => _playedInRound.Clear();
 
-    public bool HasPlayedAll(List<string> activeTracks) =>
-        IsEnabled && activeTracks.Count > 0 && activeTracks.All(_playedInRound.Contains);
+    public bool HasPlayedAll(List<string> activeTracks, string? current = null) =>
+        IsEnabled && activeTracks.Count > 0 &&
+        activeTracks.All(path => _playedInRound.Contains(path) || PlaylistPaths.Equal(path, current));
 
     public string GetRandom(List<string> activeTracks, string? excludePath, bool atStart = false)
     {
@@ -314,7 +315,10 @@ internal sealed class ShuffleSession
 
     // Двигается по истории шафла на shift (-1 назад, +1 вперёд); null, если в эту сторону больше некуда. Треки, удалённые из
     // плейлиста, пропускаются вместе с «хвостом» истории после них.
-    public string? GetHistoryTrack(int shift, List<string> activeTracks, string? currentPath)
+    public string? GetHistoryTrack(int shift, List<string> activeTracks, string? currentPath) =>
+        GetHistoryTrack(shift, activeTracks, currentPath, advance: true);
+
+    private string? GetHistoryTrack(int shift, List<string> activeTracks, string? currentPath, bool advance)
     {
         if (_history.Count == 0 && currentPath != null)
         {
@@ -349,8 +353,29 @@ internal sealed class ShuffleSession
             return null;
         }
 
-        _historyIndex = newIndex;
+        if (advance) _historyIndex = newIndex;
         return path;
+    }
+
+    // Подготовка может быть отменена, поэтому курсор сдвигается только при фактической смене трека.
+    public string? PlanNext(List<string> available, string current)
+    {
+        if (!IsEnabled || available.Count == 0) return null;
+        var planned = GetHistoryTrack(1, available, current, advance: false);
+        if (planned != null) return planned;
+
+        var next = GetNext(available, current);
+        AddToHistory(next, shown: false);
+        return next;
+    }
+
+    public bool IsPlannedNext(string path) =>
+        IsEnabled && _historyIndex >= 0 && _historyIndex + 1 < _history.Count &&
+        PlaylistPaths.Equal(_history[_historyIndex + 1], path);
+
+    public void CommitPlannedNext(string path)
+    {
+        if (IsPlannedNext(path)) _historyIndex++;
     }
 
     // Трек в истории на offset от path без изменения истории (для превью соседних обложек); null, если там ничего нет.

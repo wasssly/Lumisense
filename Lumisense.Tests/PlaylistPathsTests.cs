@@ -6,6 +6,24 @@ namespace Lumisense.Tests;
 
 public sealed class PlaylistPathsTests
 {
+    [Theory]
+    [InlineData("a", false)]
+    [InlineData("offline", false)]
+    [InlineData("B", true)]
+    [InlineData("missing", true)]
+    [InlineData("outside", true)]
+    public void IsLastAvailable_DoesNotWrapPastMissingFiles(string current, bool expected)
+    {
+        Assert.Equal(expected, PlaylistPaths.IsLastAvailable(current, ["a", "b"],
+            ["a", "offline", "b", "missing"]));
+    }
+
+    [Fact]
+    public void IsLastAvailable_NoPlayableTracksStopsPlayback()
+    {
+        Assert.True(PlaylistPaths.IsLastAvailable("a", [], ["a", "b"]));
+    }
+
     [Fact]
     public void IndexOf_FindsPathIgnoringCase()
     {

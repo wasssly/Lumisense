@@ -24,6 +24,17 @@ public static class PlaylistPaths
         return -1;
     }
 
+    internal static bool IsLastAvailable(string current, IReadOnlyList<string> available, IReadOnlyList<string> full)
+    {
+        if (available.Count == 0) return true;
+        int position = IndexOf(available, current);
+        if (position >= 0) return position == available.Count - 1;
+
+        // Если сам файл исчез, продолжать можно только до конца списка, без перехода к началу.
+        position = IndexOf(full, current);
+        return position < 0 || position >= IndexOf(full, available[^1]);
+    }
+
     // Соседний доступный трек для случая, когда текущий файл пропал: его позиция берётся из полного списка (включая
     // недоступные), и от неё идём в нужную сторону (direction +1 или −1, по кругу) до первого доступного.
     // null — если текущего нет в списке или доступных треков вокруг нет.

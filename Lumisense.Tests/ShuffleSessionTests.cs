@@ -37,6 +37,61 @@ public sealed class ShuffleSessionTests
     }
 
     [Fact]
+    public void PlanNext_RepeatedPreparationThenManualNextDoesNotSkipATrack()
+    {
+        var session = RestoreWithHistory(["a", "b", "c"], 0, "a", "b", "c");
+        List<string> active = ["a", "b", "c"];
+
+        Assert.Equal("b", session.PlanNext(active, "a"));
+        Assert.Equal("b", session.PlanNext(active, "a"));
+        Assert.Equal(0, Persist(session).ShuffleHistoryIndex);
+        Assert.Equal("b", session.GetHistoryTrack(1, active, "a"));
+        session.CommitPlannedNext("b");
+        Assert.Equal(1, Persist(session).ShuffleHistoryIndex);
+    }
+
+    [Fact]
+    public void PlanNext_NewTrackAdvancesOnlyOnActualSwitch()
+    {
+        var session = CreateEnabled();
+        List<string> active = ["a", "b", "c"];
+        var next = session.PlanNext(active, "a");
+        Assert.NotNull(next);
+        Assert.Equal(next, session.PlanNext(active, "a"));
+        Assert.Equal(0, Persist(session).ShuffleHistoryIndex);
+
+        session.CommitPlannedNext(next);
+        session.CommitShown(next);
+
+        Assert.Equal(1, Persist(session).ShuffleHistoryIndex);
+        Assert.Equal("a", session.GetHistoryTrack(-1, active, next));
+    }
+
+    [Fact]
+    public void PlanNext_RejectsStalePreparationAfterTrackDisappears()
+    {
+        var session = RestoreWithHistory(["a", "b"], 0, "a", "b", "c");
+        Assert.Equal("b", session.PlanNext(["a", "b", "c"], "a"));
+        Assert.Equal("c", session.PlanNext(["a", "c"], "a"));
+        session.CommitPlannedNext("b");
+
+        Assert.False(session.IsPlannedNext("b"));
+        Assert.True(session.IsPlannedNext("c"));
+        Assert.Equal(0, Persist(session).ShuffleHistoryIndex);
+        Assert.Null(session.PlanNext([], "a"));
+    }
+
+    [Fact]
+    public void HasPlayedAll_CountsCurrentForGaplessWithoutMarkingItPlayed()
+    {
+        var session = CreateEnabled();
+        session.MarkPlayed("a");
+        Assert.False(session.HasPlayedAll(["a", "b", "c"], "B"));
+        Assert.True(session.HasPlayedAll(["a", "b"], "B"));
+        Assert.False(session.HasPlayedAll(["a", "b"]));
+    }
+
+    [Fact]
     public void RemapPaths_KeepsHistoryAndRenamesEntries()
     {
         var session = RestoreWithHistory(new[] { "a", "b", "c" }, 1, "a", "b", "c", "d");

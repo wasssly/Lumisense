@@ -193,15 +193,19 @@ public partial class MainWindow
         _playbackQueue.PruneMissing();
         if (armed.FromQueue) return PathEquals(_playbackQueue.PeekNext(), armed.Path);
         if (_playbackQueue.Count > 0) return false;
-        if (!armed.Shuffle && !PathEquals(ComputeNextTrackPath(_currentTrackPath), armed.Path)) return false;
-        return File.Exists(armed.Path);
+        var available = GetAvailableActiveTracks();
+        if (_repeatMode == RepeatMode.Off && IsLastTrackOfRound(armed.PreviousPath, available)) return false;
+        return File.Exists(armed.Path) && (armed.Shuffle
+            ? _shuffleSession.IsPlannedNext(armed.Path) && PlaylistPaths.IndexOf(available, armed.Path) >= 0
+            : PathEquals(ComputeNextTrackPath(armed.PreviousPath, available), armed.Path));
     }
 
-    private bool IsLastTrackOfRound(string current)
+    private bool IsLastTrackOfRound(string current, List<string> available)
     {
-        var active = FlattenActive();
-        int position = active.IndexOf(current);
-        return _shuffleSession.IsEnabled ? _shuffleSession.HasPlayedAll(active) : position < 0 || position == active.Count - 1;
+        if (available.Count == 0) return true;
+        if (_shuffleSession.IsEnabled) return _shuffleSession.HasPlayedAll(available, current);
+
+        return PlaylistPaths.IsLastAvailable(current, available, FlattenActive());
     }
 
     private void ArmGapless()
@@ -218,8 +222,11 @@ public partial class MainWindow
         }
         else
         {
-            if (_repeatMode == RepeatMode.Off && IsLastTrackOfRound(current)) return;
-            next = ComputeNextTrackPath(current);
+            var available = GetAvailableActiveTracks();
+            if (_repeatMode == RepeatMode.Off && IsLastTrackOfRound(current, available)) return;
+            next = _shuffleSession.IsEnabled
+                ? _shuffleSession.PlanNext(available, current)
+                : ComputeNextTrackPath(current, available);
         }
 
         if (next is null || PathEquals(next, current) || PathEquals(next, _gaplessRejectedPath) || !File.Exists(next)) return;
@@ -233,6 +240,8 @@ public partial class MainWindow
 
     private async Task ArmGaplessAsync(string next, string current, bool fromQueue, int generation, CancellationTokenSource cts)
     {
+        bool shuffle = _shuffleSession.IsEnabled;
+        var repeat = _repeatMode;
         PreparedTrack? prepared = null;
         try
         {
@@ -261,9 +270,10 @@ public partial class MainWindow
                 Prepared = prepared,
                 Chain = chain,
                 FromQueue = fromQueue,
-                Shuffle = _shuffleSession.IsEnabled,
-                Repeat = _repeatMode
+                Shuffle = shuffle,
+                Repeat = repeat
             };
+            if (!IsGaplessArmStillValid(armed)) return;
             if (!_gapless.Arm(tail, armed, crossfadeFrames, RemainingFramesOf(prepared.AudioFile, outputFormat.SampleRate))) return;
 
             prepared = null;
@@ -346,6 +356,8 @@ public partial class MainWindow
 
         if (armed.FromQueue && PathEquals(_playbackQueue.PeekNext(), armed.Path))
             _playbackQueue.PopNext();
+        else if (!armed.FromQueue && armed.Shuffle)
+            _shuffleSession.CommitPlannedNext(armed.Path);
 
         ApplyLoadedTrack(armed.Prepared, armed.Path, AlbumArtTransitionDirection.Next, TrackChangeOrigin.Automatic, preserveShuffleSession: true);
         ApplyInitialPosition(null, seek: false);
