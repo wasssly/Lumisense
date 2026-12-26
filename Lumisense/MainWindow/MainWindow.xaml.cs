@@ -607,8 +607,14 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         if (QueuePopup?.IsOpen == true) UpdateQueuePopupWidth();
     }
 
-    // Единственная точка первого показа окна (из App.OnStartup вместо StartupUri): EnsureHandle() создаёт HWND без показа
-    // (нужен хоткеям/Now Playing/трею); Show() вызывается только при видимом старте.
+    private void RestoreStartupContent(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (!IsVisible) return;
+        IsVisibleChanged -= RestoreStartupContent;
+        BodyGrid.Visibility = Visibility.Visible;
+    }
+
+    // EnsureHandle создаёт HWND для хоткеев, Now Playing и трея ещё до первого показа окна.
     public void StartupPresent()
     {
         new WindowInteropHelper(this).EnsureHandle();
@@ -634,9 +640,12 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             ShowActivated = false;
             WindowBackdropType = Wpf.Ui.Controls.WindowBackdropType.None;
             WindowState = WindowState.Minimized;
+            // Заголовок прогревает шрифты WPF для острова. Тело окна измерим при разворачивании.
+            BodyGrid.Visibility = Visibility.Collapsed;
             Show();
             StartupTrace.Mark("hidden-show");
             Hide();
+            IsVisibleChanged += RestoreStartupContent;
 
             Opacity = originalOpacity;
             // Show() выше израсходовал CenterScreen из XAML, а Left/Top остались за экраном: центрируем при первом
