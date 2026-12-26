@@ -109,7 +109,7 @@ public static class SliderDefault
     }
 }
 
-/// <summary>Рисует под дорожкой маленькую точку в месте значения по умолчанию; в самой точке её закрывает бегунок.
+/// <summary>Рисует под дорожкой точку значения по умолчанию, пока она не пересекается с бегунком.
 /// Положение считается по фактической раскладке и пересчитывается при её изменении, а не только при смене значения.</summary>
 public sealed class SliderDefaultMarker : FrameworkElement
 {
@@ -143,6 +143,9 @@ public sealed class SliderDefaultMarker : FrameworkElement
         if (Locate() != _drawn) InvalidateVisual();
     }
 
+    internal static bool OverlapsHandle(double distance, double handleWidth) =>
+        Math.Abs(distance) < handleWidth / 2 + DotRadius;
+
     private Point? Locate()
     {
         if (TemplatedParent is not Slider { Orientation: Orientation.Horizontal } slider || slider.Maximum <= slider.Minimum) return null;
@@ -155,6 +158,12 @@ public sealed class SliderDefaultMarker : FrameworkElement
 
         double available = track.ActualWidth - thumb.ActualWidth;
         if (available < 0) return null;
+
+        double handleWidth = slider.Template.FindName("PART_MaterialVisual", slider) is MaterialSliderVisual { IsVisible: true } material
+            ? material.HandleWidth : thumb.ActualWidth;
+        double distance = (SliderSmoothing.ShownValue(slider) - Math.Clamp(defaultValue, slider.Minimum, slider.Maximum))
+            / (slider.Maximum - slider.Minimum) * available;
+        if (OverlapsHandle(distance, handleWidth)) return null;
 
         try
         {

@@ -109,6 +109,7 @@ public static class SliderSmoothing
         // Material-вид и точки-ориентиры рисуют сами и не знают про промежуточное положение.
         FindPart<UIElement>(slider, "PART_MaterialVisual")?.InvalidateVisual();
         FindPart<UIElement>(slider, "PART_MilestoneOverlay")?.InvalidateVisual();
+        FindPart<UIElement>(slider, "PART_DefaultMarker")?.InvalidateVisual();
     }
 
     private static void SetTrackValue(Slider slider, double value)

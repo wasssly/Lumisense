@@ -85,6 +85,17 @@ public sealed class SliderDefaultTests
         });
     }
 
+    [Theory]
+    [InlineData(0, 4, true)]
+    [InlineData(-4, 4, true)]
+    [InlineData(5, 4, false)]
+    [InlineData(8, 14, true)]
+    [InlineData(10, 14, false)]
+    public void DefaultMarker_HidesOnlyWhenItOverlapsHandle(double distance, double width, bool hidden)
+    {
+        Assert.Equal(hidden, SliderDefaultMarker.OverlapsHandle(distance, width));
+    }
+
     [Fact]
     public void IsAtDefault_ClampsADefaultOutsideTheRange()
     {

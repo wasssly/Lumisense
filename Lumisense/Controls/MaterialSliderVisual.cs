@@ -66,7 +66,7 @@ public sealed class MaterialSliderVisual : FrameworkElement
 
     private double TrackThickness => BaseTrackThickness * (double.IsFinite(ThicknessScale) ? ThicknessScale : 1.0);
     private double HandleFactor => double.IsFinite(HandleScale) ? HandleScale : 1.0;
-    private double HandleWidth => BaseHandleWidth * HandleFactor;
+    internal double HandleWidth => BaseHandleWidth * HandleFactor;
     private double HandlePressedWidth => BaseHandlePressedWidth * HandleFactor;
     private double HandleLength => BaseHandleLength * HandleFactor;
     private double InnerCornerRadius => IsFlat ? 0.0 : BaseInnerCornerRadius;
