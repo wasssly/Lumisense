@@ -159,6 +159,9 @@ internal static class TrackTagCache
         string? artist = !string.IsNullOrWhiteSpace(track.Artist) ? track.Artist : track.AlbumArtist;
         TrackMetadataCache.Remember(filePath, track.Title, track.Artist, track.AlbumArtist);
         long tagsMilliseconds = tagsTimer.ElapsedMilliseconds;
+        if (tagsMilliseconds > 500)
+            Logger.Warn($"Медленное чтение тегов: {tagsMilliseconds} мс, диск {Path.GetPathRoot(filePath)}, {Path.GetExtension(filePath)}, {new FileInfo(filePath).Length / 1048576.0:0.#} МБ, " +
+                $"картинки {track.EmbeddedPictures.Sum(p => p.PictureData?.Length ?? 0) / 1024} КБ");
 
         BitmapImage? art = null;
         byte[]? bytes = null;

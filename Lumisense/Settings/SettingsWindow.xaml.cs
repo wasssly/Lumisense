@@ -86,6 +86,7 @@ public partial class SettingsWindow : FluentWindow
     {
         base.OnSourceInitialized(e);
         ApplyWindowBackdrop(_settings);
+        MarkOpen("source-initialized");
     }
 
     // Замер открытия окна: в журнал одной строкой попадает, сколько длились разбор XAML, заполнение страниц и первая отрисовка.
@@ -143,7 +144,11 @@ public partial class SettingsWindow : FluentWindow
 
         ApplyNavigationStyle(_settings.SettingsNavigationStyle);
         SizeChanged += (_, _) => UpdateFloatingBarMaxWidth();
-        Loaded += (_, _) => StartPageWarmUp();
+        Loaded += (_, _) =>
+        {
+            MarkOpen("layout");
+            StartPageWarmUp();
+        };
 
         _isInitializing = false;
         MarkOpen("fill-controls-and-search");
