@@ -62,10 +62,10 @@ internal sealed class OpusTrackReader : ITrackReader
                 if (page.Granule > lastGranule) lastGranule = page.Granule;
             _totalFrames = Math.Max(0, lastGranule - _preSkip);
 
-            _decoder = OpusCodecFactory.CreateDecoder(SampleRate, _channels);
             _pcm = new float[MaxFrameSize * _channels];
             _discard = _preSkip;
             WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(SampleRate, _channels);
+            _decoder = OpusCodecFactory.CreateDecoder(SampleRate, _channels);
         }
         catch
         {
@@ -92,6 +92,7 @@ internal sealed class OpusTrackReader : ITrackReader
     {
         lock (_gate)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             int written = 0;
             float gain = _headerGain * Volume;
             while (written < buffer.Length)
@@ -114,7 +115,18 @@ internal sealed class OpusTrackReader : ITrackReader
         }
     }
 
-    public void Dispose() => _stream.Dispose();
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            try { _decoder.Dispose(); }
+            finally { _stream.Dispose(); }
+        }
+    }
 
     // Декодирует следующий пакет в _pcm; false — поток закончился.
     private bool DecodeNext()
@@ -150,6 +162,7 @@ internal sealed class OpusTrackReader : ITrackReader
     {
         lock (_gate)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             long target = (long)(Math.Clamp(time.TotalSeconds, 0, _totalFrames / (double)SampleRate) * SampleRate);
             long absolute = target + _preSkip;
             long warmUp = Math.Max(0, absolute - SeekPreRoll);

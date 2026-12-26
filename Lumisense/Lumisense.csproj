@@ -48,8 +48,9 @@
          SoundTouch.Net напрямую, потому что SoundTouch.Net.NAudioSupport.Core собран для ABI NAudio 2.x. -->
     <PackageReference Include="NAudio" Version="3.4.0" />
     <PackageReference Include="SoundTouch.Net" Version="2.3.2" />
-    <PackageReference Include="NVorbis" Version="0.10.5" />
+    <PackageReference Include="NVorbis" Version="1.0.0-rc.3" GeneratePathProperty="true" />
     <PackageReference Include="Concentus" Version="2.2.3" />
+    <PackageReference Include="Concentus.Native.NetCore" Version="1.5.2" GeneratePathProperty="true" />
     <PackageReference Include="z440.atl.core" Version="8.2.0" />
     <PackageReference Include="Lyricify.Lyrics.Helper" Version="0.2.1" />
     <PackageReference Include="SharpVectors.Wpf" Version="1.8.6" />
@@ -99,6 +100,8 @@
 
   <!-- GPL-3.0 требует передавать текст лицензии вместе с программой: файлы попадают в publish-каталог, а значит и в установщики. -->
   <ItemGroup>
+    <None Include="$(PkgNVorbis)\LICENSE" Link="licenses\NVorbis.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgConcentus_Native_NetCore)\LICENSE" Link="licenses\libopus.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Icons\PHOSPHOR_ICONS_LICENSE.txt" Link="licenses\PHOSPHOR_ICONS_LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />

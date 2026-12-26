@@ -18,7 +18,7 @@ public interface ITrackReader : ISampleProvider, IDisposable
 }
 
 // Windows-кодеки через Media Foundation: mp3, wav, wma, flac, m4a, aac и всё остальное, что умеет система.
-// У mp3 с заголовком LAME срезает задержку энкодера и добивку, чтобы на стыках не было пауз.
+// У mp3 с заголовком LAME или Lavc срезает задержку энкодера и добивку, чтобы на стыках не было пауз.
 internal sealed class MediaTrackReader : ITrackReader
 {
     private readonly AudioFileReader _inner;
@@ -44,12 +44,14 @@ internal sealed class MediaTrackReader : ITrackReader
         long total = raw - info.EncoderDelay - info.EndPadding;
         long innerFrames = (long)(_inner.TotalTime.TotalSeconds * _inner.WaveFormat.SampleRate);
 
-        // Если длина декодера уже не сходится с числом кадров, декодер сам что-то срезал: ничего не трогаем.
+        // Для CBR Media Foundation оценивает длину по битрейту. Сверяем размер потока с заголовком Info.
         bool plausible = info.EncoderDelay <= 4000 && info.EndPadding <= 4000 && total > 0
-            && Math.Abs(innerFrames - raw) <= 2L * info.SamplesPerFrame;
+            && (Math.Abs(innerFrames - raw) <= 2L * info.SamplesPerFrame
+                || (info.VerifiedSize && Math.Abs(innerFrames - raw) <= raw / 20));
         if (!plausible) return;
 
-        _skipFrames = info.EncoderDelay + Mp3GaplessInfo.DecoderDelay;
+        // Media Foundation уже убирает 528 отсчётов задержки и пропускает кадр Xing, но декодирует Info.
+        _skipFrames = info.EncoderDelay + 1 + (info.IsXing ? 0 : info.SamplesPerFrame);
         _totalFrames = total;
         _skipPending = true;
     }
@@ -120,11 +122,11 @@ internal sealed class MediaTrackReader : ITrackReader
 
     private void DiscardFrames(long frames)
     {
-        float[] scratch = new float[4096 * _channels];
+        Span<float> scratch = stackalloc float[1024];
         long remaining = frames * _channels;
         while (remaining > 0)
         {
-            int read = _inner.Read(scratch.AsSpan(0, (int)Math.Min(scratch.Length, remaining)));
+            int read = _inner.Read(scratch[..(int)Math.Min(scratch.Length, remaining)]);
             if (read <= 0) break;
             remaining -= read;
         }
@@ -137,7 +139,6 @@ internal sealed class MediaTrackReader : ITrackReader
 internal sealed class VorbisTrackReader : ITrackReader
 {
     private readonly VorbisReader _reader;
-    private float[] _scratch = new float[8192];
 
     public VorbisTrackReader(string path)
     {
@@ -154,13 +155,12 @@ internal sealed class VorbisTrackReader : ITrackReader
 
     public int Read(Span<float> buffer)
     {
-        if (_scratch.Length < buffer.Length) _scratch = new float[buffer.Length];
-        int read = _reader.ReadSamples(_scratch, 0, buffer.Length);
+        int read = _reader.ReadSamples(buffer);
         if (read <= 0) return 0;
 
         float volume = Volume;
-        for (int i = 0; i < read; i++)
-            buffer[i] = _scratch[i] * volume;
+        if (volume != 1f)
+            for (int i = 0; i < read; i++) buffer[i] *= volume;
         return read;
     }
 
