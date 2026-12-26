@@ -74,7 +74,14 @@ public class AppSettings
 
     // Меняется вживую (IconPacks.SetCurrent) на всех открытых окнах; это поле — только то,
     // что подхватывается при следующем запуске.
-    public string IconPack { get; set; } = IconPacks.Duotone;
+    public string IconPack
+    {
+        get => _iconPack;
+        // Набор Thin убран: ближайший к нему по виду — Outline.
+        set => _iconPack = value == "Thin" ? IconPacks.Outline : value;
+    }
+
+    private string _iconPack = IconPacks.Duotone;
 
     // Значок приложения (окна, трей) — меняется вживую (AppIcons.SetCurrent), см. AppIcons.cs.
     // Не влияет на иконку самого .exe/ярлыка — та зашита в сборку через ApplicationIcon.

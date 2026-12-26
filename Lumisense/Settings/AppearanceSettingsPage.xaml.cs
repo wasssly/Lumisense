@@ -44,7 +44,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         CardStyleDefaultRadio.IsChecked = _settings.CardStyle is not ("Glass" or "Depth");
         RefreshCardStyleBadge();
 
-        RefreshIconPackCardSelection();
+        FillIconPackList();
         RefreshAppIconCardSelection();
 
         AccentManualRadio.IsChecked = _settings.AccentColorMode == "Manual";
@@ -98,6 +98,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
 
         LanguageSettings.Change(_settings,
             LanguageEnglishRadio.IsChecked == true ? LocalizationService.English : LocalizationService.Russian);
+        FillIconPackList();
     }
 
     private void ChangelogAutoTranslateCheckBox_Changed(object sender, RoutedEventArgs e)
@@ -146,53 +147,48 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         _owner.ApplyMiniPlayerThemeLive();
     }
 
-    // Клик по карточке пака (Icons/svg/{Pack}, IconPacks в SvgPathIcon.cs) применяется сразу ко всем открытым окнам
-    // через IconPacks.SetCurrent (IconPackContext) без перезапуска.
-    private void IconPackCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is not System.Windows.Controls.Border { Tag: string pack } || !IconPacks.IsKnown(pack))
-            return;
+    public sealed record IconPackChoice(string Key, string Title);
 
-        if (pack == _settings.IconPack) return;
+    // Тексты в шаблоне списка не переводятся обходом дерева, поэтому список заполняется заново и при смене языка.
+    private void FillIconPackList()
+    {
+        bool wasInitializing = _isInitializing;
+        _isInitializing = true;
+        IconPackList.ItemsSource = new IconPackChoice[]
+        {
+            new(IconPacks.Outline, "Outline"),
+            new(IconPacks.Duotone, "Duotone"),
+            new(IconPacks.Bold, "Bold"),
+            new(IconPacks.Fill, LocalizationService.Translate("Заливка")),
+            new(IconPacks.FontAwesome, "Font Awesome"),
+        };
+        IconPackList.SelectedValue = _settings.IconPack;
+        _isInitializing = wasInitializing;
+    }
+
+    // Применяется сразу ко всем открытым окнам через IconPacks.SetCurrent (IconPackContext) без перезапуска.
+    private void IconPackList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || IconPackList.SelectedValue is not string pack || pack == _settings.IconPack) return;
 
         _settings.IconPack = pack;
-        RefreshIconPackCardSelection();
-
-        if (_isInitializing) return;
-
         IconPacks.SetCurrent(pack);
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 
-    // ПКМ открывает окно со всеми иконками пака (не обязательно выбранного); Show(), а не ShowDialog() — это read-only
-    // превью, и модальность заблокировала бы SettingsWindow и косвенно MainWindow.
-    private void IconPackCard_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    // Show(), а не ShowDialog(): окно только показывает значки и не должно блокировать настройки.
+    private void IconPackPreviewButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Border { Tag: string pack } || !IconPacks.IsKnown(pack))
-            return;
-
-        e.Handled = true;
-        new IconPackPreviewWindow(_window, pack).Show();
+        if (IconPackList.SelectedValue is string pack) new IconPackPreviewWindow(_window, pack).Show();
     }
 
-    // Подсвечивает рамкой карточку пака, совпадающего с _settings.IconPack — по аналогии с
-    // RefreshAccentSwatchSelection выше.
-    private void RefreshIconPackCardSelection()
+    // Правый клик показывает значки набора, не выбирая его.
+    private void IconPackTile_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
-        (System.Windows.Controls.Border card, string pack)[] cards =
-        {
-            (IconPackCardDuotone, IconPacks.Duotone),
-            (IconPackCardOutline, IconPacks.Outline),
-            (IconPackCardBold, IconPacks.Bold),
-            (IconPackCardFill, IconPacks.Fill),
-            (IconPackCardThin, IconPacks.Thin),
-            (IconPackCardFontAwesome, IconPacks.FontAwesome),
-        };
+        if (sender is not System.Windows.Controls.ListBoxItem { DataContext: IconPackChoice choice }) return;
 
-        foreach (var (card, pack) in cards)
-        {
-            SetCardSelected(card, pack == _settings.IconPack);
-        }
+        e.Handled = true;
+        new IconPackPreviewWindow(_window, choice.Key).Show();
     }
 
     // Активная карточка: заливка акцентным тоном, тонкая рамка акцентного цвета и галочка в углу. Внутри карточки лежит Grid:
@@ -224,7 +220,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
     }
 
     // Клик по карточке значка приложения (AppIcons.cs) применяется сразу во всех окнах и в трее через AppIconContext,
-    // без перезапуска, как IconPackCard_MouseLeftButtonDown.
+    // без перезапуска.
     private void AppIconCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not System.Windows.Controls.Border { Tag: string icon } || !AppIcons.IsKnown(icon))
@@ -244,7 +240,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
     }
 
     // Подсвечивает рамкой карточку значка, совпадающего с _settings.AppIcon — по аналогии с
-    // RefreshIconPackCardSelection выше.
+    // RefreshAccentSwatchSelection.
     private void RefreshAppIconCardSelection()
     {
         (System.Windows.Controls.Border card, string icon)[] cards =
