@@ -6,12 +6,67 @@ namespace Lumisense.Tests;
 
 public sealed class PlaybackTimeFormatTests
 {
+    [Fact]
+    public void CachedDuration_ReusesOnlyUnchangedReadableFiles()
+    {
+        string file = System.IO.Path.GetTempFileName();
+        try
+        {
+            var previous = new Dictionary<string, double>();
+            var current = new Dictionary<string, double>();
+            int reads = 0;
+            double Read(string _) => ++reads;
+
+            Assert.Equal(1, PlaybackTimeFormat.CachedDuration(file, previous, current, Read));
+            Assert.Equal(1, PlaybackTimeFormat.CachedDuration(file, current, previous, Read));
+            System.IO.File.WriteAllText(file, "changed");
+            Assert.Equal(2, PlaybackTimeFormat.CachedDuration(file, previous, current, Read));
+            System.IO.File.Delete(file);
+            Assert.Equal(0, PlaybackTimeFormat.CachedDuration(file, current, previous, Read));
+            Assert.Equal(2, reads);
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void QueueDuration_CountsDuplicatesButReadsEachPathOnce()
+    {
+        int reads = 0;
+        var (total, unknown) = PlaybackTimeFormat.QueueDuration(["a", "missing", "A", "bad", "missing"], path =>
+        {
+            reads++;
+            return path switch { "a" => 75.5, "bad" => double.NaN, _ => 0 };
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, reads);
+        Assert.Equal(TimeSpan.FromSeconds(151), total);
+        Assert.Equal(3, unknown);
+    }
+
+    [Fact]
+    public void QueueDuration_StopsWhenPopupCloses()
+    {
+        using var cts = new CancellationTokenSource();
+        int reads = 0;
+        Assert.Throws<OperationCanceledException>(() => PlaybackTimeFormat.QueueDuration(["a", "b"], _ =>
+        {
+            reads++;
+            cts.Cancel();
+            return 5;
+        }, cts.Token));
+        Assert.Equal(1, reads);
+    }
+
     [Theory]
     [InlineData(0, "00:00")]
     [InlineData(65, "01:05")]
     [InlineData(3599, "59:59")]
     [InlineData(3600, "1:00:00")]
     [InlineData(4500, "1:15:00")]
+    [InlineData(90061, "25:01:01")]
     public void Format_KeepsHoursForLongTracks(int seconds, string expected)
     {
         Assert.Equal(expected, PlaybackTimeFormat.Format(TimeSpan.FromSeconds(seconds)));

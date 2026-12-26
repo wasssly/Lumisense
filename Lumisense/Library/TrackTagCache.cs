@@ -91,7 +91,7 @@ internal static class TrackTagCache
         lock (Gate) Entries.Clear();
     }
 
-    private static string? KeyOf(string filePath)
+    internal static string? KeyOf(string filePath)
     {
         try
         {

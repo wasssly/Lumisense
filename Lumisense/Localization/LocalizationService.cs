@@ -309,6 +309,8 @@ public static class LocalizationService
         ["Здесь появятся недавно прослушанные альбомы."] = "Recently played albums will appear here.",
         ["Не прочитано: {0}"] = "Unreadable tracks: {0}",
         ["Ctrl + колесо мыши — размер обложек"] = "Ctrl + scroll to resize covers",
+        ["Длительность: {0}"] = "Duration: {0}",
+        ["Длительность: {0} · неизвестно: {1}"] = "Duration: {0} · unknown: {1}",
         ["Выберите альбом"] = "Select an album",
         ["Витрина"] = "Showcase",
         ["Три колонки"] = "Three columns",
