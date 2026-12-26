@@ -27,6 +27,15 @@ public partial class MainWindow
         UpdateViewModeMenuChecks();
     }
 
+    internal static Rect LibraryBounds(Rect player, Rect work)
+    {
+        double width = Math.Min(Math.Max(1180, player.Width), Math.Max(work.Width - 40, Math.Min(860, work.Width)));
+        double height = Math.Min(Math.Max(800, player.Height), Math.Max(work.Height - 40, Math.Min(560, work.Height)));
+        double left = Math.Clamp(player.Left + (player.Width - width) / 2, work.Left, work.Right - width);
+        double top = Math.Clamp(player.Top + (player.Height - height) / 2, work.Top, work.Bottom - height);
+        return new Rect(left, top, width, height);
+    }
+
     private void EnterLibraryView()
     {
         if (_isLibraryView) return;
@@ -42,27 +51,37 @@ public partial class MainWindow
         if (_isMiniMode) SetPlayerViewMode(_preMiniViewMode);
         if (!IsVisible) Show();
 
+        _libraryView = new LibraryView(this, paths);
+        _libraryView.CloseRequested += (_, _) => ExitLibraryView();
+        _isLibraryView = true;
+        ContentHost.Visibility = Visibility.Collapsed;
+
         _libraryResized = WindowState == WindowState.Normal;
         if (_libraryResized)
         {
-            _libraryReturnBounds = new Rect(Left, Top, Width, Height);
+            _libraryReturnBounds = new Rect(Left, Top, ActualWidth, ActualHeight);
             _libraryReturnMinWidth = MinWidth;
             _libraryReturnMinHeight = MinHeight;
 
-            var work = SystemParameters.WorkArea;
-            MinWidth = 860;
-            MinHeight = 560;
-            Width = Math.Min(1180, work.Width - 40);
-            Height = Math.Min(800, work.Height - 40);
-            ClampWindowToWorkArea();
+            Rect work = SystemParameters.WorkArea;
+            if (ScreenOfWindow(this, parked: false) is { } screen &&
+                PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
+            {
+                var area = screen.WorkingArea;
+                work = Rect.Transform(new Rect(area.X, area.Y, area.Width, area.Height), target.TransformFromDevice);
+            }
+
+            var bounds = LibraryBounds(_libraryReturnBounds, work);
+            MinWidth = Math.Min(860, bounds.Width);
+            MinHeight = Math.Min(560, bounds.Height);
+            Left = bounds.Left;
+            Top = bounds.Top;
+            Width = bounds.Width;
+            Height = bounds.Height;
         }
 
-        _libraryView = new LibraryView(this, paths);
-        _libraryView.CloseRequested += (_, _) => ExitLibraryView();
         LibraryHost.Child = _libraryView;
         LibraryHost.Visibility = Visibility.Visible;
-        ContentHost.Visibility = Visibility.Collapsed;
-        _isLibraryView = true;
         UpdateViewModeMenuChecks();
     }
 
@@ -70,14 +89,12 @@ public partial class MainWindow
     {
         if (!_isLibraryView) return;
 
-        _isLibraryView = false;
         _libraryView?.Shutdown();
         _libraryView = null;
         LibraryHost.Child = null;
         LibraryHost.Visibility = Visibility.Collapsed;
-        ContentHost.Visibility = Visibility.Visible;
 
-        if (_libraryResized && WindowState == WindowState.Normal)
+        if (_libraryResized)
         {
             MinWidth = _libraryReturnMinWidth;
             MinHeight = _libraryReturnMinHeight;
@@ -88,6 +105,8 @@ public partial class MainWindow
         }
 
         _libraryResized = false;
+        _isLibraryView = false;
+        ContentHost.Visibility = Visibility.Visible;
         UpdateViewModeMenuChecks();
     }
 }

@@ -269,7 +269,7 @@
                         </MultiBinding>
                     </DataTrigger.Binding>
                     <Setter TargetName="TrackFavoriteIcon" Property="Icon" Value="IconHeartFilled" />
-                    <Setter TargetName="TrackFavoriteIcon" Property="Foreground" Value="#E53935" />
+                    <Setter TargetName="TrackFavoriteIcon" Property="Foreground" Value="{DynamicResource FavoriteHeartBrush}" />
                     <Setter TargetName="TrackFavoriteIcon" Property="Opacity" Value="1" />
                 </DataTrigger>
                 <!-- Закреплённый трек — та же MultiBinding-механика и тот же FavoritesChangeNotifier (TogglePin тоже вызывает Bump):

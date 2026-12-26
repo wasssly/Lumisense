@@ -591,6 +591,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     // другой монитор контент остался бы узким, с пустыми полями.
     private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (_isLibraryView) return;
+
         if (_isFullscreenLayout || _viewMode == PlayerViewMode.Square)
         {
             UpdateContentMaxWidth();

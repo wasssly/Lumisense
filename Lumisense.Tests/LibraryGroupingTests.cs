@@ -8,6 +8,24 @@ namespace Lumisense.Tests;
 
 public sealed class LibraryGroupingTests
 {
+    [Theory]
+    [InlineData(440, 720, 800)]
+    [InlineData(900, 900, 900)]
+    public void LibraryBounds_KeepPlayerCenter(double width, double height, double expectedHeight)
+    {
+        var player = new System.Windows.Rect(960 - width / 2, 520 - height / 2, width, height);
+        var bounds = MainWindow.LibraryBounds(player, new System.Windows.Rect(0, 0, 1920, 1040));
+        Assert.Equal(new System.Windows.Rect(370, 520 - expectedHeight / 2, 1180, expectedHeight), bounds);
+    }
+
+    [Fact]
+    public void LibraryBounds_FitSmallSecondaryMonitorAtScreenEdge()
+    {
+        var work = new System.Windows.Rect(-800, 40, 800, 540);
+        var player = new System.Windows.Rect(-440, 110, 440, 720);
+        Assert.Equal(work, MainWindow.LibraryBounds(player, work));
+    }
+
     private static LibraryEntry E(string artist, string album, int year, int number, string title) =>
         new($"c:\\{title}.mp3", artist, album, year, number, title);
 

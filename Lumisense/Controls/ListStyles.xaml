@@ -1,6 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <SolidColorBrush x:Key="FavoriteHeartBrush" Color="#E53935" />
+
     <!-- Общие стили списков плеера: окна со списками берут строки отсюда, а не рисуют свои. -->
 
     <!-- Строки видов «Чистый», «Карточка» и «Обложка»: без полос и акцентной заливки, выделенная лишь чуть светлее. -->

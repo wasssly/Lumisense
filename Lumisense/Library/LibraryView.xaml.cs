@@ -160,7 +160,6 @@ public partial class LibraryView : UserControl
         public string Number { get; }
         public string Title => Entry.Title;
         public string PlaysText { get; private set; } = "";
-        public string Heart { get; private set; } = "";
         public bool IsFavorite { get; private set; }
 
         public void Refresh()
@@ -168,7 +167,6 @@ public partial class LibraryView : UserControl
             int plays = PlayCountManager.GetCount(Entry.Path);
             PlaysText = plays > 0 ? string.Format(LocalizationService.Translate("прослушиваний: {0}"), plays) : "";
             IsFavorite = FavoritesManager.IsFavorite(Entry.Path);
-            Heart = IsFavorite ? "♥" : "♡";
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
         }
     }

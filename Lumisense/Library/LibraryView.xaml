@@ -69,6 +69,13 @@
             <Setter Property="ItemContainerStyle" Value="{StaticResource CompactListViewItemStyle}" />
         </Style>
 
+        <Style x:Key="LibraryRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource FlatTrackListViewItemStyle}">
+            <Setter Property="Margin" Value="2,1,16,1" />
+        </Style>
+        <Style x:Key="CompactLibraryRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource LibraryRowStyle}">
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+
         <DataTemplate x:Key="TrackRowTemplate">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -84,21 +91,18 @@
                 <ui:Button Grid.Column="3" Appearance="Transparent" Width="34" Height="30" Padding="0"
                            Click="TrackFavorite_Click" ToolTipOpening="ItemToolTip_Opening" ToolTip="Избранное">
                     <ui:Button.Icon>
-                        <local:SvgPathIcon Icon="IconHeart" Size="15" />
+                        <local:SvgPathIcon x:Name="TrackFavoriteIcon" Icon="IconHeart" Size="15" Opacity="0.5"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </ui:Button.Icon>
-                    <ui:Button.Style>
-                        <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                            <Setter Property="Opacity" Value="0.45" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                    <Setter Property="Opacity" Value="1" />
-                                    <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ui:Button.Style>
                 </ui:Button>
             </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                    <Setter TargetName="TrackFavoriteIcon" Property="Icon" Value="IconHeartFilled" />
+                    <Setter TargetName="TrackFavoriteIcon" Property="Foreground" Value="{DynamicResource FavoriteHeartBrush}" />
+                    <Setter TargetName="TrackFavoriteIcon" Property="Opacity" Value="1" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
     </UserControl.Resources>
 
@@ -305,7 +309,7 @@
                     </Grid>
 
                     <ListView x:Name="TrackList" Grid.Row="1" Style="{StaticResource LibraryListStyle}"
-                              ItemTemplate="{StaticResource TrackRowTemplate}"
+                              ItemContainerStyle="{StaticResource CompactLibraryRowStyle}" ItemTemplate="{StaticResource TrackRowTemplate}"
                               MouseDoubleClick="TrackList_MouseDoubleClick" />
                 </Grid>
 
@@ -317,7 +321,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <ListView x:Name="ArtistList" Grid.Column="0" Margin="0,0,8,0" Style="{StaticResource LibraryListStyle}"
+                    <ListView x:Name="ArtistList" Grid.Column="0" ItemContainerStyle="{StaticResource CompactLibraryRowStyle}" Margin="0,0,8,0" Style="{StaticResource LibraryListStyle}"
                               SelectionChanged="ArtistList_SelectionChanged">
                         <ListView.ItemTemplate>
                             <DataTemplate>
@@ -335,7 +339,7 @@
                     </ListView>
 
                     <ListView x:Name="ArtistAlbumList" Grid.Column="1" Margin="0,0,8,0" Style="{StaticResource LibraryListStyle}"
-                              ItemContainerStyle="{StaticResource FlatTrackListViewItemStyle}"
+                              ItemContainerStyle="{StaticResource LibraryRowStyle}"
                               SelectionChanged="ArtistAlbumList_SelectionChanged">
                         <ListView.ItemTemplate>
                             <DataTemplate>
@@ -385,7 +389,7 @@
                                 </StackPanel>
                             </StackPanel>
                             <ListView x:Name="ArtistTrackList" Grid.Row="1" Style="{StaticResource LibraryListStyle}"
-                                      ItemTemplate="{StaticResource TrackRowTemplate}"
+                                      ItemContainerStyle="{StaticResource CompactLibraryRowStyle}" ItemTemplate="{StaticResource TrackRowTemplate}"
                                       MouseDoubleClick="TrackList_MouseDoubleClick" />
                         </Grid>
                     </Grid>
