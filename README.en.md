@@ -31,7 +31,7 @@ Your music stays on your disk: no streaming, no accounts, no subscriptions.
     <td valign="top" width="33%"><b>Six window layouts</b><br>Center, Classic, Glass, Vinyl, Compact and Poster, plus a mini player and a floating Island.</td>
   </tr>
   <tr>
-    <td valign="top" width="33%"><b>A library without surprises</b><br>Folders, favorites, queue, five shuffle modes, tag and cover editor, online cover search.</td>
+    <td valign="top" width="33%"><b>A library without surprises</b><br>Albums and artists with covers, favorites, queue, five shuffle modes, duplicate finder, tag and cover editor.</td>
     <td valign="top" width="33%"><b>Private by default</b><br>Online features are optional and listed in <a href="docs/NETWORK_AND_PRIVACY.md">a single document</a>. Logs never leave your computer.</td>
     <td valign="top" width="33%"><b>Safe updates</b><br>GitHub Releases, SHA-256 verification, build attestation, compact Velopack updates.</td>
   </tr>
@@ -60,6 +60,7 @@ Sections are collapsed to keep the page easy to scan: expand the one you need.
 
 - **Formats:** MP3, WAV, WMA, FLAC, M4A, AAC, OGG, OPUS, AIFF. OGG Vorbis and Ogg Opus are played by built-in decoders (NVorbis and Concentus).
 - **Controls:** play, pause, stop, previous and next track, seeking; repeat is off, whole playlist or a single track.
+- **Sleep timer:** right-click "Stop": in 15, 30, 45, 60 or 90 minutes, or after the current track.
 - **Play next:** a separate queue with search and sorting; the queue and the shuffle history are kept between launches.
 - **Transitions:** gapless (beta) and crossfade on automatic track changes; tracks of the same album can be left unmixed. The MP3 encoder delay and padding are trimmed so that joins stay gapless.
 - **Memory:** the last track and position are remembered; resuming on startup can be turned off.
@@ -100,10 +101,12 @@ A manual track pick, switching folders on or off and changing the playlist do no
 <br>
 
 - **Contents:** files, folders (nested and empty), grouping by folder, collapsible groups, disabling individual folders; new files in watched folders are picked up automatically.
+- **Library:** albums and artists with covers, search, queue, favorites only, and sorting.
+- **Duplicates:** "Find duplicates" in the menu of the "Add" button marks extra copies of a track and moves the selected files to the Recycle Bin.
 - **Working with the list:** search, a virtualized list for large collections, selection with `Ctrl` and `Shift`, drag and drop; if a file is already in the playlist, the player expands its folder and highlights the track.
 - **Favorites:** a separate view; the heart animation is "Fill", "Sparks", "Ring" or off.
 - **Unavailable files** stay in the playlist, and their list is shown right in the player window: you can find a replacement or remove only the entry; files are never deleted from the disk.
-- **Tags and covers:** an editor for tags, properties and cover art; badges with format, bitrate, sample rate and file size. Experimental automatic tag and cover lookup works for a track and for a whole folder; the unofficial Yandex Music and YouTube Music are switched on separately. A file can be renamed by its tags.
+- **Tags and covers:** an editor for tags, properties and cover art; badges with format, bitrate, sample rate and file size. Experimental automatic tag and cover lookup works for a track and for a whole folder; the unofficial Yandex Music and YouTube Music are switched on separately; NetEase Cloud Music is available too. You can choose which tracks get which tags. A file can be renamed by its tags.
 - **Cover search:** iTunes, Deezer and MusicBrainz; the unofficial Yandex Music, Genius and SoundCloud are off by default. Results are cached locally.
 - **Track context menu:** the order of items is changed by dragging, unneeded ones can be hidden.
 - **File names:** template-based normalization.
@@ -117,6 +120,7 @@ A manual track pick, switching folders on or off and changing the playlist do no
 
 - **Formats:** synced `.lrc`; plain text from `.txt` and the Comment tag. Manual loading works too.
 - **Auto search:** built-in LRCLIB; the choice takes the title, artist and duration into account. Search policy: local sources only, automatic exact search, or manual. If several synced versions are found, the group whose first-line time agrees across most versions wins; credit lines, section markers, instrumental placeholders and comments that do not look like lyrics are discarded.
+- **Synced lyrics editor:** mark lines as the track plays, shift timings and edit the text.
 - **Styling:** size, alignment, active-line highlight, scale, glow, blur and fading of neighboring lines, transition style. Built-in presets (Classic, Apple Music, Karaoke, Minimal) and your own.
 - **Now Playing:** clicking a line seeks the track; if several lyrics variants are found, you can switch between them.
 - **Cache** of lyrics and covers is stored locally and can be cleared in settings.
@@ -148,7 +152,7 @@ Results come after LRCLIB and are labeled with their source.
 |:--|:--|
 | **Main window** | Layouts "Center" (default: centered cover, controls in a capsule), "Classic" (large cover), "Glass", "Vinyl", "Compact", "Poster" |
 | **Mini player** | Transparency (slider, mouse wheel, numeric input), edge snapping, size presets, a marquee for long names, a background matching the cover color, gestures. The cover is standard, a spinning vinyl or a static circle; progress ring thickness 2–4 |
-| **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). The expanded cover is plain, a record, "Glow" or "Stack", switched by "Deck" or "Ribbon"; the title and lyric lines roll in letter by letter, a pill follows the words of the line being read, and a long line scrolls in the collapsed island. The wheel over the lyrics browses them, `Shift` + wheel seeks the track, `Ctrl` + right button moves the island temporarily. Progress ring, spectrum, background ("Glow", "Dot matrix", "Wave", "Cover aura"), a device connection card, drag-and-drop of files; it hides while Now Playing is open |
+| **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). The expanded cover is plain, a record, "Glow" or "Stack", switched by "Deck" or "Ribbon"; the title and lyric lines roll in letter by letter, a pill follows the words of the line being read, a long line scrolls as a carousel, and the collapsed island can show the lines right away. Equalizer styles include "Classic", "Voice", "Dynamic", "Wave" and "Beats". The wheel over the lyrics browses them, `Shift` + wheel seeks the track, `Ctrl` + right button moves the island temporarily. Progress ring, spectrum, background ("Glow", "Dot matrix", "Wave", "Cover aura"), a device connection card, drag-and-drop of files; it hides while Now Playing is open |
 | **Now Playing** | A full-screen mode with the cover, controls and lyrics; background: "Clouds from the cover colors" or "Mesh gradient" |
 
 **Appearance**
@@ -159,7 +163,7 @@ Results come after LRCLIB and are labeled with their source.
 - **Theme:** light and dark, system or custom accent, Mica/Acrylic, scale 85–135%, "Reduce motion" mode, Russian and English languages.
 - **Track change notification:** position, monitor, size, width, cover side, alignment, transparency; closes on click.
 - **Games and overlays:** compatibility mode is turned on manually, or automatically for full-screen games and known overlays (RTSS, Xbox Game Bar, Steam, NVIDIA, AMD).
-- **Autoscroll** in settings with the middle mouse button: the first click turns it on, the second turns it off. The wheel scrolls settings smoothly, sliders mark the default value and have a reset button, and a setting found by search is highlighted.
+- **Autoscroll** in settings with the middle mouse button: the first click turns it on, the second turns it off. The wheel scrolls settings smoothly, sliders mark the default value and have a reset button, changed settings are marked, and rarely used ones sit in "Additional" blocks. Search understands a query typed in the wrong keyboard layout and highlights the setting found.
 
 </details>
 
@@ -171,6 +175,7 @@ Results come after LRCLIB and are labeled with their source.
 - Media keys and System Media Transport Controls.
 - **Global hotkeys** (unassigned by default, with a reset-all button): play/pause, next and previous, stop, volume, mute, shuffle, repeat, favorite, lyrics, mini player, seek forward and back, delete track.
 - **Tray:** its own menu (controls and "Settings"), minimizing to the tray instead of closing, starting with Windows, including minimized.
+- **Taskbar:** the actions in the icon's right-click menu are configurable.
 - **Shortcuts** on the desktop and in the Start menu (separate options in the installer).
 - **Discord Rich Presence** with privacy settings: track data, timeline, the "GitHub" and "Download Lumisense" buttons (switched on separately) and cover art (searched by title and artist through iTunes, then Deezer, Yandex Music and Genius; only a result by the same artist is used). Activity is hidden while paused by default; this can be changed in settings. Without cover art the app icon is shown.
 
@@ -181,13 +186,13 @@ Results come after LRCLIB and are labeled with their source.
 
 <br>
 
-- **Statistics:** a play counter and a separate window; a play is counted by the time actually played, seeking to the end does not count.
-- **Profile:** export and import of all settings into a single `.lumi` file.
+- **Statistics:** a separate window with a daily chart, a day streak and top tracks; a play is counted by the time actually played, seeking to the end does not count.
+- **Profile:** export and import of all settings into a single `.lumi` file, or of a single section.
 - **Feedback:** the "Report a problem" button on the About page copies a ready issue text without personal data.
 - **Reliability:** versioned settings migrations, validation and repair of values at startup, backups and local restore points before a reset.
 - **Diagnostics:** audio output, background operations, performance (CPU, memory, handles, leak checks), a log size limit. Nothing is sent anywhere.
 - **Changelog:** categories, search and sorting; optional auto-translation (off by default).
-- **Updates:** checked through GitHub Releases, the installer's SHA-256 is verified before launch, build provenance attestation is published for release installers; the player asks for confirmation before restarting.
+- **Updates:** checked through GitHub Releases, the installer's SHA-256 is verified before launch, build provenance attestation is published for release installers; the player asks for confirmation before restarting. Beta versions are offered only if you turn them on in settings.
 - **Download mirror:** can be chosen manually; the player warns that a mirror sees your IP address and the fact of the download, but cannot substitute the file.
 
 </details>
