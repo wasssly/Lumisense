@@ -333,26 +333,27 @@ public partial class MainWindow
             : ExtractCoverAccentColor(_currentAlbumArt);
     }
 
+    private readonly LiveBrush _accentResource = new();
+    private readonly LiveBrush _accentContrastResource = new();
+
     private void ApplySelectableControlAccentResources(Color accent)
     {
-        // Явные стили SettingsWindow используют эти DynamicResource: меняем значения в Application и открытых окнах, но Template
+        // Явные стили SettingsWindow используют эти DynamicResource: меняем значения в Application, но Template
         // не переустанавливаем — это давало артефакты у Thumb Slider при смене обложки.
-        var accentBrush = new SolidColorBrush(accent);
-        accentBrush.Freeze();
-        var contrastBrush = new SolidColorBrush(GetAccentContrastColor(accent));
-        contrastBrush.Freeze();
+        _accentResource.Color = accent;
+        _accentContrastResource.Color = GetAccentContrastColor(accent);
 
-        void ApplyResources(ResourceDictionary resources)
+        // Запись нужна только в первый раз и после ApplicationAccentColorManager, заменившего ресурс своей кистью.
+        ResourceDictionary resources = Application.Current.Resources;
+        void Set(string key, SolidColorBrush brush)
         {
-            resources["AccentFillColorDefaultBrush"] = accentBrush;
-            resources["AccentFillColorSecondaryBrush"] = accentBrush;
-            resources["AccentTextFillColorPrimaryBrush"] = accentBrush;
-            resources["TextOnAccentFillColorPrimaryBrush"] = contrastBrush;
+            if (!ReferenceEquals(resources[key], brush)) resources[key] = brush;
         }
 
-        ApplyResources(Application.Current.Resources);
-        foreach (Window window in Application.Current.Windows.OfType<Window>())
-            ApplyResources(window.Resources);
+        Set("AccentFillColorDefaultBrush", _accentResource.Brush);
+        Set("AccentFillColorSecondaryBrush", _accentResource.Brush);
+        Set("AccentTextFillColorPrimaryBrush", _accentResource.Brush);
+        Set("TextOnAccentFillColorPrimaryBrush", _accentContrastResource.Brush);
     }
 
     // Цвет полосы воспроизведения окна по его профилю (ProgressBarAppearance): акцент, цвет обложки текущего трека или свой.
