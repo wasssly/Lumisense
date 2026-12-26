@@ -36,6 +36,7 @@ public static class LocalizationKey
     public const string UpdateFailureGeneric = "update.failure.generic";
     public const string UpdateFailureHttpStatus = "update.failure.httpStatus";
     public const string UpdateFailureInvalidResponse = "update.failure.invalidResponse";
+    public const string UpdateFailureMissingInstaller = "update.failure.missingInstaller";
     public const string UpdateFailureMissingInstallerChecksum = "update.failure.missingInstallerChecksum";
     public const string UpdateFailureNetwork = "update.failure.network";
     public const string UpdateFailureLoadVersionList = "update.failure.loadVersionList";
@@ -186,6 +187,7 @@ internal static class LocalizationResources
         [LocalizationKey.UpdateFailureGeneric] = "Не удалось проверить обновления.",
         [LocalizationKey.UpdateFailureHttpStatus] = "GitHub вернул код {0}.",
         [LocalizationKey.UpdateFailureInvalidResponse] = "GitHub вернул неожиданный ответ.",
+        [LocalizationKey.UpdateFailureMissingInstaller] = "Вышла новая версия, но подходящий установщик пока недоступен.",
         [LocalizationKey.UpdateFailureMissingInstallerChecksum] = "В GitHub Release отсутствует контрольная сумма SHA-256 для установщика.",
         [LocalizationKey.UpdateFailureNetwork] = "Не удалось подключиться к GitHub. Проверьте подключение к интернету и повторите попытку.",
         [LocalizationKey.UpdateFailureLoadVersionList] = "Не удалось загрузить список версий: {0}",
@@ -335,6 +337,7 @@ internal static class LocalizationResources
         [LocalizationKey.UpdateFailureGeneric] = "Could not check for updates.",
         [LocalizationKey.UpdateFailureHttpStatus] = "GitHub returned status {0}.",
         [LocalizationKey.UpdateFailureInvalidResponse] = "GitHub returned an unexpected response.",
+        [LocalizationKey.UpdateFailureMissingInstaller] = "A new version is available, but a compatible installer is not available yet.",
         [LocalizationKey.UpdateFailureMissingInstallerChecksum] = "The GitHub Release does not contain an installer SHA-256 checksum.",
         [LocalizationKey.UpdateFailureNetwork] = "Could not connect to GitHub. Check your internet connection and try again.",
         [LocalizationKey.UpdateFailureLoadVersionList] = "Could not load the version list: {0}",

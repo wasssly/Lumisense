@@ -10,6 +10,7 @@ internal static class UpdateFailureExperience
             LocalizationKey.UpdateFailureHttpStatus, httpStatusCode ?? 0),
         UpdateFailureKind.InvalidResponse => LocalizationService.Get(
             LocalizationKey.UpdateFailureInvalidResponse),
+        UpdateFailureKind.MissingInstaller => LocalizationService.Get(LocalizationKey.UpdateFailureMissingInstaller),
         UpdateFailureKind.MissingInstallerChecksum => LocalizationService.Get(
             LocalizationKey.UpdateFailureMissingInstallerChecksum),
         UpdateFailureKind.Network => LocalizationService.Get(

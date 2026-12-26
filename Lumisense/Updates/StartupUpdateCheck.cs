@@ -25,7 +25,7 @@ internal static class StartupUpdateCheck
         return result;
     }
 
-    // Повторяем всё, что может быть временным; отсутствие контрольной суммы в релизе от повторов не исправится.
     internal static bool IsRetryable(UpdateCheckResult result) =>
-        result.Status == UpdateCheckStatus.Error && result.FailureKind != UpdateFailureKind.MissingInstallerChecksum;
+        result.Status == UpdateCheckStatus.Error &&
+        result.FailureKind is not (UpdateFailureKind.MissingInstaller or UpdateFailureKind.MissingInstallerChecksum);
 }

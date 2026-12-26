@@ -18,7 +18,7 @@ public enum UpdateDeliveryKind { LegacyInnoSetup, Velopack }
 
 // Причина ошибки передаётся из сетевого слоя без локализованного текста. UI формирует
 // понятное RU/EN-сообщение в UpdateFailureExperience, а TechnicalDetail остаётся для журнала.
-public enum UpdateFailureKind { None, HttpStatus, InvalidResponse, MissingInstallerChecksum, Network, Unknown }
+public enum UpdateFailureKind { None, HttpStatus, InvalidResponse, MissingInstallerChecksum, Network, Unknown, MissingInstaller }
 
 // Результат обращения к GitHub — см. UpdateChecker.CheckAsync
 public sealed class UpdateCheckResult
@@ -263,14 +263,19 @@ public static class UpdateChecker
             };
         }
 
+        return await CheckLegacyAsync(Http, currentVersion, UpdateChannel.IncludeBeta, ct);
+    }
+
+    internal static async Task<UpdateCheckResult> CheckLegacyAsync(
+        HttpClient client, string currentVersion, bool includeBeta, CancellationToken ct)
+    {
         try
         {
-            // Бета: /releases/latest пререлизы не возвращает, поэтому берём список и выбираем самую новую версию.
-            bool includeBeta = UpdateChannel.IncludeBeta;
+            // /releases/latest не возвращает пререлизы.
             string url = includeBeta
                 ? $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=20"
                 : $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
-            using var response = await Http.GetAsync(url, ct);
+            using var response = await client.GetAsync(url, ct);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -287,10 +292,13 @@ public static class UpdateChecker
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
             var root = doc.RootElement;
             if (includeBeta && !TryPickNewestRelease(root, out root))
-                return new UpdateCheckResult { Status = UpdateCheckStatus.UpToDate, CurrentVersion = currentVersion };
+                throw new JsonException("No valid release in the GitHub response.");
 
             string tagName = root.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() ?? "" : "";
             string latestVersion = tagName.TrimStart('v', 'V');
+            if (!SemanticVersion.TryParse(latestVersion, out _) ||
+                (root.TryGetProperty("assets", out var assets) && assets.ValueKind != JsonValueKind.Array))
+                throw new JsonException("Invalid GitHub release version or assets.");
 
             var installer = FindInstallerAsset(root, latestVersion);
             var msi = FindMsiAsset(root, latestVersion);
@@ -300,26 +308,27 @@ public static class UpdateChecker
             string? notes = root.TryGetProperty("body", out var bodyEl) ? bodyEl.GetString() : null;
             string? htmlUrl = root.TryGetProperty("html_url", out var htmlEl) ? htmlEl.GetString() : null;
 
-            bool hasNewer = !string.IsNullOrEmpty(latestVersion) && IsNewer(latestVersion, currentVersion);
+            bool hasNewer = IsNewer(latestVersion, currentVersion);
             bool isCurrentRelease = string.Equals(latestVersion, currentVersion, StringComparison.OrdinalIgnoreCase);
             bool hasVerifiedMsiMigration = isCurrentRelease &&
                                            downloadUrl != null && installerSha256 != null &&
                                            msi.DownloadUrl != null && msi.Sha256 != null;
 
-            if (hasNewer && downloadUrl != null && installerSha256 == null)
+            bool hasInstaller = !string.IsNullOrWhiteSpace(downloadUrl) && TryValidateDownloadUrl(downloadUrl, out _);
+            if (hasNewer && (!hasInstaller || installerSha256 == null))
             {
                 return new UpdateCheckResult
                 {
                     Status = UpdateCheckStatus.Error,
                     CurrentVersion = currentVersion,
                     LatestVersion = latestVersion,
-                    FailureKind = UpdateFailureKind.MissingInstallerChecksum
+                    FailureKind = hasInstaller ? UpdateFailureKind.MissingInstallerChecksum : UpdateFailureKind.MissingInstaller
                 };
             }
 
             return new UpdateCheckResult
             {
-                Status = hasNewer && downloadUrl != null && installerSha256 != null
+                Status = hasNewer
                     ? UpdateCheckStatus.UpdateAvailable
                     : hasVerifiedMsiMigration
                         ? UpdateCheckStatus.MsiMigrationAvailable
@@ -334,20 +343,29 @@ public static class UpdateChecker
                 ReleaseNotes = notes
             };
         }
-        catch (System.Exception ex)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Нет сети, таймаут, релиза ещё нет и т.п. — не критично; в UI показывается локализованная причина
-            // UpdateFailureKind, а текст исключения нужен только для диагностики.
+            throw;
+        }
+        catch (Exception ex)
+        {
             Logger.Warn($"Не удалось проверить обновление: {ex.Message}");
             return new UpdateCheckResult
             {
                 Status = UpdateCheckStatus.Error,
                 CurrentVersion = currentVersion,
-                FailureKind = UpdateFailureKind.Network,
+                FailureKind = ClassifyResponseFailure(ex),
                 TechnicalDetail = ex.Message
             };
         }
     }
+
+    private static UpdateFailureKind ClassifyResponseFailure(Exception ex) => ex switch
+    {
+        InvalidOperationException or KeyNotFoundException => UpdateFailureKind.InvalidResponse,
+        IOException or OperationCanceledException => UpdateFailureKind.Network,
+        _ => VelopackUpdateService.ClassifyFailure(ex)
+    };
 
     // Самая новая по номеру версии из списка релизов GitHub (черновики пропускаются, пререлизы учитываются).
     private static bool TryPickNewestRelease(JsonElement list, out JsonElement newest)
@@ -358,7 +376,8 @@ public static class UpdateChecker
         SemanticVersion? best = null;
         foreach (JsonElement release in list.EnumerateArray())
         {
-            if (release.TryGetProperty("draft", out var draftEl) && draftEl.ValueKind == JsonValueKind.True) continue;
+            if (release.ValueKind != JsonValueKind.Object ||
+                (release.TryGetProperty("draft", out var draftEl) && draftEl.ValueKind == JsonValueKind.True)) continue;
             string tag = release.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() ?? "" : "";
             if (!SemanticVersion.TryParse(tag.TrimStart('v', 'V'), out SemanticVersion version)) continue;
             if (best is not null && version.CompareTo(best.Value) <= 0) continue;
@@ -523,11 +542,12 @@ public static class UpdateChecker
         catch (System.Exception ex)
         {
             Logger.Warn($"Не удалось загрузить список релизов: {ex.GetType().Name}: {ex.Message}");
+            var failure = ClassifyResponseFailure(ex);
             return (new ReleaseListResult
             {
-                FailureKind = UpdateFailureKind.Network,
+                FailureKind = failure,
                 TechnicalDetail = ex.Message
-            }, true);
+            }, failure == UpdateFailureKind.Network);
         }
     }
 

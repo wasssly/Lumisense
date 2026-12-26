@@ -27,6 +27,52 @@ public sealed class UpdateCheckerDownloadTests
 
     private static HttpResponseMessage Ok(byte[] body) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
 
+    [Theory]
+    [InlineData("{", false)]
+    [InlineData("null", false)]
+    [InlineData("{}", false)]
+    [InlineData("{\"tag_name\":42}", false)]
+    [InlineData("{\"tag_name\":\"broken\"}", false)]
+    [InlineData("{\"tag_name\":\"v2.0.0\",\"assets\":{}}", false)]
+    [InlineData("[{\"tag_name\":\"bad\"}]", true)]
+    [InlineData("{}", true)]
+    public async Task CheckLegacy_InvalidReleaseIsNotANetworkFailure(string json, bool beta)
+    {
+        using var client = new HttpClient(new StubHandler(() => Ok(System.Text.Encoding.UTF8.GetBytes(json))));
+        var result = await UpdateChecker.CheckLegacyAsync(client, "1.0.0", beta, TestContext.Current.CancellationToken);
+        Assert.Equal(UpdateCheckStatus.Error, result.Status);
+        Assert.Equal(UpdateFailureKind.InvalidResponse, result.FailureKind);
+    }
+
+    [Theory]
+    [InlineData("1.0.0", UpdateCheckStatus.Error, UpdateFailureKind.MissingInstaller)]
+    [InlineData("1.2.3", UpdateCheckStatus.UpToDate, UpdateFailureKind.None)]
+    public async Task CheckLegacy_MissingInstallerMattersOnlyForNewerRelease(
+        string current, UpdateCheckStatus status, UpdateFailureKind failure)
+    {
+        using var client = new HttpClient(new StubHandler(() => Ok("""{"tag_name":"v1.2.3","assets":[]}"""u8.ToArray())));
+        var result = await UpdateChecker.CheckLegacyAsync(client, current, false, TestContext.Current.CancellationToken);
+        Assert.Equal(status, result.Status);
+        Assert.Equal(failure, result.FailureKind);
+        Assert.False(StartupUpdateCheck.IsRetryable(result));
+    }
+
+    [Fact]
+    public async Task CheckLegacy_DistinguishesTransportFromChecksumFailure()
+    {
+        using var offline = new HttpClient(new StubHandler(() => throw new HttpRequestException("offline")));
+        var token = TestContext.Current.CancellationToken;
+        var error = await UpdateChecker.CheckLegacyAsync(offline, "1.0.0", false, token);
+        Assert.Equal(UpdateFailureKind.Network, error.FailureKind);
+
+        var json = $$"""
+            {"tag_name":"v1.2.3","assets":[{"name":"Lumisense-1.2.3-Setup.exe","browser_download_url":"{{TrustedUrl}}"}]}
+            """;
+        using var client = new HttpClient(new StubHandler(() => Ok(System.Text.Encoding.UTF8.GetBytes(json))));
+        var result = await UpdateChecker.CheckLegacyAsync(client, "1.0.0", false, token);
+        Assert.Equal(UpdateFailureKind.MissingInstallerChecksum, result.FailureKind);
+    }
+
     [Fact]
     public async Task Download_WithMatchingHash_ReturnsVerifiedFile()
     {
