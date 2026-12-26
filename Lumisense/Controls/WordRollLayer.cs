@@ -84,24 +84,41 @@ internal sealed class WordRollLayer : Grid
     {
         if (string.IsNullOrEmpty(text) || availableWidth <= 0) return null;
 
-        string probeText = text + "…";
-        StackPanel probe = BuildPanel(probeText, source, HorizontalAlignment.Left, out _,
-            startValue: 0, target: 0, delayOf: (_, _) => 0);
-        probe.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-
-        double[] widths = [.. probe.Children.OfType<TextBlock>().Select(block => block.DesiredSize.Width)];
-        double ellipsis = widths[^1];
-        double total = widths.Take(text.Length).Sum();
-        if (total <= availableWidth) return text;
-
+        // Для измерения нужен только один блок без пружин, трансформаций и дерева анимации.
+        var probe = CreateLetterBlock(source, "…");
+        var size = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        probe.Measure(size);
+        double ellipsis = probe.DesiredSize.Width;
         double used = 0;
-        int count = 0;
-        while (count < text.Length && used + widths[count] + ellipsis <= availableWidth)
-            used += widths[count++];
+        int cut = 0;
+        var elements = StringInfo.GetTextElementEnumerator(text);
+        while (elements.MoveNext())
+        {
+            string element = elements.GetTextElement();
+            probe.Text = element;
+            probe.Measure(size);
+            used += probe.DesiredSize.Width;
+            if (used > availableWidth)
+            {
+                string prefix = text[..cut].TrimEnd();
+                return prefix.Length == 0 ? null : prefix + "…";
+            }
+            if (used + ellipsis <= availableWidth) cut = elements.ElementIndex + element.Length;
+        }
 
-        string cut = text[..count].TrimEnd();
-        return cut.Length == 0 ? null : cut + "…";
+        return text;
     }
+
+    private static TextBlock CreateLetterBlock(TextBlock source, string element) => new()
+    {
+        Text = element,
+        FontFamily = source.FontFamily,
+        FontSize = source.FontSize,
+        FontWeight = source.FontWeight,
+        FontStyle = source.FontStyle,
+        FontStretch = source.FontStretch,
+        Foreground = source.Foreground,
+    };
 
     public void Clear()
     {
@@ -266,16 +283,7 @@ internal sealed class WordRollLayer : Grid
         {
             if (!string.IsNullOrWhiteSpace(element)) visible++;
 
-            var block = new TextBlock
-            {
-                Text = element,
-                FontFamily = source.FontFamily,
-                FontSize = source.FontSize,
-                FontWeight = source.FontWeight,
-                FontStyle = source.FontStyle,
-                FontStretch = source.FontStretch,
-                Foreground = source.Foreground,
-            };
+            var block = CreateLetterBlock(source, element);
             panel.Children.Add(block);
             letters.Add(new Letter(block, startValue, target, delayOf(Math.Max(0, visible - 1), count)));
         }
