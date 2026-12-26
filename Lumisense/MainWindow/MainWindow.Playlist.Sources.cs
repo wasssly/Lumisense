@@ -855,7 +855,6 @@ public partial class MainWindow
                 : count;
         }
         PlayCountManager.Initialize(remappedCounts);
-        PlayCountChangeNotifier.Instance.Bump();
 
         // Очередь «Играть следующим» переименовываем на месте: иначе PruneMissing выбросил бы её треки как пропавшие.
         _playbackQueue.RemapPaths(Remap);

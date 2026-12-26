@@ -42,10 +42,11 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding Number}" Opacity="0.5" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock local:LocalizationService.SkipTranslation="True"
+                           Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="2" Text="{Binding PlaysText}" FontSize="12" Opacity="0.55" Margin="12,0" VerticalAlignment="Center" />
                 <ui:Button Grid.Column="3" Appearance="Transparent" Width="34" Height="30" Padding="0"
-                           Click="TrackFavorite_Click" ToolTip="Избранное">
+                           Click="TrackFavorite_Click" ToolTipOpening="ItemToolTip_Opening" ToolTip="Избранное">
                     <ui:Button.Icon>
                         <local:SvgPathIcon Icon="IconHeart" Size="15" />
                     </ui:Button.Icon>
@@ -141,7 +142,8 @@
                 <!-- Альбомы выбранного исполнителя: кнопка возвращает к сетке исполнителей. -->
                 <StackPanel x:Name="ArtistBackBar" Orientation="Horizontal" Margin="8,0,0,10" Visibility="Collapsed">
                     <ui:Button Content="К исполнителям" Appearance="Secondary" Click="ArtistBackButton_Click" />
-                    <TextBlock x:Name="ArtistBackTitle" FontSize="20" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock local:LocalizationService.SkipTranslation="True"
+                               x:Name="ArtistBackTitle" FontSize="20" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <ListView x:Name="AlbumList" Grid.Row="1" Style="{StaticResource LibraryListStyle}" Focusable="False" Visibility="Collapsed"
                           SizeChanged="AlbumList_SizeChanged">
@@ -178,7 +180,7 @@
                                                     <Border CornerRadius="6" Background="{Binding CoverBrush}" />
                                                     <ui:Button Width="38" Height="38" Padding="0" CornerRadius="19" Appearance="Primary"
                                                                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8"
-                                                               Click="TilePlay_Click" ToolTip="Играть альбом">
+                                                               Click="TilePlay_Click" ToolTipOpening="ItemToolTip_Opening" ToolTip="Играть альбом">
                                                         <ui:Button.Icon>
                                                             <local:SvgPathIcon Icon="IconPlay" Size="14" />
                                                         </ui:Button.Icon>
@@ -194,9 +196,14 @@
                                                         </ui:Button.Style>
                                                     </ui:Button>
                                                 </Grid>
-                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                <TextBlock local:LocalizationService.SkipTranslation="True"
+                                                           Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                            TextTrimming="CharacterEllipsis" Margin="0,10,0,0" />
-                                                <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                                <TextBlock local:LocalizationService.SkipTranslation="True"
+                                                           Text="{Binding Subtitle}" FontSize="12"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
@@ -228,8 +235,10 @@
                         <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
                             <ui:Button x:Name="BackButton" Content="К альбомам" Appearance="Transparent" Padding="8,4" Margin="-8,0,0,8"
                                        HorizontalAlignment="Left" Click="BackButton_Click" />
-                            <TextBlock x:Name="DetailTitle" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock x:Name="DetailSubtitle" FontSize="14" Opacity="0.8" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            <TextBlock local:LocalizationService.SkipTranslation="True"
+                                       x:Name="DetailTitle" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock local:LocalizationService.SkipTranslation="True"
+                                       x:Name="DetailSubtitle" FontSize="14" Opacity="0.8" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                             <TextBlock x:Name="DetailStats" FontSize="12" Opacity="0.6" Margin="0,4,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                                 <ui:Button Content="Играть" Appearance="Primary" Margin="0,0,8,0" Click="PlayAlbumButton_Click">
@@ -265,7 +274,8 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <TextBlock local:LocalizationService.SkipTranslation="True"
+                                               Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="12" Opacity="0.55" Margin="10,0,0,0" VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>
@@ -289,7 +299,8 @@
                                         <Border CornerRadius="5" Background="{Binding CoverBrush}" />
                                     </Grid>
                                     <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock local:LocalizationService.SkipTranslation="True"
+                                                   Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding YearText}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Grid>
@@ -306,7 +317,8 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <StackPanel Margin="8,4,0,10">
-                                <TextBlock x:Name="ArtistAlbumTitle" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock local:LocalizationService.SkipTranslation="True"
+                                           x:Name="ArtistAlbumTitle" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 <TextBlock x:Name="ArtistAlbumStats" FontSize="12" Opacity="0.6" Margin="0,2,0,0" />
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <ui:Button Content="Играть" Appearance="Primary" Margin="0,0,8,0" Click="PlayAlbumButton_Click">

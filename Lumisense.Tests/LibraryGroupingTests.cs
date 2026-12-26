@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Linq;
+using System.Windows.Threading;
 using Lumisense;
 using Xunit;
 
@@ -8,6 +10,51 @@ public sealed class LibraryGroupingTests
 {
     private static LibraryEntry E(string artist, string album, int year, int number, string title) =>
         new($"c:\\{title}.mp3", artist, album, year, number, title);
+
+    [Fact]
+    public void PruneEntryCache_RemovesMissingAndRenamedFiles()
+    {
+        var kept = E("Band", "Album", 2020, 1, "Song");
+        var old = E("Band", "Album", 2020, 2, "Old");
+        var cache = new ConcurrentDictionary<string, (long, long, LibraryEntry)>(PlaylistPaths.Comparer);
+        cache[old.Path] = (1, 1, old);
+        cache[kept.Path] = (2, 2, kept);
+
+        LibraryView.PruneEntryCache(cache, [kept with { Path = kept.Path.ToUpperInvariant() }]);
+
+        Assert.Equal(kept, Assert.Single(cache).Value.Item3);
+    }
+
+    [Fact]
+    public void SearchDelay_CoalescesTypingClearsImmediatelyAndCancelsOnClose() => StaThread.Run(() =>
+    {
+        var frame = new DispatcherFrame();
+        int calls = 0;
+        var search = new LibraryView.SearchDelay(() => calls++);
+        search.Schedule("a");
+        search.Schedule("ab");
+        Assert.Equal(0, calls);
+        search.Schedule("");
+        Assert.Equal(1, calls);
+        search.Schedule("closed");
+        search.Cancel();
+
+        var active = new LibraryView.SearchDelay(() =>
+        {
+            calls++;
+            frame.Continue = false;
+        });
+        active.Schedule("x");
+        active.Schedule("xy");
+        Assert.Equal(1, calls);
+
+        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        timeout.Tick += (_, _) => frame.Continue = false;
+        timeout.Start();
+        Dispatcher.PushFrame(frame);
+        timeout.Stop();
+        Assert.Equal(2, calls);
+    });
 
     [Fact]
     public void Build_GroupsByArtistAndAlbumIgnoringCase_AndOrdersTracksByNumber()

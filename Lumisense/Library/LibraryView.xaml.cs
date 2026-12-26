@@ -170,12 +170,42 @@ public partial class LibraryView : UserControl
     private LibraryMode _mode = LibraryMode.Albums;
     private int _columns;
     private bool _loaded;
+    private int? _playsEpoch;
+    private readonly SearchDelay _search;
+
+    internal sealed class SearchDelay
+    {
+        private readonly System.Windows.Threading.DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+        private readonly Action _apply;
+
+        internal SearchDelay(Action apply)
+        {
+            _apply = apply;
+            _timer.Tick += (_, _) =>
+            {
+                _timer.Stop();
+                _apply();
+            };
+        }
+
+        internal void Schedule(string query)
+        {
+            _timer.Stop();
+            if (string.IsNullOrWhiteSpace(query)) _apply();
+            else _timer.Start();
+        }
+
+        internal void Cancel() => _timer.Stop();
+    }
 
     internal event EventHandler? CloseRequested;
 
     internal LibraryView(MainWindow owner, List<string> paths)
     {
+        _search = new SearchDelay(ApplyFilter);
         InitializeComponent();
+        // Библиотека создаётся после Loaded главного окна и не попадает в его проход локализации.
+        LocalizationService.Apply(this);
         _owner = owner;
         _paths = paths;
 
@@ -206,11 +236,18 @@ public partial class LibraryView : UserControl
     // Вид убирают из окна, не закрывая его: чтение тегов и загрузку обложек надо остановить вручную.
     internal void Shutdown()
     {
+        _search.Cancel();
         _cts.Cancel();
         _detailCoverCts?.Cancel();
     }
 
     private void CloseLibraryButton_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    private void ItemToolTip_Opening(object sender, ToolTipEventArgs e)
+    {
+        if (sender is FrameworkElement { ToolTip: string text } element)
+            element.ToolTip = LocalizationService.Translate(text);
+    }
 
     private async Task ScanAsync()
     {
@@ -220,25 +257,33 @@ public partial class LibraryView : UserControl
         string progressTemplate = LocalizationService.Translate("Прочитано треков: {0} из {1}");
         StatusText.Text = string.Format(progressTemplate, 0, total);
 
+        List<LibraryArtist> artists;
         try
         {
-            await Task.Run(() => Parallel.ForEach(
-                _paths,
-                new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = _cts.Token },
-                path =>
-                {
-                    TryRead(path, found);
-                    int current = Interlocked.Increment(ref done);
-                    if (current % 25 == 0 || current == total)
-                        Dispatcher.BeginInvoke(new Action(() => StatusText.Text = string.Format(progressTemplate, current, total)));
-                }));
+            artists = await Task.Run(() =>
+            {
+                Parallel.ForEach(
+                    _paths,
+                    new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = _cts.Token },
+                    path =>
+                    {
+                        TryRead(path, found);
+                        int current = Interlocked.Increment(ref done);
+                        if (current % 25 == 0 || current == total)
+                            Dispatcher.BeginInvoke(new Action(() => StatusText.Text = string.Format(progressTemplate, current, total)));
+                    });
+
+                _cts.Token.ThrowIfCancellationRequested();
+                PruneEntryCache(EntryCache, found);
+                return LibraryGrouping.Build(found);
+            }, _cts.Token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
         {
             return;
         }
 
-        List<LibraryArtist> artists = LibraryGrouping.Build(found);
+        if (_cts.IsCancellationRequested) return;
         _artists = artists;
         _tiles = artists.SelectMany(artist => artist.Albums.Select(album => new AlbumTile(artist, album))).ToList();
         _artistTiles = artists.Select(AlbumTile.ForArtist).ToList();
@@ -249,6 +294,14 @@ public partial class LibraryView : UserControl
         _loaded = true;
         LoadingPanel.Visibility = Visibility.Collapsed;
         ApplyFilter();
+    }
+
+    internal static void PruneEntryCache(
+        ConcurrentDictionary<string, (long Ticks, long Length, LibraryEntry Entry)> cache, IEnumerable<LibraryEntry> found)
+    {
+        var scanned = PlaylistPaths.ToSet(found.Select(entry => entry.Path));
+        foreach (string path in cache.Keys)
+            if (!scanned.Contains(path)) cache.TryRemove(path, out _);
     }
 
     private static void TryRead(string path, ConcurrentBag<LibraryEntry> found)
@@ -285,14 +338,21 @@ public partial class LibraryView : UserControl
     // Единая точка обновления: пересобирает то, что показывает текущий раздел, и закрывает открытый альбом.
     private void ApplyFilter()
     {
-        if (!_loaded) return;
+        _search.Cancel();
+        if (!_loaded || _cts.IsCancellationRequested) return;
 
         _detailCoverCts?.Cancel();
         _openTile = null;
         AlbumView.Visibility = Visibility.Collapsed;
 
         string search = SearchBox.Text.Trim();
-        foreach (var tile in _tiles) tile.RefreshPlays();
+        int epoch = PlayCountChangeNotifier.Instance.Epoch;
+        if (_playsEpoch != epoch)
+        {
+            foreach (var tile in _tiles) tile.RefreshPlays();
+            foreach (var tile in _artistTiles) tile.RefreshPlays();
+            _playsEpoch = epoch;
+        }
 
         if (_mode == LibraryMode.Artists)
         {
@@ -307,7 +367,6 @@ public partial class LibraryView : UserControl
         if (artistGrid && _openArtist is null)
         {
             SortBox.Visibility = Visibility.Collapsed;
-            foreach (var artistTile in _artistTiles) artistTile.RefreshPlays();
             _visible = _artistTiles
                 .Where(tile => search.Length == 0 || Contains(tile.ArtistName, search)
                                || tile.Artist.Albums.Any(album => Contains(album.Name, search)
@@ -387,7 +446,11 @@ public partial class LibraryView : UserControl
             RebuildGrid();
     }
 
-    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_loaded || _cts.IsCancellationRequested) return;
+        _search.Schedule(SearchBox.Text);
+    }
 
     private void SortBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilter();
 

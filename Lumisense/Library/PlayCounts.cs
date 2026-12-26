@@ -14,6 +14,7 @@ public static class PlayCountManager
             if (string.IsNullOrWhiteSpace(path) || count <= 0) continue;
             _counts[path] = count;
         }
+        PlayCountChangeNotifier.Instance.Bump();
     }
 
     public static int GetCount(string path) => _counts.TryGetValue(path, out int count) ? count : 0;

@@ -35,7 +35,9 @@ public sealed class PlayCountManagerTests : IDisposable
     {
         PlayCountManager.Initialize(new Dictionary<string, int> { ["old.mp3"] = 9 });
 
+        int epoch = PlayCountChangeNotifier.Instance.Epoch;
         PlayCountManager.Initialize(new Dictionary<string, int> { ["new.mp3"] = 1 });
+        Assert.NotEqual(epoch, PlayCountChangeNotifier.Instance.Epoch);
 
         Assert.Equal(0, PlayCountManager.GetCount("old.mp3"));
         Assert.Equal(1, PlayCountManager.GetCount("new.mp3"));
