@@ -144,11 +144,7 @@ public partial class SettingsWindow : FluentWindow
 
         ApplyNavigationStyle(_settings.SettingsNavigationStyle);
         SizeChanged += (_, _) => UpdateFloatingBarMaxWidth();
-        Loaded += (_, _) =>
-        {
-            MarkOpen("layout");
-            StartPageWarmUp();
-        };
+        Loaded += (_, _) => MarkOpen("layout");
 
         _isInitializing = false;
         MarkOpen("fill-controls-and-search");

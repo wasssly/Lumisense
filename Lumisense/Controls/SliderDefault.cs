@@ -123,12 +123,11 @@ public sealed class SliderDefaultMarker : FrameworkElement
 
     public SliderDefaultMarker()
     {
-        Loaded += (_, _) =>
+        IsVisibleChanged += (_, _) =>
         {
-            LayoutUpdated -= OnLayoutUpdated;
-            LayoutUpdated += OnLayoutUpdated;
+            if (IsVisible) LayoutUpdated += OnLayoutUpdated;
+            else LayoutUpdated -= OnLayoutUpdated;
         };
-        Unloaded += (_, _) => LayoutUpdated -= OnLayoutUpdated;
     }
 
     public Brush? MarkerBrush

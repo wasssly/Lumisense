@@ -31,7 +31,7 @@ public partial class SettingsWindow
         if (PageAppearance is null) return;
 
         long navStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        bool cold = _pagesToWarm?.Any(page => LazyPageKeyOf(page) == key) == true;
+        bool cold = !_lazyPages.ContainsKey(key);
         EnsurePageBuilt(key);
 
         PageAppearance.Visibility = key == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
@@ -63,25 +63,7 @@ public partial class SettingsWindow
         ResetNavScrollMemory();
         PART_ContentScroll.ScrollToTop();
 
-        FrameworkElement? activePage = key switch
-        {
-            "Appearance" => PageAppearance,
-            "Window" => PageWindow,
-            "Playback" => PagePlayback,
-            "Progress" => PageProgress,
-            "Library" => PageLibrary,
-            "Cover" => PageCover,
-            "Lyrics" => PageLyrics,
-            "Integrations" => PageIntegrations,
-            "Notifications" => PageNotifications,
-            "Equalizer" => PageEqualizer,
-            "MiniPlayer" => PageMiniPlayer,
-            "Island" => PageIsland,
-            "Hotkeys" => PageHotkeys,
-            "Profile" => PageProfile,
-            "About" or "Updates" => PageAboutGroup,
-            _ => null
-        };
+        FrameworkElement? activePage = about ? PageAboutGroup : PageForKey(key);
         var checkedButton = (System.Windows.Controls.RadioButton)sender;
         List<System.Windows.Controls.RadioButton> navButtons =
             _sidebarNavChildren?.OfType<System.Windows.Controls.RadioButton>().ToList() ?? new List<System.Windows.Controls.RadioButton>();
@@ -132,30 +114,31 @@ public partial class SettingsWindow
     // Страницы, вынесенные в отдельные UserControl, разбираются при первом показе или в прогреве, а не при создании окна.
     private readonly Dictionary<string, ILazySettingsPage> _lazyPages = [];
 
+    private System.Windows.Controls.Panel? PageForKey(string key) => key switch
+    {
+        "Hotkeys" => PageHotkeys,
+        "Profile" => PageProfile,
+        "Notifications" => PageNotifications,
+        "Equalizer" => PageEqualizer,
+        "Integrations" => PageIntegrations,
+        "About" => PageAbout,
+        "Updates" => PageUpdates,
+        "Window" => PageWindow,
+        "Library" => PageLibrary,
+        "Cover" => PageCover,
+        "Lyrics" => PageLyrics,
+        "Playback" => PagePlayback,
+        "Appearance" => PageAppearance,
+        "Progress" => PageProgress,
+        "MiniPlayer" => PageMiniPlayer,
+        "Island" => PageIsland,
+        _ => null
+    };
+
     private void EnsurePageBuilt(string key)
     {
         if (_lazyPages.ContainsKey(key)) return;
-
-        System.Windows.Controls.Panel? host = key switch
-        {
-            "Hotkeys" => PageHotkeys,
-            "Profile" => PageProfile,
-            "Notifications" => PageNotifications,
-            "Equalizer" => PageEqualizer,
-            "Integrations" => PageIntegrations,
-            "About" => PageAbout,
-            "Updates" => PageUpdates,
-            "Window" => PageWindow,
-            "Library" => PageLibrary,
-            "Cover" => PageCover,
-            "Lyrics" => PageLyrics,
-            "Playback" => PagePlayback,
-            "Appearance" => PageAppearance,
-            "Progress" => PageProgress,
-            "MiniPlayer" => PageMiniPlayer,
-            "Island" => PageIsland,
-            _ => null
-        };
+        var host = PageForKey(key);
         if (host is null) return;
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -184,25 +167,6 @@ public partial class SettingsWindow
         _lazyPages[key] = page;
         Logger.Info($"TRACE settings-page-build: {key}={clock.ElapsedMilliseconds}ms");
     }
-
-    private string? LazyPageKeyOf(FrameworkElement host) =>
-        ReferenceEquals(host, PageHotkeys) ? "Hotkeys"
-        : ReferenceEquals(host, PageProfile) ? "Profile"
-        : ReferenceEquals(host, PageNotifications) ? "Notifications"
-        : ReferenceEquals(host, PageEqualizer) ? "Equalizer"
-        : ReferenceEquals(host, PageIntegrations) ? "Integrations"
-        : ReferenceEquals(host, PageAbout) ? "About"
-        : ReferenceEquals(host, PageUpdates) ? "Updates"
-        : ReferenceEquals(host, PageWindow) ? "Window"
-        : ReferenceEquals(host, PageLibrary) ? "Library"
-        : ReferenceEquals(host, PageCover) ? "Cover"
-        : ReferenceEquals(host, PageLyrics) ? "Lyrics"
-        : ReferenceEquals(host, PagePlayback) ? "Playback"
-        : ReferenceEquals(host, PageAppearance) ? "Appearance"
-        : ReferenceEquals(host, PageProgress) ? "Progress"
-        : ReferenceEquals(host, PageMiniPlayer) ? "MiniPlayer"
-        : ReferenceEquals(host, PageIsland) ? "Island"
-        : null;
 
     private FrameworkElement? ResolveLazyTarget(SettingsSearchEntry entry) =>
         entry.TargetName is { } name && _lazyPages.TryGetValue(entry.PageKey, out ILazySettingsPage? page) ? page.FindElement(name) : null;
@@ -720,97 +684,6 @@ public partial class SettingsWindow
         }
     }
 
-    // ----- Прогрев страниц -----
-    // Страница, которую ещё ни разу не показывали, при первом показе раскладывается целиком: применяются шаблоны, считается
-    // раскладка, и интерфейс на десятки-сотни миллисекунд замирает ровно в тот момент, когда должна идти анимация панели
-    // навигации (это заметно на переходе с первой страницы на дальнюю). Поэтому после открытия окна, в простое, каждая скрытая
-    // страница по одной раскладывается заранее: на время раскладки она Hidden (а не Visible), то есть измеряется, но не
-    // рисуется и не вызывает событий видимости (IsVisible у Hidden и Collapsed одинаков), и тут же возвращается в Collapsed.
-    private Queue<FrameworkElement>? _pagesToWarm;
-
-    private void StartPageWarmUp()
-    {
-        // PageAppearance первой: если окно открыто на другой странице, она была единственной непрогретой (первый заход ~190 мс, рывок).
-        _pagesToWarm = new Queue<FrameworkElement>(new FrameworkElement[]
-        {
-            PageAppearance, PageWindow, PagePlayback, PageProgress, PageLibrary, PageCover, PageLyrics, PageIntegrations, PageNotifications,
-            PageEqualizer, PageMiniPlayer, PageIsland, PageHotkeys, PageProfile, PageUpdates, PageAbout
-        });
-        // Раскладка страниц блокирует UI-поток на десятки миллисекунд каждая; во время появления окна и первых движений мыши
-        // это давало рывки, поэтому прогрев начинается, когда окно уже показано и успокоилось.
-        PreviewMouseMove += (_, _) => _lastWarmInputTick = Environment.TickCount64;
-        PreviewMouseWheel += (_, _) => _lastWarmInputTick = Environment.TickCount64;
-        PreviewKeyDown += (_, _) => _lastWarmInputTick = Environment.TickCount64;
-        ScheduleNextWarmUp(TimeSpan.FromMilliseconds(1500));
-    }
-
-    // Каждая страница раскладывается за 25–90 мс подряд на UI-потоке: между ними нужна пауза, а пока пользователь двигает мышью
-    // или листает, прогрев откладывается, чтобы не давать рывков при открытии окна.
-    private long _lastWarmInputTick;
-    private static readonly TimeSpan WarmGap = TimeSpan.FromMilliseconds(160);
-
-    private void ScheduleNextWarmUp(TimeSpan delay)
-    {
-        var timer = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = delay };
-        timer.Tick += (_, _) =>
-        {
-            timer.Stop();
-            WarmUpNextPage();
-        };
-        timer.Start();
-    }
-
-    private void WarmUpNextPage()
-    {
-        if (_isWindowClosed || _pagesToWarm is null || _pagesToWarm.Count == 0)
-        {
-            _pagesToWarm = null;
-            return;
-        }
-
-        if (Environment.TickCount64 - _lastWarmInputTick < 300)
-        {
-            ScheduleNextWarmUp(TimeSpan.FromMilliseconds(300));
-            return;
-        }
-
-        FrameworkElement page = _pagesToWarm.Dequeue();
-        if (!TryWarmPage(page))
-        {
-            _pagesToWarm = null;
-            return;
-        }
-
-        ScheduleNextWarmUp(WarmGap);
-    }
-
-    private bool TryWarmPage(FrameworkElement page)
-    {
-        try
-        {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            string? lazyKey = LazyPageKeyOf(page);
-            if (lazyKey is not null) EnsurePageBuilt(lazyKey);
-
-            // Страницу, которую пользователь уже открывал, трогать не нужно.
-            if (IsLoaded && page.Visibility == Visibility.Collapsed)
-            {
-                page.Visibility = Visibility.Hidden;
-                page.UpdateLayout();
-                page.Visibility = Visibility.Collapsed;
-            }
-
-            if (clock.ElapsedMilliseconds > 16) Logger.Info($"TRACE settings-warmup: {lazyKey}={clock.ElapsedMilliseconds}ms");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn($"Прогрев страницы настроек не удался: {ex.Message}");
-            page.Visibility = Visibility.Collapsed;
-            return false;
-        }
-    }
-
     // Курсор задержался на пункте навигации: страница прогревается до клика, иначе её первая раскладка попадает ровно на анимацию
     // перехода. Задержка отсекает пролёт курсора через несколько пунктов, чтобы не раскладывать страницы подряд.
     private readonly DispatcherTimer _hoverWarmTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
@@ -838,22 +711,33 @@ public partial class SettingsWindow
 
     private void WarmPageOnHover(string key)
     {
-        if (_isWindowClosed || !IsLoaded || _pagesToWarm is not { Count: > 0 } queue) return;
+        if (_isWindowClosed || !IsActive || !IsVisible || WindowState == WindowState.Minimized) return;
+        TryWarmPage(key);
+        if (key == "About") TryWarmPage("Updates");
+    }
 
-        // «О плеере» показывает две страницы сразу.
-        string[] keys = key == "About" ? new[] { "About", "Updates" } : new[] { key };
-        List<FrameworkElement> targets = queue.Where(page => LazyPageKeyOf(page) is { } pageKey && keys.Contains(pageKey)).ToList();
-        if (targets.Count == 0) return;
+    private void TryWarmPage(string key)
+    {
+        if (_lazyPages.ContainsKey(key) || PageForKey(key) is not { Visibility: Visibility.Collapsed } page) return;
 
-        _pagesToWarm = new Queue<FrameworkElement>(queue.Where(page => !targets.Contains(page)));
-        foreach (FrameworkElement page in targets)
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        try
         {
-            if (!TryWarmPage(page))
-            {
-                _pagesToWarm = null;
-                return;
-            }
+            EnsurePageBuilt(key);
+            // Измеряем только выбранную страницу, не запуская раскладку всех окон на UI-потоке.
+            page.Visibility = Visibility.Hidden;
+            page.Measure(new Size(Math.Max(1, PART_ContentScroll.ViewportWidth), double.PositiveInfinity));
         }
+        catch (Exception ex)
+        {
+            Logger.Warn($"Прогрев страницы настроек не удался: {ex.Message}");
+        }
+        finally
+        {
+            page.Visibility = Visibility.Collapsed;
+        }
+
+        if (clock.ElapsedMilliseconds > 16) Logger.Info($"TRACE settings-warmup: {key}={clock.ElapsedMilliseconds}ms");
     }
 
     // ----- Въезд страницы на пружине (таблетки и плавающая панель) -----
