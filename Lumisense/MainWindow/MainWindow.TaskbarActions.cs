@@ -5,38 +5,55 @@ namespace Lumisense;
 
 public partial class MainWindow
 {
-    // Меню значка на панели задач строится из настроек; Windows хранит его отдельно от процесса, поэтому его нужно перезаписывать
-    // при запуске и при каждом изменении набора действий.
+    private readonly object _jumpListGate = new();
+    private int _jumpListRevision;
+
     public void RefreshTaskbarJumpList()
     {
-        try
-        {
-            string? exe = Environment.ProcessPath;
-            if (exe is null || Application.Current is null) return;
+        if (Environment.ProcessPath is not { } exe || Application.Current is null) return;
 
-            var jumpList = new JumpList { ShowRecentCategory = false, ShowFrequentCategory = false };
-            foreach (var (id, title) in TaskbarActions.All)
+        var entries = TaskbarActions.All
+            .Where(action => _settings.TaskbarActions.Contains(action.Id, StringComparer.Ordinal))
+            .Select(action => (action.Id, Title: LocalizationService.Translate(action.Title)))
+            .ToArray();
+        int revision = Interlocked.Increment(ref _jumpListRevision);
+
+        // Оболочка Windows требует STA и при первом обращении может задержать отрисовку острова.
+        var thread = new Thread(() =>
+        {
+            try
             {
-                if (!_settings.TaskbarActions.Contains(id, StringComparer.Ordinal)) continue;
-
-                jumpList.JumpItems.Add(new JumpTask
+                lock (_jumpListGate)
                 {
-                    Title = LocalizationService.Translate(title),
-                    ApplicationPath = exe,
-                    Arguments = TaskbarActions.ArgumentPrefix + id,
-                    IconResourcePath = exe,
-                    WorkingDirectory = AppContext.BaseDirectory
-                });
+                    if (revision != Volatile.Read(ref _jumpListRevision)) return;
+                    CreateTaskbarJumpList(exe, entries).Apply();
+                }
             }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Не удалось обновить меню значка на панели задач: {ex.Message}");
+            }
+        }) { IsBackground = true, Name = "Lumisense Jump List" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+    }
 
-            JumpList.SetJumpList(Application.Current, jumpList);
-            jumpList.Apply();
-        }
-        catch (Exception ex)
+    internal static JumpList CreateTaskbarJumpList(string exe, IEnumerable<(string Id, string Title)> entries)
+    {
+        var jumpList = new JumpList { ShowRecentCategory = false, ShowFrequentCategory = false };
+        foreach (var (id, title) in entries)
         {
-            // Меню на панели задач — удобство: сбой (например, оболочка Windows недоступна) не должен ломать плеер.
-            Logger.Warn($"Не удалось обновить меню значка на панели задач: {ex.Message}");
+            jumpList.JumpItems.Add(new JumpTask
+            {
+                Title = title,
+                ApplicationPath = exe,
+                Arguments = TaskbarActions.ArgumentPrefix + id,
+                IconResourcePath = exe,
+                WorkingDirectory = AppContext.BaseDirectory
+            });
         }
+
+        return jumpList;
     }
 
     // Действие из меню значка: приходит из второго запуска (App) и выполняется как нажатие соответствующей кнопки.
