@@ -391,6 +391,18 @@ public partial class MainWindow
 
     private Color? _appliedAccent;
 
+    // Тема, для которой WPF-UI уже получил системный акцент; null, если после этого применялся свой.
+    private ApplicationTheme? _systemAccentTheme;
+
+    private void ApplySystemAccentOnce()
+    {
+        ApplicationTheme theme = ApplicationThemeManager.GetAppTheme();
+        if (_systemAccentTheme == theme) return;
+
+        ApplicationAccentColorManager.ApplySystemAccent();
+        _systemAccentTheme = theme;
+    }
+
     // Смена трека: перекраска акцента занимает десятки миллисекунд, а у треков одного альбома цвет обычно тот же.
     private void ApplyCoverAccent()
     {
@@ -417,6 +429,7 @@ public partial class MainWindow
             try
             {
                 appliedAccent = (Color)ColorConverter.ConvertFromString(_settings.AccentColorHex);
+                _systemAccentTheme = null;
                 ApplicationAccentColorManager.Apply(appliedAccent,
                     _settings.IsLightThemeResolved() ? ApplicationTheme.Light : ApplicationTheme.Dark);
             }
@@ -425,6 +438,12 @@ public partial class MainWindow
                 ApplicationAccentColorManager.ApplySystemAccent();
                 appliedAccent = GetResolvedAccentColor();
             }
+        }
+        else if (_settings.AccentColorMode == "Cover")
+        {
+            // Обложка без подходящего цвета: повторная замена ресурсов WPF-UI стоила бы до 100 мс на каждый такой трек.
+            ApplySystemAccentOnce();
+            appliedAccent = GetResolvedAccentColor();
         }
         else
         {
