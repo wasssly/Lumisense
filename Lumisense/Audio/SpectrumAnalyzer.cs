@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumisense;
 
-// Спектр для острова: моно, окно Ханна, БПФ и 40 логарифмических полос (45 Гц — 14 кГц) с лёгким подъёмом высоких частот.
+// Спектр для острова: энергия каналов, окно Ханна, БПФ и 40 логарифмических полос (45 Гц — 14 кГц) с лёгким подъёмом высоких частот.
 // Push вызывает аудиопоток, Analyze — поток интерфейса; кольцо читается без блокировок, редкая «рваная» выборка не видна.
 internal sealed class SpectrumAnalyzer
 {
@@ -13,7 +13,7 @@ internal sealed class SpectrumAnalyzer
     private const int SmallestWindow = 1024;
 
     private readonly int _size, _mask;
-    private readonly float[] _ring;
+    private readonly float[] _ring, _right;
     private readonly double[] _re, _im, _power, _cumulative;
     private readonly double[] _window, _cos, _sin;
     private readonly int[] _reverse;
@@ -28,6 +28,7 @@ internal sealed class SpectrumAnalyzer
         _mask = _size - 1;
 
         _ring = new float[_size];
+        _right = new float[_size];
         _re = new double[_size];
         _im = new double[_size];
         _power = new double[_size / 2];
@@ -75,16 +76,20 @@ internal sealed class SpectrumAnalyzer
         }
     }
 
-    // Кадры приходят чередующимися каналами; в кольцо пишется их среднее.
     public void Push(ReadOnlySpan<float> samples, int channels)
     {
         int head = Volatile.Read(ref _head);
-        float share = 1f / channels;
+        if (channels <= 0) return;
         for (int offset = 0; offset + channels <= samples.Length; offset += channels)
         {
-            float mixed = 0;
-            for (int c = 0; c < channels; c++) mixed += samples[offset + c];
-            _ring[head] = mixed * share;
+            float left = samples[offset];
+            if (channels > 2)
+            {
+                for (int c = 1; c < channels; c++) left += samples[offset + c];
+                left /= channels;
+            }
+            _ring[head] = left;
+            _right[head] = channels == 2 ? samples[offset + 1] : left;
             head = (head + 1) & _mask;
         }
 
@@ -95,15 +100,22 @@ internal sealed class SpectrumAnalyzer
     public void Analyze(float[] bands)
     {
         int oldest = Volatile.Read(ref _head);
-        for (int i = 0; i < _size; i++) _re[_reverse[i]] = _ring[(oldest + i) & _mask] * _window[i];
-        Array.Clear(_im);
+        // Упаковываем L + iR в одно БПФ. Сумма мощностей зеркальных бинов убирает перекрёстные члены.
+        for (int i = 0; i < _size; i++)
+        {
+            int index = (oldest + i) & _mask;
+            _re[_reverse[i]] = _ring[index] * _window[i];
+            _im[_reverse[i]] = _right[index] * _window[i];
+        }
         Transform();
 
         double running = 0;
         for (int k = 0; k < _power.Length; k++)
         {
             _cumulative[k] = running;
-            _power[k] = (_re[k] * _re[k] + _im[k] * _im[k]) * _scale;
+            int mirror = (-k) & _mask;
+            _power[k] = (_re[k] * _re[k] + _im[k] * _im[k]
+                + _re[mirror] * _re[mirror] + _im[mirror] * _im[mirror]) * (_scale * 0.25);
             running += _power[k];
         }
 

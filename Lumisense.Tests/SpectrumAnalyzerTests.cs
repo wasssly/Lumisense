@@ -6,6 +6,26 @@ namespace Lumisense.Tests;
 
 public sealed class SpectrumAnalyzerTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void StereoBands_AveragePowerWithoutPhaseCancellation(int mode)
+    {
+        float Left(int i) => (float)Math.Sin(2 * Math.PI * 1000 * i / Rate);
+        float Right(int i) => mode == 2 ? (float)Math.Cos(2 * Math.PI * 4000 * i / Rate) : mode * Left(i);
+        var left = Analyze(Left);
+        var right = Analyze(Right);
+        var stereo = new SpectrumAnalyzer(Rate);
+        var samples = Enumerable.Range(0, 4096).SelectMany(i => new[] { Left(i), Right(i) }).ToArray();
+        stereo.Push(samples, 2);
+        var result = new float[SpectrumAnalyzer.Bands];
+        stereo.Analyze(result);
+        for (int i = 0; i < result.Length; i++)
+            Assert.Equal((left[i] + right[i]) / 2, result[i], 5);
+    }
+
     private const int Rate = 48000;
 
     private static float[] Analyze(Func<int, float> sample, int frames = 4096)
