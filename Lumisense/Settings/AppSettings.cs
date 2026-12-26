@@ -459,6 +459,13 @@ public class AppSettings
     // (открываем квадратный вид, см. SettingsManager.HasSavedSettingsFile).
     public string? PlayerViewMode { get; set; }
 
+    private int _libraryTileSize = 192;
+    public int LibraryTileSize
+    {
+        get => _libraryTileSize;
+        set => _libraryTileSize = Math.Clamp(value, 144, 264);
+    }
+
     // Вид главного окна: "Classic", "Glass", "Vinyl", "Compact", "Poster" или "Center".
     public string MainWindowLayout { get; set; } = "Center";
 
@@ -520,6 +527,7 @@ public class AppSettings
     public bool SaveQueueBetweenRestarts { get; set; } = false;
     public List<string> SavedQueue { get; set; } = new();
 
+    public List<string> RecentPlayedTracks { get; set; } = [];
     public string? LastTrackPath { get; set; }              // Путь последнего проигранного трека
     public double LastPositionSeconds { get; set; }          // Позиция в треке на момент закрытия
 
@@ -849,7 +857,7 @@ public static class SettingsManager
     {
         nameof(AppSettings.SavedPlaylistFolders), nameof(AppSettings.SavedPlaylist), nameof(AppSettings.FavoriteTracks),
         nameof(AppSettings.PinnedFavoriteTracks), nameof(AppSettings.SavedQueue), nameof(AppSettings.ShuffleHistory),
-        nameof(AppSettings.ShuffleBag), nameof(AppSettings.PlayCounts),
+        nameof(AppSettings.ShuffleBag), nameof(AppSettings.RecentPlayedTracks), nameof(AppSettings.PlayCounts),
         // Позиция в треке меняется каждые 30 с игры и пишется отдельным файлом (SavePlaybackPosition); в settings.json она
         // попадает при следующей полной записи, а сама по себе перезапись всего файла не вызывает.
         nameof(AppSettings.LastPositionSeconds)
@@ -907,6 +915,7 @@ public static class SettingsManager
         hash = MixStrings(hash, settings.SavedQueue);
         hash = MixStrings(hash, settings.ShuffleHistory);
         hash = MixStrings(hash, settings.ShuffleBag);
+        hash = MixStrings(hash, settings.RecentPlayedTracks);
 
         ulong counts = 0;
         foreach (KeyValuePair<string, int> pair in settings.PlayCounts)

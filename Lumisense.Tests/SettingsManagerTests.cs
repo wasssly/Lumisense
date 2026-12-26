@@ -12,6 +12,19 @@ namespace Lumisense.Tests;
 [Collection(StaticManagersCollection.Name)]
 public sealed class SettingsManagerTests : IDisposable
 {
+    [Theory]
+    [InlineData(0, 144)]
+    [InlineData(216, 216)]
+    [InlineData(999, 264)]
+    public void Library_RoundTripsHistoryAndBoundsTileSize(int size, int expected)
+    {
+        Assert.Equal(192, new AppSettings().LibraryTileSize);
+        Assert.True(SettingsManager.Save(new AppSettings { LibraryTileSize = size, RecentPlayedTracks = ["a", "b"] }));
+        var loaded = SettingsManager.Load();
+        Assert.Equal(expected, loaded.LibraryTileSize);
+        Assert.Equal(["a", "b"], loaded.RecentPlayedTracks);
+    }
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "lumisense-settings-tests-" + Guid.NewGuid().ToString("N"));
 
     public SettingsManagerTests()

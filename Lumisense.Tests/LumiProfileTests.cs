@@ -41,6 +41,7 @@ public sealed class LumiProfileTests : IDisposable
         settings.LastPositionSeconds = 42;
         settings.WasPlayingOnClose = true;
         settings.WasMiniPlayerOnClose = true;
+        settings.RecentPlayedTracks = ["private.mp3"];
         settings.ShuffleHistory = new List<string> { @"C:\Music\a.mp3" };
         settings.ShuffleHistoryIndex = 3;
         settings.ShuffleBag = new List<string> { @"C:\Music\b.mp3" };
@@ -81,6 +82,7 @@ public sealed class LumiProfileTests : IDisposable
         Assert.Equal(0, exported.LastPositionSeconds);
         Assert.False(exported.WasPlayingOnClose);
         Assert.False(exported.WasMiniPlayerOnClose);
+        Assert.Empty(exported.RecentPlayedTracks);
         Assert.Empty(exported.ShuffleHistory);
         Assert.Equal(-1, exported.ShuffleHistoryIndex);
         Assert.Empty(exported.ShuffleBag);

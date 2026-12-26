@@ -123,7 +123,7 @@ public partial class MainWindow
                 FireAndForget(LoadMainWindowLyricsAsync(filePath), "LoadMainWindowLyricsAsync");
 
             StartOutputChain(generation, performance);
-            ApplyPlaybackStartState(autoPlay);
+            ApplyPlaybackStartState(autoPlay, filePath);
             StartLoudnessScanIfNeeded(filePath);
             SchedulePrefetchNeighbors();
 
@@ -297,7 +297,6 @@ public partial class MainWindow
         {
             _shuffleSession.StartStandardSession(filePath);
         }
-        _shuffleSession.MarkPlayed(filePath);
         _shuffleSession.CommitShown(filePath);
 
         _halfPlayCounted = false;
@@ -339,11 +338,12 @@ public partial class MainWindow
             Logger.Warn($"Применение позиции трека: системные медиа-кнопки {systemMs:0} мс, окна и интеграции {windowsMs:0} мс");
     }
 
-    private void ApplyPlaybackStartState(bool autoPlay)
+    private void ApplyPlaybackStartState(bool autoPlay, string filePath)
     {
         if (autoPlay)
         {
             _outputDevice!.Play();
+            _shuffleSession.MarkPlayed(filePath);
             _isPlaying = true;
             UpdateCoverSpin();
             PlayPauseButton.Icon = MakePlayPauseIcon("IconPause");
@@ -807,7 +807,8 @@ public partial class MainWindow
 
         try
         {
-            output?.Play();
+            if (output is null) return;
+            output.Play();
         }
         catch (Exception ex)
         {
@@ -817,6 +818,7 @@ public partial class MainWindow
             return;
         }
 
+        if (_currentTrackPath is { } path) _shuffleSession.MarkPlayed(path);
         _isPlaying = true;
         UpdateCoverSpin();
         PlayPauseButton.Icon = MakePlayPauseIcon("IconPause");

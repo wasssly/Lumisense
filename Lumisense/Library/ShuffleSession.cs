@@ -20,8 +20,9 @@ internal sealed class ShuffleSession
     private int _committedIndex = -1;
     private List<string> _bag = new();
     // Реально начатые треки от старых к новым. Не сбрасывается ручным выбором строки, сменой набора папок и кругом: по нему новая
-    // колода не ставит недавние треки в начало. Переживает перезапуск через историю.
+    // колода не ставит недавние треки в начало. Сохраняется независимо от режима шафла.
     private readonly List<string> _recentPlayed = new();
+    internal IReadOnlyList<string> RecentPlayed => _recentPlayed;
     private readonly HashSet<string> _playedInRound = new(StringComparer.OrdinalIgnoreCase);
     // Все треки, которые колода уже видела за сессию, и те, что вынуты из неё при отключении папки: так включённая обратно папка
     // возвращает в круг только то, что не успело сыграть, а новая папка встаёт в оставшуюся часть круга, а не ждёт следующего.
@@ -467,6 +468,7 @@ internal sealed class ShuffleSession
     // делать «Назад» непредсказуемым, поэтому берём актуальные активные треки и ограничиваем сохранённый индекс.
     public void PersistTo(AppSettings settings)
     {
+        settings.RecentPlayedTracks = [.. _recentPlayed];
         if (!IsEnabled || _history.Count == 0)
         {
             settings.ShuffleHistory = new List<string>();
@@ -485,6 +487,10 @@ internal sealed class ShuffleSession
     public void RestoreFrom(AppSettings settings, HashSet<string> activePaths, string? lastTrackPath)
     {
         Reset();
+        _recentPlayed.Clear();
+        _recentPlayed.AddRange((settings.RecentPlayedTracks ?? [])
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Reverse().Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxRecentPlayed).Reverse());
         if (!settings.IsShuffleEnabled) return;
         if (activePaths.Count == 0) return;
 
@@ -506,10 +512,6 @@ internal sealed class ShuffleSession
             }
 
             _committedIndex = _historyIndex;
-
-            // Всё до текущей позиции уже играло (после восстановления все записи считаются показанными).
-            foreach (string path in _history.Take(_historyIndex + 1))
-                RememberPlayed(path);
         }
 
         _bag = (settings.ShuffleBag ?? new List<string>())

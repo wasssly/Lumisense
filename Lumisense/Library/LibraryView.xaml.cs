@@ -14,9 +14,14 @@ namespace Lumisense;
 // Теги читаются в фоне и запоминаются на время работы приложения, обложки берутся из дискового кэша миниатюр.
 public partial class LibraryView : UserControl
 {
-    private const double TileSlot = 192; // плитка 184 + отступ 8
+    private int _tileSlot;
 
-    internal enum LibraryMode { Albums, Artists, ArtistGrid, Favorites, Frequent }
+    internal static int ColumnsFor(double width, int slot) =>
+        Math.Max(1, (int)Math.Round((width - 20) / slot, MidpointRounding.AwayFromZero));
+
+    internal static int ZoomSlot(int slot, int delta) => Math.Clamp(slot + Math.Sign(delta) * 24, 144, 264);
+
+    internal enum LibraryMode { Albums, Artists, ArtistGrid, Favorites, Frequent, Recent }
 
     internal sealed record NavItem(string Icon, string Label, LibraryMode Mode);
 
@@ -29,6 +34,7 @@ public partial class LibraryView : UserControl
     internal sealed class AlbumRow
     {
         public required IReadOnlyList<AlbumTile> Tiles { get; init; }
+        public required int Columns { get; init; }
     }
 
     internal sealed class AlbumTile : INotifyPropertyChanged
@@ -76,6 +82,17 @@ public partial class LibraryView : UserControl
         public int Year => Album.Year;
         public string YearText { get; }
         public int Plays { get; private set; }
+        public bool IsCurrent { get; private set; }
+        public bool Animate { get; private set; }
+
+        internal void SetPlayback(bool current, bool animate)
+        {
+            if (IsCurrent == current && Animate == animate) return;
+            IsCurrent = current;
+            Animate = animate;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsCurrent)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Animate)));
+        }
 
         public Brush? CoverBrush
         {
@@ -88,6 +105,12 @@ public partial class LibraryView : UserControl
         }
 
         public void RefreshPlays() => Plays = _paths.Sum(PlayCountManager.GetCount);
+
+        internal IReadOnlyList<string> ContinueFrom(string? lastPath)
+        {
+            int index = PlaylistPaths.IndexOf(_paths, lastPath);
+            return index > 0 ? _paths.GetRange(index, _paths.Count - index) : _paths;
+        }
 
         public void RequestCover(CancellationToken token)
         {
@@ -169,6 +192,9 @@ public partial class LibraryView : UserControl
     private LibraryArtist? _openArtist;
     private LibraryMode _mode = LibraryMode.Albums;
     private int _columns;
+    private readonly Dictionary<string, AlbumTile> _byPath = new(PlaylistPaths.Comparer);
+    private readonly Dictionary<LibraryArtist, AlbumTile> _byArtist = new();
+    private AlbumTile? _currentAlbum;
     private bool _loaded;
     private int? _playsEpoch;
     private readonly SearchDelay _search;
@@ -207,11 +233,13 @@ public partial class LibraryView : UserControl
         // Библиотека создаётся после Loaded главного окна и не попадает в его проход локализации.
         LocalizationService.Apply(this);
         _owner = owner;
+        _tileSlot = owner.Settings.LibraryTileSize;
         _paths = paths;
 
         NavList.ItemsSource = new List<NavItem>
         {
             new("IconLibrary", LocalizationService.Translate("Альбомы"), LibraryMode.Albums),
+            new("IconClock", LocalizationService.Translate("Продолжить слушать"), LibraryMode.Recent),
             new("IconProfile", LocalizationService.Translate("Исполнители"), LibraryMode.ArtistGrid),
             new("IconHeart", LocalizationService.Translate("Избранное"), LibraryMode.Favorites),
             new("IconPulse", LocalizationService.Translate("Часто слушаю"), LibraryMode.Frequent),
@@ -230,12 +258,16 @@ public partial class LibraryView : UserControl
         LayoutBox.Items.Add(new LayoutOption(LocalizationService.Translate("Три колонки"), true));
         LayoutBox.SelectedIndex = _rememberedColumns ? 1 : 0;
 
+        _owner.TrackInfoChanged += OnTrackChanged;
+        _owner.PlaybackStateChanged += OnPlaybackChanged;
         Loaded += (_, _) => BackgroundTask.FireAndForget(ScanAsync(), nameof(ScanAsync));
     }
 
     // Вид убирают из окна, не закрывая его: чтение тегов и загрузку обложек надо остановить вручную.
     internal void Shutdown()
     {
+        _owner.TrackInfoChanged -= OnTrackChanged;
+        _owner.PlaybackStateChanged -= OnPlaybackChanged;
         _search.Cancel();
         _cts.Cancel();
         _detailCoverCts?.Cancel();
@@ -246,7 +278,9 @@ public partial class LibraryView : UserControl
     private void ItemToolTip_Opening(object sender, ToolTipEventArgs e)
     {
         if (sender is FrameworkElement { ToolTip: string text } element)
-            element.ToolTip = LocalizationService.Translate(text);
+            element.ToolTip = LocalizationService.Translate(element.DataContext is AlbumTile
+                ? _mode == LibraryMode.Recent ? "Продолжить альбом" : "Играть альбом"
+                : text);
     }
 
     private async Task ScanAsync()
@@ -287,9 +321,24 @@ public partial class LibraryView : UserControl
         _artists = artists;
         _tiles = artists.SelectMany(artist => artist.Albums.Select(album => new AlbumTile(artist, album))).ToList();
         _artistTiles = artists.Select(AlbumTile.ForArtist).ToList();
+        _byPath.Clear();
+        _byArtist.Clear();
+        foreach (var tile in _tiles)
+            foreach (var track in tile.Album.Tracks)
+                _byPath[track.Path] = tile;
+        foreach (var tile in _artistTiles) _byArtist[tile.Artist] = tile;
+        OnPlaybackChanged(_owner.IsPlayingNow);
 
         SummaryText.Text = string.Format(LocalizationService.Translate("альбомов: {0}"), _tiles.Count)
             + " · " + string.Format(LocalizationService.Translate("треков: {0}"), found.Count);
+
+        int skipped = total - found.Count;
+        if (skipped > 0)
+        {
+            ScanWarning.Text = string.Format(LocalizationService.Translate("Не прочитано: {0}"), skipped);
+            ScanWarning.Visibility = Visibility.Visible;
+            ScanWarning.ToolTip = string.Join(Environment.NewLine, _paths.Where(path => !_byPath.ContainsKey(path)).Take(10));
+        }
 
         _loaded = true;
         LoadingPanel.Visibility = Visibility.Collapsed;
@@ -332,6 +381,35 @@ public partial class LibraryView : UserControl
         }
     }
 
+    private void OnTrackChanged(string title, string artist, Brush? cover)
+    {
+        OnPlaybackChanged(_owner.IsPlayingNow);
+    }
+
+    private void OnPlaybackChanged(bool playing)
+    {
+        if (playing && _loaded && _mode == LibraryMode.Recent && _openTile is null) ApplyFilter();
+        var current = _owner.CurrentTrackPath is { } path ? _byPath.GetValueOrDefault(path) : null;
+        if (_currentAlbum != null && _currentAlbum != current)
+        {
+            _currentAlbum.SetPlayback(false, false);
+            _byArtist.GetValueOrDefault(_currentAlbum.Artist)?.SetPlayback(false, false);
+        }
+        _currentAlbum = current;
+        if (current is null) return;
+        bool animate = playing && !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Cover);
+        current.SetPlayback(true, animate);
+        _byArtist[current.Artist].SetPlayback(true, animate);
+    }
+
+    internal static IEnumerable<AlbumTile> RecentAlbums(
+        IReadOnlyList<string> history, IReadOnlyDictionary<string, AlbumTile> byPath)
+    {
+        var seen = new HashSet<AlbumTile>();
+        for (int i = history.Count - 1; i >= 0; i--)
+            if (byPath.TryGetValue(history[i], out var tile) && seen.Add(tile)) yield return tile;
+    }
+
     private static string ArtistDisplayName(LibraryArtist artist) =>
         artist.Name.Length == 0 ? LocalizationService.Translate("Неизвестный исполнитель") : artist.Name;
 
@@ -346,6 +424,9 @@ public partial class LibraryView : UserControl
         AlbumView.Visibility = Visibility.Collapsed;
 
         string search = SearchBox.Text.Trim();
+        EmptyText.Text = LocalizationService.Translate(_mode == LibraryMode.Recent && search.Length == 0
+            ? "Здесь появятся недавно прослушанные альбомы."
+            : "Ничего не найдено.");
         int epoch = PlayCountChangeNotifier.Instance.Epoch;
         if (_playsEpoch != epoch)
         {
@@ -378,12 +459,14 @@ public partial class LibraryView : UserControl
             return;
         }
 
-        SortBox.Visibility = _mode == LibraryMode.Frequent ? Visibility.Collapsed : Visibility.Visible;
+        SortBox.Visibility = _mode is LibraryMode.Frequent or LibraryMode.Recent ? Visibility.Collapsed : Visibility.Visible;
         LibrarySort sort = _mode == LibraryMode.Frequent
             ? LibrarySort.Plays
             : (SortBox.SelectedItem as SortOption)?.Sort ?? LibrarySort.Artist;
 
-        IEnumerable<AlbumTile> query = _tiles;
+        IEnumerable<AlbumTile> query = _mode == LibraryMode.Recent
+            ? RecentAlbums(_owner.RecentLibraryTracks, _byPath)
+            : _tiles;
         if (artistGrid && _openArtist is not null)
         {
             ArtistBackTitle.Text = ArtistDisplayName(_openArtist);
@@ -397,21 +480,33 @@ public partial class LibraryView : UserControl
             query = query.Where(tile => Contains(tile.ArtistName, search) || Contains(tile.Title, search)
                                         || tile.Album.Tracks.Any(track => Contains(track.Title, search)));
 
-        _visible = LibrarySorter.Sort(query, sort, tile => tile.Artist.Name, tile => tile.Album.Name, tile => tile.Year, tile => tile.Plays);
+        _visible = _mode == LibraryMode.Recent ? query.ToList()
+            : LibrarySorter.Sort(query, sort, tile => tile.Artist.Name, tile => tile.Album.Name, tile => tile.Year, tile => tile.Plays);
         RebuildGrid();
     }
 
     private static bool Contains(string text, string search) =>
         text.Contains(search, StringComparison.CurrentCultureIgnoreCase);
 
-    private int ColumnsFor(double width) => Math.Max(1, (int)((width - 20) / TileSlot));
+    private void AlbumList_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (AlbumList.Visibility != Visibility.Visible || !Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
+        e.Handled = true;
+        int slot = ZoomSlot(_tileSlot, e.Delta);
+        if (slot == _tileSlot) return;
+        _owner.Settings.LibraryTileSize = _tileSlot = slot;
+        var anchor = (e.OriginalSource as FrameworkElement)?.DataContext as AlbumTile;
+        RebuildGrid();
+        int index = anchor is null ? -1 : _visible.IndexOf(anchor);
+        if (index >= 0) AlbumList.ScrollIntoView(AlbumList.Items[index / _columns]);
+    }
 
     private void RebuildGrid()
     {
-        _columns = ColumnsFor(AlbumList.ActualWidth > 0 ? AlbumList.ActualWidth : 900);
+        _columns = ColumnsFor(AlbumList.ActualWidth > 0 ? AlbumList.ActualWidth : 900, _tileSlot);
         var rows = new List<AlbumRow>();
         for (int start = 0; start < _visible.Count; start += _columns)
-            rows.Add(new AlbumRow { Tiles = _visible.Skip(start).Take(_columns).ToList() });
+            rows.Add(new AlbumRow { Columns = _columns, Tiles = _visible.GetRange(start, Math.Min(_columns, _visible.Count - start)) });
 
         AlbumList.ItemsSource = rows;
         bool empty = _visible.Count == 0;
@@ -442,7 +537,7 @@ public partial class LibraryView : UserControl
     private void AlbumList_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (_loaded && _mode != LibraryMode.Artists && AlbumView.Visibility != Visibility.Visible
-            && ColumnsFor(e.NewSize.Width) != _columns)
+            && ColumnsFor(e.NewSize.Width, _tileSlot) != _columns)
             RebuildGrid();
     }
 
@@ -460,7 +555,7 @@ public partial class LibraryView : UserControl
         if (LayoutBox.SelectedItem is not LayoutOption option) return;
 
         _rememberedColumns = option.Columns;
-        NavColumn.Width = option.Columns ? new GridLength(0) : new GridLength(190);
+        NavColumn.Width = option.Columns ? new GridLength(0) : new GridLength(206);
         NavList.Visibility = option.Columns ? Visibility.Collapsed : Visibility.Visible;
         _mode = option.Columns ? LibraryMode.Artists : (NavList.SelectedItem as NavItem)?.Mode ?? LibraryMode.Albums;
         ApplyFilter();
@@ -528,8 +623,19 @@ public partial class LibraryView : UserControl
     private void TilePlay_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (sender is FrameworkElement { DataContext: AlbumTile tile })
-            _owner.PlayAlbumFromLibrary(tile.Album.Tracks.Select(track => track.Path).ToList());
+        if (sender is FrameworkElement { DataContext: AlbumTile tile }) PlayTile(tile);
+    }
+
+    private void PlayTile(AlbumTile tile)
+    {
+        if (_mode != LibraryMode.Recent)
+        {
+            _owner.PlayAlbumFromLibrary(tile.ContinueFrom(null));
+            return;
+        }
+
+        var last = _owner.RecentLibraryTracks.LastOrDefault(path => _byPath.GetValueOrDefault(path) == tile);
+        _owner.PlayAlbumFromLibrary(tile.ContinueFrom(last), continueCurrent: true);
     }
 
     private void Tile_Click(object sender, RoutedEventArgs e)
@@ -555,6 +661,7 @@ public partial class LibraryView : UserControl
     private void ShowAlbum(AlbumTile tile)
     {
         _openTile = tile;
+        DetailPlayButton.Content = LocalizationService.Translate(_mode == LibraryMode.Recent ? "Продолжить" : "Играть");
         DetailTitle.Text = tile.Title;
         DetailSubtitle.Text = tile.Subtitle;
         DetailStats.Text = AlbumStats(tile);
@@ -592,9 +699,12 @@ public partial class LibraryView : UserControl
         // Прослушивания и избранное могли измениться, пока был открыт альбом.
         ApplyFilter();
 
-    private List<string> AlbumPaths() => _openTile?.Album.Tracks.Select(track => track.Path).ToList() ?? new List<string>();
+    private IReadOnlyList<string> AlbumPaths() => _openTile?.ContinueFrom(null) ?? [];
 
-    private void PlayAlbumButton_Click(object sender, RoutedEventArgs e) => _owner.PlayAlbumFromLibrary(AlbumPaths());
+    private void PlayAlbumButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_openTile != null) PlayTile(_openTile);
+    }
 
     private void PlayNextButton_Click(object sender, RoutedEventArgs e) => _owner.QueueFromLibrary(AlbumPaths(), next: true);
 
@@ -608,9 +718,7 @@ public partial class LibraryView : UserControl
         if (list.SelectedItem is not TrackItem item) return;
 
         // Играет выбранный трек и остаток альбома после него.
-        var paths = AlbumPaths();
-        int index = paths.FindIndex(path => string.Equals(path, item.Entry.Path, StringComparison.OrdinalIgnoreCase));
-        _owner.PlayAlbumFromLibrary(index > 0 ? paths.Skip(index).ToList() : paths);
+        if (_openTile != null) _owner.PlayAlbumFromLibrary(_openTile.ContinueFrom(item.Entry.Path));
     }
 
     private void TrackFavorite_Click(object sender, RoutedEventArgs e)

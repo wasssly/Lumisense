@@ -5,6 +5,8 @@ namespace Lumisense;
 // Вид «Библиотека»: вместо плеера показывается LibraryView, окно на это время увеличивается и затем возвращается к прежнему размеру.
 public partial class MainWindow
 {
+    internal IReadOnlyList<string> RecentLibraryTracks => _shuffleSession.RecentPlayed;
+
     private LibraryView? _libraryView;
     private bool _isLibraryView;
     private Rect _libraryReturnBounds;

@@ -363,6 +363,7 @@ public partial class MainWindow
         else if (!armed.FromQueue && armed.Shuffle)
             _shuffleSession.CommitPlannedNext(armed.Path);
 
+        _shuffleSession.MarkPlayed(armed.Path);
         ApplyLoadedTrack(armed.Prepared, armed.Path, AlbumArtTransitionDirection.Next, TrackChangeOrigin.Automatic, preserveShuffleSession: true);
         ApplyInitialPosition(null, seek: false);
 

@@ -976,6 +976,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     {
         if (_settings.SavedPlaylistFolders.Count == 0)
         {
+            _shuffleSession.RestoreFrom(_settings, [], null);
             _playlistRestoreCompleted = true;
             StartFolderWatchers();
             return System.Threading.Tasks.Task.CompletedTask;
@@ -1571,12 +1572,17 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private void BrowseLibraryMenuItem_Click(object sender, RoutedEventArgs e) => EnterLibraryView();
 
     // «Играть» из библиотеки: первый трек стартует сразу, остальные становятся очередью «Играть следующим».
-    internal void PlayAlbumFromLibrary(IReadOnlyList<string> paths)
+    internal void PlayAlbumFromLibrary(IReadOnlyList<string> paths, bool continueCurrent = false)
     {
         if (paths.Count == 0) return;
 
-        _playbackQueue.Clear();
-        _playbackQueue.AddToEnd(paths.Skip(1));
+        string? resumePath = continueCurrent && _audioFile != null ? _currentTrackPath : null;
+        if (_playbackQueue.PrepareAlbum(paths, resumePath))
+        {
+            if (!_isPlaying) FireAndForget(TogglePlaybackAsync(), nameof(TogglePlaybackAsync));
+            return;
+        }
+
         LoadAndPlay(paths[0]);
     }
 

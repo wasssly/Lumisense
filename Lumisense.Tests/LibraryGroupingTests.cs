@@ -11,6 +11,63 @@ public sealed class LibraryGroupingTests
     private static LibraryEntry E(string artist, string album, int year, int number, string title) =>
         new($"c:\\{title}.mp3", artist, album, year, number, title);
 
+    [Theory]
+    [InlineData(0, 192, 1)]
+    [InlineData(620, 192, 3)]
+    [InlineData(940, 192, 5)]
+    [InlineData(940, 144, 6)]
+    [InlineData(940, 264, 3)]
+    public void AlbumGrid_FitsWholeColumnsToViewport(double width, int slot, int expected)
+    {
+        Assert.Equal(expected, LibraryView.ColumnsFor(width, slot));
+    }
+
+    [Theory]
+    [InlineData(144, -120, 144)]
+    [InlineData(192, 120, 216)]
+    [InlineData(264, 120, 264)]
+    [InlineData(192, -240, 168)]
+    public void AlbumGrid_ZoomIsBounded(int slot, int delta, int expected)
+    {
+        Assert.Equal(expected, LibraryView.ZoomSlot(slot, delta));
+    }
+
+    [Fact]
+    public void ContinueListening_UsesMostRecentTrackPerAlbumAndSkipsMissingPaths()
+    {
+        var artist = Assert.Single(LibraryGrouping.Build([
+            E("Band", "First", 2021, 1, "A"), E("Band", "First", 2021, 2, "B"),
+            E("Band", "First", 2021, 3, "C"), E("Band", "Second", 2022, 1, "D")]));
+        var first = new LibraryView.AlbumTile(artist, artist.Albums[0]);
+        var second = new LibraryView.AlbumTile(artist, artist.Albums[1]);
+        var lookup = new Dictionary<string, LibraryView.AlbumTile>(PlaylistPaths.Comparer)
+        {
+            [@"c:\A.mp3"] = first, [@"c:\B.mp3"] = first, [@"c:\D.mp3"] = second
+        };
+        var session = new ShuffleSession(new Random(1));
+        foreach (var path in new[] { @"c:\A.mp3", @"c:\D.mp3", @"C:\b.mp3", "removed.mp3" })
+            session.MarkPlayed(path);
+
+        Assert.Equal([first, second], LibraryView.RecentAlbums(session.RecentPlayed, lookup));
+        Assert.Equal([@"c:\B.mp3", @"c:\C.mp3"], first.ContinueFrom(@"C:\b.mp3"));
+        Assert.Equal(3, first.ContinueFrom("removed.mp3").Count);
+        Assert.Empty(LibraryView.RecentAlbums([], lookup));
+    }
+
+    [Fact]
+    public void AlbumBadge_PauseStopsAnimationAndChangingAlbumClearsIndicator()
+    {
+        var artist = Assert.Single(LibraryGrouping.Build([E("Band", "Album", 2020, 1, "A")]));
+        var tile = new LibraryView.AlbumTile(artist, artist.Albums[0]);
+        tile.SetPlayback(true, true);
+        Assert.True(tile.Animate);
+        tile.SetPlayback(true, false);
+        Assert.True(tile.IsCurrent);
+        Assert.False(tile.Animate);
+        tile.SetPlayback(false, false);
+        Assert.False(tile.IsCurrent);
+    }
+
     [Fact]
     public void PruneEntryCache_RemovesMissingAndRenamedFiles()
     {

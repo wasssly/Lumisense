@@ -163,6 +163,14 @@ public sealed class PlaybackQueue
         return removed;
     }
 
+    internal bool PrepareAlbum(IReadOnlyList<string> paths, string? resumePath)
+    {
+        if (PlaylistPaths.Equal(paths[0], resumePath)) return true;
+
+        LoadFrom(paths.Skip(1));
+        return false;
+    }
+
     public void LoadFrom(IEnumerable<string> paths)
     {
         _items.Clear();

@@ -319,13 +319,7 @@ public partial class MainWindow
 
     private void RestoreShuffleSessionState()
     {
-        if (!_settings.IsShuffleEnabled)
-        {
-            _shuffleSession.Reset();
-            return;
-        }
-
-        var activePaths = new HashSet<string>(FlattenActive(), StringComparer.OrdinalIgnoreCase);
+        var activePaths = _settings.IsShuffleEnabled ? PlaylistPaths.ToSet(FlattenActive()) : [];
         _shuffleSession.RestoreFrom(_settings, activePaths, _settings.LastTrackPath);
     }
 

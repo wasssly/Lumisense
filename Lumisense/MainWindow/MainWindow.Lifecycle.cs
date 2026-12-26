@@ -68,6 +68,7 @@ public partial class MainWindow
         _settings.LastTrackPath = null;
         _settings.LastPositionSeconds = 0;
         _settings.WasPlayingOnClose = false;
+        _settings.RecentPlayedTracks = [];
         _settings.ShuffleHistory = new List<string>();
         _settings.ShuffleHistoryIndex = -1;
         _settings.ShuffleBag = new List<string>();
@@ -85,7 +86,7 @@ public partial class MainWindow
         }
 
         _currentTrackPath = null;
-        ResetShuffleState();
+        _shuffleSession.RestoreFrom(_settings, [], null);
         _replayGainFactor = 1.0;
         SetTrackInfoText("Файл не выбран", "—");
         SetTrackUserState(TrackUserState.NoTrack);

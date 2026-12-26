@@ -50,6 +50,7 @@ public static class LumiProfileIO
         clone.LastPositionSeconds = 0;
         clone.WasPlayingOnClose = false;
         clone.WasMiniPlayerOnClose = false;
+        clone.RecentPlayedTracks = [];
         clone.ShuffleHistory = new List<string>();
         clone.ShuffleHistoryIndex = -1;
         clone.ShuffleBag = new List<string>();
@@ -293,6 +294,7 @@ public static class LumiProfileIO
         target.PlayerViewMode = source.PlayerViewMode;
         if (source.MainWindowLayout is "Classic" or "Glass" or "Vinyl" or "Compact" or "Poster" or "Center") target.MainWindowLayout = source.MainWindowLayout;
         if (source.CompactCoverAlignment is "Left" or "Center") target.CompactCoverAlignment = source.CompactCoverAlignment;
+        target.LibraryTileSize = source.LibraryTileSize;
         target.GlassControlsBackground = source.GlassControlsBackground;
         target.CenterTintedBackground = source.CenterTintedBackground;
         target.CenterControlsBackground = source.CenterControlsBackground;

@@ -10,6 +10,22 @@ namespace Lumisense.Tests;
 public sealed class PlaybackQueueTests
 {
     [Fact]
+    public void ResumeCurrentAlbum_PreservesManualQueueAndDuplicates()
+    {
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(["x", "y", "x"]);
+        int changes = 0;
+        queue.Changed += () => changes++;
+
+        Assert.True(queue.PrepareAlbum(["A", "B"], "a"));
+        Assert.Equal(["x", "y", "x"], queue.Items);
+        Assert.Equal(0, changes);
+        Assert.False(queue.PrepareAlbum(["A", "B", "C"], "other"));
+        Assert.Equal(["B", "C"], queue.Items);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public void NewQueue_IsEmpty()
     {
         var queue = new PlaybackQueue();

@@ -8,6 +8,39 @@ namespace Lumisense.Tests;
 
 public sealed class ShuffleSessionTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RecentTracks_ExcludePausedSelectionAcrossRestarts(bool shuffle)
+    {
+        var session = new ShuffleSession(new Random(1));
+        session.SetEnabled(shuffle);
+        session.MarkPlayed("first");
+        session.MarkPlayed("second");
+        session.MarkPlayed("FIRST");
+        session.StartStandardSession("paused");
+        session.CommitShown("paused");
+        var settings = new AppSettings { IsShuffleEnabled = shuffle };
+        session.PersistTo(settings);
+
+        var restored = new ShuffleSession(new Random(1));
+        restored.RestoreFrom(settings, ["first", "second", "paused"], "paused");
+        Assert.Equal(["second", "FIRST"], restored.RecentPlayed);
+        restored.MarkPlayed("paused");
+        Assert.Equal(["second", "FIRST", "paused"], restored.RecentPlayed);
+    }
+
+    [Fact]
+    public void RecentTracks_SanitizeSavedPathsAndKeepNewestEntries()
+    {
+        var settings = new AppSettings { RecentPlayedTracks = [.. Enumerable.Range(0, 2100).Select(n => n.ToString()), " ", "A", "a"] };
+        var session = CreateEnabled();
+        session.RestoreFrom(settings, [], null);
+        Assert.Equal(2000, session.RecentPlayed.Count);
+        Assert.Equal("101", session.RecentPlayed[0]);
+        Assert.Equal("a", session.RecentPlayed[^1]);
+    }
+
     private static ShuffleSession CreateEnabled(int seed = 42)
     {
         var session = new ShuffleSession(new Random(seed));
