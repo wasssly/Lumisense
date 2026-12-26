@@ -135,6 +135,79 @@ public sealed class GaplessSampleProviderTests
         Assert.Equal(2f, buffer[100]);
     }
 
+    [Theory]
+    [InlineData(240, true, 48000)]
+    [InlineData(480, true, 48000)]
+    [InlineData(960, true, 48000)]
+    [InlineData(4800, true, 48000)]
+    [InlineData(480, false, 48000)]
+    [InlineData(480, true, 0)]
+    public void OutputChain_PreservesDurationAndLimitsTheSum(int blockFrames, bool limit, int overlap)
+    {
+        static ISampleProvider Chain(Source input)
+        {
+            var tempo = new SoundTouchSampleProvider(input) { TailFadeEnabled = false };
+            var eq = new EqualizerSampleProvider(tempo) { Enabled = false };
+            return PlaybackChain.Build(eq, new ChainOptions(null, false, false, 0, 100, 0, 0, 1f)).Master;
+        }
+
+        var samples = Enumerable.Repeat(0.9f, 192000).ToArray();
+        var first = new Source(samples);
+        var second = new Source(samples);
+        var mixer = new GaplessSampleProvider(Chain(first), () => 96000 - first.Position / 2);
+        int finished = 0;
+        mixer.PreviousFinished += () => finished++;
+        Assert.True(mixer.Arm(Chain(second), "next", overlap, () => 96000 - second.Position / 2));
+        var output = PlaybackChain.BuildOutput(mixer, limit, true).Meter;
+        var buffer = new float[blockFrames * 2];
+        int total = 0;
+        float peak = 0;
+        int read;
+        while ((read = output.Read(buffer)) > 0)
+        {
+            total += read;
+            for (int i = 0; i < read; i++) peak = Math.Max(peak, Math.Abs(buffer[i]));
+        }
+
+        Assert.Equal((192000 - overlap) * 2, total);
+        Assert.Equal(overlap > 0 ? 1 : 0, finished);
+        Assert.False(mixer.HasCrossfade);
+        if (limit) Assert.InRange(peak, 0.89f, LimiterSampleProvider.Ceiling);
+        else Assert.True(peak > 1.25f);
+    }
+
+    [Fact]
+    public void EarlyEnd_ReleasesPreviousTrackEvenWhenOverlapCannotStart()
+    {
+        var mixer = new GaplessSampleProvider(new Source(new float[10]), () => 1000);
+        Assert.True(mixer.Arm(new Source(new float[10]), "next", 50));
+        var events = new List<string>();
+        mixer.Switched += _ => events.Add("switch");
+        mixer.PreviousFinished += () => events.Add("release");
+        Assert.Equal(20, mixer.Read(new float[30]));
+        Assert.Equal(new[] { "switch", "release" }, events);
+    }
+
+    [Fact]
+    public void SeekAndTempoChange_RecalculateTransitionBoundary()
+    {
+        long left = 1000;
+        double rate = 1;
+        var mixer = new GaplessSampleProvider(new Source(new float[2000]), () => left, () => rate);
+        Assert.True(mixer.Arm(new Source(new float[500]), "next", 50));
+        bool switched = false;
+        mixer.Switched += _ => switched = true;
+        mixer.Read(new float[100]);
+        left = 300;
+        mixer.ResetRemainingFrames();
+        mixer.Read(new float[200]);
+        rate = 2;
+        mixer.Read(new float[100]);
+        Assert.False(switched);
+        mixer.Read(new float[2]);
+        Assert.True(switched);
+    }
+
     private sealed class Source : ISampleProvider
     {
         private readonly float[] _samples;

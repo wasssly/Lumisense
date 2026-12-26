@@ -8,6 +8,42 @@ namespace Lumisense.Tests;
 
 public sealed class LimiterSampleProviderTests
 {
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(24, 2)]
+    [InlineData(95, 2)]
+    [InlineData(96, 1)]
+    [InlineData(97, 2)]
+    public void ShortStreams_KeepExactLengthAndFirstFrame(int frames, int channels)
+    {
+        foreach (bool enabled in new[] { true, false })
+        {
+            float[] input = Enumerable.Range(1, frames * channels).Select(i => i / 256f).ToArray();
+            var limiter = new LimiterSampleProvider(new ArrayProvider(input, channels)) { Enabled = enabled };
+            var block = new float[7 * channels];
+            var output = new List<float>();
+            int n;
+            while ((n = limiter.Read(block)) > 0)
+            {
+                output.AddRange(block[..n]);
+                Assert.Equal(0, limiter.Read(Span<float>.Empty));
+            }
+            Assert.Equal(input, output);
+            Assert.Equal(0, limiter.Read(block));
+        }
+    }
+
+    [Fact]
+    public void ShortImpulse_IsLimitedWithoutLeadingSilence()
+    {
+        var limiter = new LimiterSampleProvider(new ArrayProvider([2f, -2f], 2));
+        float[] output = new float[12];
+        Assert.Equal(2, limiter.Read(output));
+        Assert.InRange(output[0], 0.9f, LimiterSampleProvider.Ceiling);
+        Assert.Equal(-output[0], output[1]);
+        Assert.Equal(0, limiter.Read(output));
+    }
+
     private static float[] Run(float[] input, int channels, bool enabled = true)
     {
         var provider = new LimiterSampleProvider(new ArrayProvider(input, channels)) { Enabled = enabled };

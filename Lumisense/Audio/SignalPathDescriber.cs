@@ -21,7 +21,8 @@ internal sealed record SignalPathState(
     int OutputChannels = 0,
     int OutputBits = 0,
     bool Lossless = false,
-    int DecodedBitDepth = 0);
+    int DecodedBitDepth = 0,
+    bool Crossfade = false);
 
 internal sealed record SignalPathDescription(string Text, bool IsBitPerfect);
 
@@ -31,7 +32,7 @@ internal static class SignalPathDescriber
     // Сжатый с потерями файл декодируется в float и может выходить за ±1: ему лимитер и дизеринг остаются.
     public static bool IsBitPerfect(SignalPathState state)
     {
-        bool neutral = !state.TempoOrPitch && !state.ReplayGain && !state.Equalizer && !state.Mono && !state.Balance
+        bool neutral = !state.Crossfade && !state.TempoOrPitch && !state.ReplayGain && !state.Equalizer && !state.Mono && !state.Balance
             && !state.VolumeScaled && !state.StereoImage && !state.Loudness;
         // Устройство на 32 бита у NAudio — float, в нём без потерь помещаются только источники до 24 бит.
         return neutral && state.Lossless && state.Exclusive
@@ -64,6 +65,7 @@ internal static class SignalPathDescriber
         if (state.StereoImage) stages.Add(T("Стереобаза", "Stereo image"));
         if (state.Loudness) stages.Add(T("Тонкомпенсация", "Loudness"));
         if (state.VolumeScaled) stages.Add(T("Громкость", "Volume"));
+        if (state.Crossfade) stages.Add(T("Кроссфейд", "Crossfade"));
         bool bitPerfect = IsBitPerfect(state);
         if (state.Limiter && !bitPerfect) stages.Add(T("Лимитер (без вмешательства, пока нет пиков)", "Limiter (idle unless peaks)"));
 

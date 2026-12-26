@@ -6,9 +6,7 @@ internal sealed record ChainParts(
     ParametricEqSampleProvider ParametricEq,
     StereoImageSampleProvider StereoImage,
     LoudnessSampleProvider Loudness,
-    MasterVolumeSampleProvider Master,
-    LimiterSampleProvider Limiter,
-    AudioLevelSampleProvider Meter);
+    MasterVolumeSampleProvider Master);
 
 internal readonly record struct ChainOptions(
     ParametricEqProfile? AutoEqProfile,
@@ -18,9 +16,7 @@ internal readonly record struct ChainOptions(
     int StereoWidthPercent,
     int CrossfeedPercent,
     int LoudnessPercent,
-    float VolumeGain,
-    bool LimiterEnabled,
-    bool MeterEnabled);
+    float VolumeGain);
 
 // Собирает звенья после эквалайзера в одном порядке для текущего и для заранее готовящегося следующего трека.
 internal static class PlaybackChain
@@ -32,8 +28,14 @@ internal static class PlaybackChain
         var stereoImage = new StereoImageSampleProvider(channelMode) { WidthPercent = options.StereoWidthPercent, CrossfeedPercent = options.CrossfeedPercent };
         var loudness = new LoudnessSampleProvider(stereoImage) { StrengthPercent = options.LoudnessPercent, VolumeGain = options.VolumeGain };
         var master = new MasterVolumeSampleProvider(loudness, options.VolumeGain);
-        var limiter = new LimiterSampleProvider(master) { Enabled = options.LimiterEnabled };
-        var meter = new AudioLevelSampleProvider(limiter) { Enabled = options.MeterEnabled };
-        return new ChainParts(channelMode, parametricEq, stereoImage, loudness, master, limiter, meter);
+        return new ChainParts(channelMode, parametricEq, stereoImage, loudness, master);
+    }
+
+    // Два допустимых пика при наложении могут превысить единицу. Ограничиваем сумму после ресемплинга.
+    public static (LimiterSampleProvider Limiter, AudioLevelSampleProvider Meter) BuildOutput(
+        GaplessSampleProvider mixer, bool limiterEnabled, bool meterEnabled)
+    {
+        var limiter = new LimiterSampleProvider(mixer) { Enabled = limiterEnabled };
+        return (limiter, new AudioLevelSampleProvider(limiter) { Enabled = meterEnabled });
     }
 }

@@ -56,10 +56,12 @@ public partial class MainWindow
         var audioFile = _audioFile;
         var tempoProvider = _tempoProvider;
         var masterVolume = _masterVolume;
+        var mixer = _gapless;
         void ApplySeek()
         {
             audioFile.CurrentTime = position;
             tempoProvider?.Clear();
+            mixer?.ResetRemainingFrames();
         }
 
         // Перемотка идёт через audio thread с короткими затуханием и нарастанием, чтобы не было щелчка.

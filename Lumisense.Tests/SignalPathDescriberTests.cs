@@ -31,6 +31,7 @@ public sealed class SignalPathDescriberTests
     [Fact]
     public void ProcessingSharedModeOrRateMismatch_IsNotBitPerfect()
     {
+        Assert.False(SignalPathDescriber.Describe(State() with { Crossfade = true }, false).IsBitPerfect);
         Assert.False(SignalPathDescriber.Describe(State(equalizer: true), false).IsBitPerfect);
         Assert.False(SignalPathDescriber.Describe(State(volumeScaled: true), false).IsBitPerfect);
         Assert.False(SignalPathDescriber.Describe(State(exclusive: false), false).IsBitPerfect);

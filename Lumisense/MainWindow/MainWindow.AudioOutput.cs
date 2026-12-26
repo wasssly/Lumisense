@@ -228,7 +228,8 @@ public partial class MainWindow
             output?.Channels ?? 0,
             output?.BitsPerSample ?? 0,
             _sourceLossless,
-            _audioFile.DecodedBitDepth);
+            _audioFile.DecodedBitDepth,
+            _gapless?.HasCrossfade == true);
     }
 
     // Отчёт формируется только по явному действию пользователя для clipboard. Он не включает

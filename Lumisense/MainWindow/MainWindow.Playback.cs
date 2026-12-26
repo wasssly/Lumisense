@@ -209,9 +209,7 @@ public partial class MainWindow
             _settings.StereoWidthPercent,
             _settings.CrossfeedPercent,
             _settings.LoudnessCompensationPercent,
-            ComputeAudioFileVolume(VolumeSlider.Value, 1.0),
-            _settings.LimiterEnabled,
-            AudioLevelMeterWanted));
+            ComputeAudioFileVolume(VolumeSlider.Value, 1.0)));
 
     private void AssignChain(ChainParts chain)
     {
@@ -220,18 +218,18 @@ public partial class MainWindow
         _stereoImage = chain.StereoImage;
         _loudness = chain.Loudness;
         _masterVolume = chain.Master;
-        _limiter = chain.Limiter;
-        _audioLevelMeter = chain.Meter;
     }
 
     private void StartOutputChain(int generation, TrackLoadPerformanceMeasurement performance)
     {
         var chain = BuildChain(_equalizer!);
         AssignChain(chain);
-        _gapless = new GaplessSampleProvider(chain.Meter, RemainingFramesOf(_audioFile!, chain.Meter.WaveFormat.SampleRate));
+        _gapless = new GaplessSampleProvider(chain.Master, RemainingFramesOf(_audioFile!, chain.Master.WaveFormat.SampleRate),
+            () => _runtimePlaybackRate);
         _gapless.Switched += OnGaplessSwitched;
         _gapless.PreviousFinished += OnGaplessPreviousFinished;
-        var fadeIn = new SmoothFadeSampleProvider(_gapless, initiallySilent: true);
+        (_limiter, _audioLevelMeter) = PlaybackChain.BuildOutput(_gapless, _settings.LimiterEnabled, AudioLevelMeterWanted);
+        var fadeIn = new SmoothFadeSampleProvider(_audioLevelMeter, initiallySilent: true);
         fadeIn.BeginFadeIn(70);
         _activeFade = fadeIn;
         var dither = new DitherSampleProvider(fadeIn);

@@ -54,6 +54,7 @@ public sealed class LimiterSampleProvider : ISampleProvider
 
     public int Read(Span<float> buffer)
     {
+        if (buffer.Length < _channels) return 0;
         if (!_primed)
         {
             _primed = true;
@@ -83,9 +84,13 @@ public sealed class LimiterSampleProvider : ISampleProvider
 
         if (filled == 0) return;
 
-        Process(temp, filled / _channels, Enabled);
+        // Если трек короче окна, пропускаем пустую часть задержки до выдачи первого кадра.
+        int frames = filled / _channels;
+        Process(temp, frames, Enabled);
+        if (frames < _lookahead)
+            Process(temp.AsSpan(filled), _lookahead - frames, Enabled);
         _needsFlush = true;
-        _flushRemaining = _lookahead;
+        _flushRemaining = frames;
     }
 
     // Конец источника: отдаёт кадры, оставшиеся в линии задержки, прогоняя их через ту же обработку с нулевым входом.

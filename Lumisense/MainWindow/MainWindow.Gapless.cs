@@ -12,9 +12,9 @@ public partial class MainWindow
     // Заготовка нужна и для гэплесса, и для кроссфейда.
     private bool GaplessOrCrossfadeWanted => _settings.GaplessEnabled || _settings.CrossfadeSeconds > 0;
 
-    // Остаток трека в кадрах выходного формата (после ресемплинга, если он есть) с учётом скорости.
+    // Остаток трека в кадрах выходного формата (после ресемплинга, если он есть). Скорость учитывает микшер.
     private Func<long> RemainingFramesOf(ITrackReader reader, int outputSampleRate) =>
-        () => (long)((reader.TotalTime - reader.CurrentTime).TotalSeconds / Math.Max(0.25, _runtimePlaybackRate) * outputSampleRate);
+        () => (long)Math.Round((reader.TotalTime - reader.CurrentTime).TotalSeconds * outputSampleRate);
 
     // Приводит следующий трек к формату выхода (моно↔стерео, частота); null, если число каналов не поддержано.
     private static NAudio.Wave.ISampleProvider? ConvertToOutputFormat(NAudio.Wave.ISampleProvider source, NAudio.Wave.WaveFormat target)
@@ -72,7 +72,11 @@ public partial class MainWindow
 
         try
         {
-            Dispatcher.BeginInvoke(DisposeGaplessPreviousFile);
+            Dispatcher.BeginInvoke(() =>
+            {
+                DisposeGaplessPreviousFile();
+                RefreshOutputPrecision();
+            });
         }
         catch (InvalidOperationException) when (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
         {
@@ -256,7 +260,7 @@ public partial class MainWindow
 
             var outputFormat = _gapless.WaveFormat;
             var chain = BuildChain(prepared.Equalizer);
-            var tail = ConvertToOutputFormat(chain.Meter, outputFormat);
+            var tail = ConvertToOutputFormat(chain.Master, outputFormat);
             if (tail is null)
             {
                 // Число каналов, которое не умеем привести к выходу (не моно и не стерео): переход пойдёт обычным путём.
@@ -281,6 +285,7 @@ public partial class MainWindow
 
             prepared = null;
             _gaplessArmed = armed;
+            if (crossfadeFrames > 0) RefreshOutputPrecision();
             if (_tempoProvider is not null) _tempoProvider.TailFadeEnabled = false;
         }
         catch (OperationCanceledException)
@@ -310,7 +315,10 @@ public partial class MainWindow
         cts?.Cancel();
 
         if (_gapless?.Disarm() is ArmedGaplessTrack pending)
+        {
             pending.Prepared.Dispose();
+            if (pending.CrossfadeFrames > 0) RefreshOutputPrecision();
+        }
 
         _gaplessArmed = null;
         if (_tempoProvider is not null) _tempoProvider.TailFadeEnabled = true;
