@@ -16,11 +16,60 @@ Your music stays on your disk: no streaming, no accounts, no subscriptions.
 [![License](https://img.shields.io/badge/license-GPL--3.0-2EA44F)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-@LumisenseApp-26A5E4?logo=telegram&logoColor=white)](https://t.me/LumisenseApp)
 
-[**Download**](https://github.com/wasssly/Lumisense/releases) · [Features](#highlights) · [Audio](#signal-path) · [Privacy](#privacy) · [Build](#building-from-source) · [Feedback](#feedback)
+[**Download**](https://github.com/wasssly/Lumisense/releases) · [Screenshots](#screenshots) · [Features](#highlights) · [Audio](#signal-path) · [Privacy](#privacy) · [Build](#building-from-source) · [Feedback](#feedback)
 
 </div>
 
 <br>
+
+## Screenshots
+
+<p align="center">
+  <a href="docs/screenshots/en/now-playing.png"><img src="docs/screenshots/en/now-playing.png" width="100%" alt="The Marías performing Spin Me Around with synced lyrics"></a><br>
+  <b>Now Playing</b> · Full-screen synced lyrics
+</p>
+
+<details>
+<summary><b>14 more screenshots of the player, library, queue and settings</b></summary>
+
+<table>
+  <tr>
+    <td align="center" width="38%"><a href="docs/screenshots/en/player.png"><img src="docs/screenshots/en/player.png" width="100%" alt="Money Trees by Kendrick Lamar and Jay Rock in the main player"></a><br><b>Player</b></td>
+    <td align="center" width="38%"><a href="docs/screenshots/en/playlist.png"><img src="docs/screenshots/en/playlist.png" width="100%" alt="It Was a Good Day by Ice Cube highlighted in the After Hours playlist"></a><br><b>Playlist</b></td>
+    <td align="center" width="24%"><a href="docs/screenshots/en/portrait.png"><img src="docs/screenshots/en/portrait.png" width="100%" alt="PRIDE. by Kendrick Lamar in the Vinyl layout"></a><br><b>Vinyl</b></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><a href="docs/screenshots/en/glass.png"><img src="docs/screenshots/en/glass.png" width="100%" alt="HELICOPTER by A$AP Rocky with a blurred album cover backdrop"></a><br><b>Glass</b></td>
+    <td align="center" width="34%"><a href="docs/screenshots/en/poster.png"><img src="docs/screenshots/en/poster.png" width="100%" alt="Spin Me Around by The Marías in the Poster layout"></a><br><b>Poster</b></td>
+    <td align="center" width="33%"><a href="docs/screenshots/en/compact.png"><img src="docs/screenshots/en/compact.png" width="100%" alt="505 by Arctic Monkeys with the cover beside the title"></a><br><b>Compact</b></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><a href="docs/screenshots/en/library.png"><img src="docs/screenshots/en/library.png" width="100%" alt="Adaptive album grid with a now playing indicator"></a><br><b>Album gallery</b></td>
+    <td align="center" width="50%"><a href="docs/screenshots/en/continue.png"><img src="docs/screenshots/en/continue.png" width="100%" alt="Recently played albums with larger covers"></a><br><b>Continue listening</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><a href="docs/screenshots/en/library-columns.png"><img src="docs/screenshots/en/library-columns.png" width="100%" alt="Artists, albums and tracks side by side"></a><br><b>Three-column library</b></td>
+    <td align="center" width="50%"><a href="docs/screenshots/en/queue.png"><img src="docs/screenshots/en/queue.png" width="100%" alt="Up next with track count and total duration"></a><br><b>Queue</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><a href="docs/screenshots/en/settings.png"><img src="docs/screenshots/en/settings.png" width="100%" alt="Six layout previews and the floating navigation bar"></a><br><b>Window layouts</b></td>
+    <td align="center" width="50%"><a href="docs/screenshots/en/equalizer.png"><img src="docs/screenshots/en/equalizer.png" width="100%" alt="Ten-band equalizer"></a><br><b>Equalizer</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><a href="docs/screenshots/en/mini-player.png"><img src="docs/screenshots/en/mini-player.png" width="220" alt="505 by Arctic Monkeys in the mini player"></a><br><b>Mini player</b></td>
+    <td align="center" width="50%"><a href="docs/screenshots/en/island.png"><img src="docs/screenshots/en/island.png" width="100%" alt="Synced lyrics for Chamber of Reflection by Mac DeMarco in the floating Island"></a><br><b>Floating Island</b></td>
+  </tr>
+</table>
+
+</details>
+
+*The gallery shows several Lumisense layouts and themes.*
 
 ## Highlights
 
@@ -37,7 +86,7 @@ Your music stays on your disk: no streaming, no accounts, no subscriptions.
   </tr>
 </table>
 
-> **Disclaimer.** Lumisense was largely created with the help of **Claude**, **ChatGPT** and **Manus AI** and was originally developed for personal use, around the author's habits and preferences, not as a universal product for everyone. Some decisions may therefore be subjective, and some features may still need polish. If you find a bug or miss an important feature, please open an [issue](https://github.com/wasssly/Lumisense/issues).
+> **Disclaimer.** Lumisense was largely created with the help of **Claude**, **OpenAI Codex** and **Manus AI** and was originally developed for personal use, around the author's habits and preferences, not as a universal product for everyone. Some decisions may therefore be subjective, and some features may still need polish. If you find a bug or miss an important feature, please open an [issue](https://github.com/wasssly/Lumisense/issues).
 
 ## Installation
 
@@ -101,7 +150,7 @@ A manual track pick, switching folders on or off and changing the playlist do no
 <br>
 
 - **Contents:** files, folders (nested and empty), grouping by folder, collapsible groups, disabling individual folders; new files in watched folders are picked up automatically.
-- **Library:** albums and artists with covers, search, queue, favorites only, and sorting.
+- **Library:** albums and artists with covers, search, queue, favorites only, and sorting. Continue listening remembers recent albums across restarts. Hold `Ctrl` and scroll to resize album covers.
 - **Duplicates:** "Find duplicates" in the menu of the "Add" button marks extra copies of a track and moves the selected files to the Recycle Bin.
 - **Working with the list:** search, a virtualized list for large collections, selection with `Ctrl` and `Shift`, drag and drop; if a file is already in the playlist, the player expands its folder and highlights the track.
 - **Favorites:** a separate view; the heart animation is "Fill", "Sparks", "Ring" or off.
@@ -150,7 +199,7 @@ Results come after LRCLIB and are labeled with their source.
 
 | Mode | What it is |
 |:--|:--|
-| **Main window** | Layouts "Center" (default: centered cover, controls in a capsule), "Classic" (large cover), "Glass", "Vinyl", "Compact", "Poster" |
+| **Main window** | Layouts "Center" (default), "Classic" (large cover), "Glass", "Vinyl", "Compact", "Poster" |
 | **Mini player** | Transparency (slider, mouse wheel, numeric input), edge snapping, size presets, a marquee for long names, a background matching the cover color, gestures. The cover is standard, a spinning vinyl or a static circle; progress ring thickness 2–4 |
 | **Island** | A floating panel with the cover and controls. Shapes: "Capsule", "Circle", "Notch Nook" (hangs from the top edge and expands on hover). The expanded cover is plain, a record, "Glow" or "Stack", switched by "Deck" or "Ribbon"; the title and lyric lines roll in letter by letter, a pill follows the words of the line being read, a long line scrolls as a carousel, and the collapsed island can show the lines right away. Equalizer styles include "Classic", "Voice", "Dynamic", "Wave" and "Beats". The wheel over the lyrics browses them, `Shift` + wheel seeks the track, `Ctrl` + right button moves the island temporarily. Progress ring, spectrum, background ("Glow", "Dot matrix", "Wave", "Cover aura"), a device connection card, drag-and-drop of files; it hides while Now Playing is open |
 | **Now Playing** | A full-screen mode with the cover, controls and lyrics; background: "Clouds from the cover colors" or "Mesh gradient" |
