@@ -423,6 +423,8 @@ public partial class LibraryView : UserControl
         _openTile = null;
         AlbumView.Visibility = Visibility.Collapsed;
 
+        ClearHistoryButton.Visibility = _mode == LibraryMode.Recent ? Visibility.Visible : Visibility.Collapsed;
+        ClearHistoryButton.IsEnabled = _owner.RecentLibraryTracks.Count > 0;
         string search = SearchBox.Text.Trim();
         EmptyText.Text = LocalizationService.Translate(_mode == LibraryMode.Recent && search.Length == 0
             ? "Здесь появятся недавно прослушанные альбомы."
@@ -547,6 +549,18 @@ public partial class LibraryView : UserControl
         _search.Schedule(SearchBox.Text);
     }
 
+    private void ClearHistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (LocalizedMessageBox.Show(_owner,
+                "Удалить все альбомы из раздела «Продолжить слушать»? Очередь, избранное и статистика сохранятся.",
+                "Очистить историю прослушивания?", System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes)
+            return;
+
+        _owner.ClearListeningHistory();
+        ApplyFilter();
+    }
+
     private void SortBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyFilter();
 
     // «Витрина» — разделы слева и сетка альбомов; «Колонки» — исполнитель → альбомы → треки без левой панели.
@@ -661,6 +675,7 @@ public partial class LibraryView : UserControl
     private void ShowAlbum(AlbumTile tile)
     {
         _openTile = tile;
+        ClearHistoryButton.Visibility = Visibility.Collapsed;
         DetailPlayButton.Content = LocalizationService.Translate(_mode == LibraryMode.Recent ? "Продолжить" : "Играть");
         DetailTitle.Text = tile.Title;
         DetailSubtitle.Text = tile.Subtitle;

@@ -7,6 +7,12 @@ public partial class MainWindow
 {
     internal IReadOnlyList<string> RecentLibraryTracks => _shuffleSession.RecentPlayed;
 
+    internal void ClearListeningHistory()
+    {
+        _shuffleSession.ClearRecentPlayed();
+        PersistPlaybackAndPlaylistState(asyncSave: true);
+    }
+
     private LibraryView? _libraryView;
     private bool _isLibraryView;
     private Rect _libraryReturnBounds;

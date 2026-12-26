@@ -685,7 +685,8 @@ public partial class MainWindow
 
             case RepeatMode.Off:
             default:
-                _shuffleSession.MarkPlayed(currentPath);
+                // Историю могли очистить во время воспроизведения. Завершение трека учитываем только для текущего круга.
+                _shuffleSession.MarkPlayedInRound(currentPath);
                 if (IsLastTrackOfRound(currentPath, GetAvailableActiveTracks()))
                 {
                     _shuffleSession.ResetRound();

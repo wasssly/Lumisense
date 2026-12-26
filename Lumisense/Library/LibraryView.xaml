@@ -138,6 +138,12 @@
             </ui:TextBox>
             <ComboBox x:Name="SortBox" Grid.Column="3" Width="180" Margin="10,0,0,0" VerticalAlignment="Center"
                       SelectionChanged="SortBox_SelectionChanged" />
+            <ui:Button x:Name="ClearHistoryButton" Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center"
+                       Appearance="Secondary" Content="Очистить историю" Visibility="Collapsed" Click="ClearHistoryButton_Click">
+                <ui:Button.Icon>
+                    <local:SvgPathIcon Icon="IconDelete" Size="14" />
+                </ui:Button.Icon>
+            </ui:Button>
             <ComboBox x:Name="LayoutBox" Grid.Column="4" Width="140" Margin="10,0,0,0" VerticalAlignment="Center"
                       SelectionChanged="LayoutBox_SelectionChanged" />
         </Grid>

@@ -42,6 +42,42 @@ public sealed class SettingsManagerTests : IDisposable
         Assert.Equal(["a", "b"], loaded.RecentPlayedTracks);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClearRecentPlayed_SurvivesRestartWithoutClearingOtherData(bool shuffle)
+    {
+        var settings = new AppSettings
+        {
+            IsShuffleEnabled = shuffle,
+            SaveQueueBetweenRestarts = true,
+            SavedQueue = ["next", "last"],
+            FavoriteTracks = ["song"],
+            PlayCounts = new() { ["song"] = 3 }
+        };
+        var session = new ShuffleSession(new Random(1));
+        session.SetEnabled(shuffle);
+        session.StartStandardSession("song");
+        session.MarkPlayed("song");
+        session.PersistTo(settings);
+        Assert.True(SettingsManager.Save(settings));
+        Assert.Equal(["song"], SettingsManager.Load().RecentPlayedTracks);
+
+        session.ClearRecentPlayed();
+        session.PersistTo(settings);
+        await SettingsManager.SaveAsync(settings);
+
+        var loaded = SettingsManager.Load();
+        var restored = new ShuffleSession(new Random(2));
+        restored.RestoreFrom(loaded, ["song"], "song");
+        Assert.Empty(loaded.RecentPlayedTracks);
+        Assert.Empty(restored.RecentPlayed);
+        if (shuffle) Assert.Equal(["song"], loaded.ShuffleHistory);
+        Assert.Equal(["next", "last"], loaded.SavedQueue);
+        Assert.Equal(["song"], loaded.FavoriteTracks);
+        Assert.Equal(3, loaded.PlayCounts["song"]);
+    }
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "lumisense-settings-tests-" + Guid.NewGuid().ToString("N"));
 
     public SettingsManagerTests()

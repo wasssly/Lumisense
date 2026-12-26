@@ -41,6 +41,21 @@ public sealed class ShuffleSessionTests
         Assert.Equal("a", session.RecentPlayed[^1]);
     }
 
+    [Fact]
+    public void ClearRecentPlayed_KeepsRoundAndDoesNotRestoreTrackAtEndOfPlayback()
+    {
+        var session = CreateEnabled();
+        session.MarkPlayed("first");
+        session.MarkPlayed("second");
+        session.ClearRecentPlayed();
+        session.MarkPlayedInRound("second");
+
+        Assert.Empty(session.RecentPlayed);
+        Assert.True(session.HasPlayedAll(["first", "second"]));
+        session.MarkPlayed("third");
+        Assert.Equal(["third"], session.RecentPlayed);
+    }
+
     private static ShuffleSession CreateEnabled(int seed = 42)
     {
         var session = new ShuffleSession(new Random(seed));

@@ -201,10 +201,14 @@ internal sealed class ShuffleSession
         _committedIndex = 0;
     }
 
+    internal void ClearRecentPlayed() => _recentPlayed.Clear();
+
     // Колода может быть уже раздана наперёд (превью соседей), поэтому «круг закончен» считаем по реально начатым трекам.
+    internal void MarkPlayedInRound(string path) => _playedInRound.Add(path);
+
     public void MarkPlayed(string path)
     {
-        _playedInRound.Add(path);
+        MarkPlayedInRound(path);
         RememberPlayed(path);
     }
 

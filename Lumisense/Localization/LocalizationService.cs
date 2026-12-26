@@ -306,6 +306,10 @@ public static class LocalizationService
         ["Часто слушаю"] = "Most played",
         ["Продолжить слушать"] = "Continue listening",
         ["Продолжить альбом"] = "Resume album",
+        ["Очистить историю"] = "Clear history",
+        ["Очистить историю прослушивания?"] = "Clear listening history?",
+        ["Удалить все альбомы из раздела «Продолжить слушать»? Очередь, избранное и статистика сохранятся."] =
+            "Remove all albums from Continue listening? Your queue, favorites and listening stats will be kept.",
         ["Здесь появятся недавно прослушанные альбомы."] = "Recently played albums will appear here.",
         ["Не прочитано: {0}"] = "Unreadable tracks: {0}",
         ["Ctrl + колесо мыши — размер обложек"] = "Ctrl + scroll to resize covers",
