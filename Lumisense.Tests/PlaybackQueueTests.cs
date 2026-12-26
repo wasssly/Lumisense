@@ -199,6 +199,115 @@ public sealed class PlaybackQueueTests
     }
 
     [Fact]
+    public void QueueRows_ReopeningAfterChangesUsesLatestOrderAndSearch()
+    {
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(["one.mp3", "two.mp3"]);
+        Assert.Single(MainWindow.GetQueueRows(queue.Items, "one"));
+        queue.PopNext();
+        queue.PlayNext(["new-one.mp3"]);
+        queue.AddToEnd(["another-one.flac"]);
+
+        var rows = MainWindow.GetQueueRows(queue.Items, "ONE").ToList();
+
+        Assert.Equal(["new-one", "another-one"], rows.Select(row => row.DisplayName));
+        Assert.Equal([1, 3], rows.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void RemoveAt_FilteredDuplicateUsesOriginalQueuePosition()
+    {
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(["A", "B", "A", "C"]);
+        var matches = MainWindow.GetQueueRows(queue.Items, "a").ToList();
+        var selected = matches[1];
+
+        queue.RemoveAt(selected.Position - 1, selected.FilePath);
+
+        Assert.Equal(["A", "B", "C"], queue.Items);
+    }
+
+    [Fact]
+    public void RemoveAt_StalePositionDoesNotRemoveAnotherTrack()
+    {
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(["A", "B", "C"]);
+        queue.PopNext();
+
+        queue.RemoveAt(1, "B");
+
+        Assert.Equal(["B", "C"], queue.Items);
+    }
+
+    [Fact]
+    public void RestoreInsertionOrder_KeepsPlayNextAheadAndAppendedTracksLast()
+    {
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(["B", "A"]);
+        queue.SortByDisplayName(descending: false);
+        queue.PlayNext(["X", "Y"]);
+        queue.AddToEnd(["Z"]);
+        queue.SortByDisplayName(descending: true);
+
+        queue.RestoreInsertionOrder();
+
+        Assert.Equal(["X", "Y", "B", "A", "Z"], queue.Items);
+    }
+
+    [Theory]
+    [InlineData(0, "B,A,C")]
+    [InlineData(1, "A,B,C")]
+    public void RestoreInsertionOrder_RemembersWhichDuplicateWasRemoved(int index, string expected)
+    {
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(["A", "B", "A", "C"]);
+        queue.SortByDisplayName(descending: false);
+        queue.RemoveAt(index);
+
+        queue.RestoreInsertionOrder();
+
+        Assert.Equal(expected.Split(','), queue.Items);
+    }
+
+    [Fact]
+    public void RestoreInsertionOrder_DoesNotReusePositionsAfterQueueDrains()
+    {
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(["B", "A"]);
+        queue.SortByDisplayName(descending: false);
+        Assert.Equal("A", queue.PopNext());
+        Assert.Equal("B", queue.PopNext());
+        queue.AddToEnd(["X", "B"]);
+
+        queue.RestoreInsertionOrder();
+
+        Assert.Equal(["X", "B"], queue.Items);
+    }
+
+    [Fact]
+    public void RestoreInsertionOrder_DoesNotResurrectRemovedOrMissingTracks()
+    {
+        string file = Path.GetTempFileName();
+        try
+        {
+            var queue = new PlaybackQueue();
+            queue.LoadFrom(["removed", "missing", file]);
+            queue.SortByDisplayName(descending: false);
+            Assert.True(queue.Remove("removed"));
+            Assert.Equal(1, queue.PruneMissing());
+            queue.AddToEnd(["removed", "missing"]);
+
+            queue.RestoreInsertionOrder();
+
+            Assert.Equal([file, "removed", "missing"], queue.Items);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void LoadFrom_ReplacesQueueContents()
     {
         var queue = new PlaybackQueue();

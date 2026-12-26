@@ -24,6 +24,7 @@ public sealed class PlaybackQueue
         var list = paths as IList<string> ?? paths.ToList();
         if (list.Count == 0) return;
 
+        _orderBeforeSort?.InsertRange(0, list);
         _items.InsertRange(0, list);
         Changed?.Invoke();
     }
@@ -33,6 +34,7 @@ public sealed class PlaybackQueue
         var list = paths as IList<string> ?? paths.ToList();
         if (list.Count == 0) return;
 
+        _orderBeforeSort?.AddRange(list);
         _items.AddRange(list);
         Changed?.Invoke();
     }
@@ -46,28 +48,38 @@ public sealed class PlaybackQueue
         if (_items.Count == 0) return null;
 
         string next = _items[0];
-        _items.RemoveAt(0);
-        Changed?.Invoke();
+        RemoveAt(0);
         return next;
     }
 
-    public void RemoveAt(int index)
+    public void RemoveAt(int index, string? expectedPath = null)
     {
         if (index < 0 || index >= _items.Count) return;
+        string path = _items[index];
+        if (expectedPath != null && !PlaylistPaths.Equal(path, expectedPath)) return;
+
+        if (_orderBeforeSort != null)
+        {
+            // Стабильная сортировка сохраняет относительный порядок одинаковых путей.
+            int occurrence = 0;
+            for (int i = 0; i < index; i++)
+                if (PlaylistPaths.Equal(_items[i], path)) occurrence++;
+
+            int original = _orderBeforeSort.FindIndex(p => PlaylistPaths.Equal(p, path) && occurrence-- == 0);
+            _orderBeforeSort.RemoveAt(original);
+            if (_orderBeforeSort.Count == 0) _orderBeforeSort = null;
+        }
 
         _items.RemoveAt(index);
         Changed?.Invoke();
     }
 
-    // Убирает первое совпадение по точному пути — используется панелью очереди, где элементы
-    // адресуются по FilePath, а не по индексу (индекс мог сдвинуться между рендером и кликом).
     public bool Remove(string path)
     {
-        int index = _items.FindIndex(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
+        int index = PlaylistPaths.IndexOf(_items, path);
         if (index < 0) return false;
 
-        _items.RemoveAt(index);
-        Changed?.Invoke();
+        RemoveAt(index);
         return true;
     }
 
@@ -102,17 +114,7 @@ public sealed class PlaybackQueue
     {
         if (_orderBeforeSort is null) return;
 
-        // Учитываем удалённые во время сортировки элементы и не теряем новые добавления.
-        var remaining = new List<string>(_items);
-        var restored = new List<string>();
-        foreach (string path in _orderBeforeSort)
-        {
-            int index = remaining.FindIndex(item => string.Equals(item, path, StringComparison.OrdinalIgnoreCase));
-            if (index < 0) continue;
-            restored.Add(remaining[index]);
-            remaining.RemoveAt(index);
-        }
-        restored.AddRange(remaining);
+        var restored = _orderBeforeSort;
         _orderBeforeSort = null;
 
         if (_items.SequenceEqual(restored, StringComparer.OrdinalIgnoreCase)) return;
@@ -145,11 +147,19 @@ public sealed class PlaybackQueue
         if (changed) Changed?.Invoke();
     }
 
-    // Вызывается при восстановлении очереди на старте: убирает файлы, пропавшие за время простоя.
     public int PruneMissing()
     {
         int removed = _items.RemoveAll(path => !File.Exists(path));
-        if (removed > 0) Changed?.Invoke();
+        if (removed == 0) return 0;
+
+        if (_items.Count == 0) _orderBeforeSort = null;
+        else if (_orderBeforeSort != null)
+        {
+            var remaining = PlaylistPaths.ToSet(_items);
+            _orderBeforeSort.RemoveAll(path => !remaining.Contains(path));
+        }
+
+        Changed?.Invoke();
         return removed;
     }
 

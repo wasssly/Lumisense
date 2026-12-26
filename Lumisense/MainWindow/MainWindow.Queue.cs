@@ -38,6 +38,7 @@ public partial class MainWindow
                 ? QueueButton
                 : MoreActionsButton;
             UpdateQueuePopupWidth();
+            RefreshQueueUi();
             QueuePopup.IsOpen = true;
         }), DispatcherPriority.Input);
         e.Handled = true;
@@ -45,8 +46,7 @@ public partial class MainWindow
 
     private void QueueSearchBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
-        if (!IsLoaded) return;
-        RefreshQueueUi();
+        if (IsLoaded && QueuePopup.IsOpen) RefreshQueueUi();
     }
 
     private void QueueSortCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -72,27 +72,26 @@ public partial class MainWindow
     private void RemoveFromQueueButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: QueueDisplayItem item }) return;
-        _playbackQueue.Remove(item.FilePath);
+        _playbackQueue.RemoveAt(item.Position - 1, item.FilePath);
     }
 
-    // Popup-контент не биндится к MainWindow (см. _queueDisplayItems): список и пустое состояние обновляем вручную при
-    // каждом изменении PlaybackQueue.
+    internal static IEnumerable<QueueDisplayItem> GetQueueRows(IReadOnlyList<string> paths, string query)
+    {
+        for (int i = 0; i < paths.Count; i++)
+        {
+            string name = Path.GetFileNameWithoutExtension(paths[i]);
+            // После поиска удаление всё равно идёт по позиции в полной очереди.
+            if (query.Length == 0 || name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                yield return new QueueDisplayItem(paths[i], name, i + 1);
+        }
+    }
+
     private void RefreshQueueUi()
     {
         _queueDisplayItems.Clear();
-        string query = QueueSearchBox?.Text?.Trim() ?? string.Empty;
-        var visibleEntries = _playbackQueue.Items
-            .Select((path, index) => new { Path = path, Position = index + 1 });
-        if (!string.IsNullOrWhiteSpace(query))
-        {
-            visibleEntries = visibleEntries.Where(entry => Path.GetFileNameWithoutExtension(entry.Path)
-                .Contains(query, StringComparison.OrdinalIgnoreCase));
-        }
-
-        // Номер берётся из фактической очереди, а не только из фильтрованного списка, чтобы
-        // поиск не создавал впечатление, будто совпадение стало следующим треком.
-        foreach (var entry in visibleEntries)
-            _queueDisplayItems.Add(new QueueDisplayItem(entry.Path, Path.GetFileNameWithoutExtension(entry.Path), entry.Position));
+        string query = QueueSearchBox.Text.Trim();
+        foreach (var row in GetQueueRows(_playbackQueue.Items, query))
+            _queueDisplayItems.Add(row);
 
         bool hasQueueItems = _playbackQueue.Count > 0;
         bool hasVisibleItems = _queueDisplayItems.Count > 0;

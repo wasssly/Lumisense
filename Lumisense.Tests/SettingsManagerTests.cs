@@ -49,6 +49,36 @@ public sealed class SettingsManagerTests : IDisposable
     }
 
     [Fact]
+    public void SavedQueue_RestoresRepeatedTracksInOriginalOrder()
+    {
+        string first = Path.Combine(_directory, "first.mp3");
+        string second = Path.Combine(_directory, "second.mp3");
+        File.WriteAllBytes(first, []);
+        File.WriteAllBytes(second, []);
+        var settings = new AppSettings
+        {
+            SaveQueueBetweenRestarts = true,
+            SavedQueue = [first, first, " ", second, Path.Combine(_directory, "missing.mp3"), $" {first} "],
+            FavoriteTracks = [first, first]
+        };
+        Assert.True(SettingsManager.Save(settings));
+
+        var loaded = SettingsManager.Load();
+        var queue = new PlaybackQueue();
+        queue.LoadFrom(loaded.SavedQueue);
+        Assert.Equal(1, queue.PruneMissing());
+        Assert.Equal([first, first, second, first], queue.Items);
+        Assert.Equal([first], loaded.FavoriteTracks);
+    }
+
+    [Fact]
+    public void SavedQueue_IsDiscardedWhenPersistenceIsDisabled()
+    {
+        Assert.True(SettingsManager.Save(new AppSettings { SaveQueueBetweenRestarts = false, SavedQueue = ["a", "a"] }));
+        Assert.Empty(SettingsManager.Load().SavedQueue);
+    }
+
+    [Fact]
     public void Save_ThenLoad_RoundTripsSettings()
     {
         Assert.True(SettingsManager.Save(WithUserData("a.mp3")));

@@ -23,8 +23,7 @@ using static Lumisense.BackgroundTask;
 
 namespace Lumisense;
 
-// Элемент для отображения в QueueItemsList (см. RefreshQueueUi) — DisplayName только для
-// показа, реальные операции (удаление и т.д.) всегда идут по FilePath.
+// Position — номер в полной очереди, даже если список отфильтрован.
 public sealed record QueueDisplayItem(string FilePath, string DisplayName, int Position);
 
 public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHost, IMiniPlayerHost, ISettingsHost
@@ -487,12 +486,12 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         }
         QueueItemsList.ItemsSource = _queueDisplayItems;
         UnavailableFilesList.ItemsSource = _unavailableFileRows;
-        RefreshQueueUi();
         _playbackQueue.Changed += () =>
         {
             if (_settings.SaveQueueBetweenRestarts)
                 _settings.SavedQueue = _playbackQueue.Items.ToList();
-            RefreshQueueUi();
+            if (_playbackQueue.Count == 0) QueueSortCombo.SelectedIndex = 0;
+            if (QueuePopup.IsOpen) RefreshQueueUi();
             QueueDesignRefresh();
         };
 

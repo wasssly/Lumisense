@@ -383,7 +383,7 @@ internal static class SettingsIntegrityService
         settings.ShuffleHistory = NormalizePaths(settings.ShuffleHistory);
         settings.ShuffleBag = NormalizePaths(settings.ShuffleBag);
         settings.SavedQueue = settings.SaveQueueBetweenRestarts
-            ? NormalizePaths(settings.SavedQueue)
+            ? NormalizePaths(settings.SavedQueue, keepDuplicates: true)
             : new List<string>();
         settings.PlayCounts ??= new Dictionary<string, int>();
         settings.PlayCounts = settings.PlayCounts
@@ -443,12 +443,16 @@ internal static class SettingsIntegrityService
         }).ToList();
     }
 
-    private static List<string> NormalizePaths(IEnumerable<string>? paths) => paths?
-        .Where(path => !string.IsNullOrWhiteSpace(path) && path.Length <= 32_768)
-        .Select(path => path.Trim())
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .Take(MaxCollectionItems)
-        .ToList() ?? new List<string>();
+    private static List<string> NormalizePaths(IEnumerable<string>? paths, bool keepDuplicates = false)
+    {
+        if (paths is null) return [];
+
+        var valid = paths
+            .Where(path => !string.IsNullOrWhiteSpace(path) && path.Length <= 32_768)
+            .Select(path => path.Trim());
+        if (!keepDuplicates) valid = valid.Distinct(StringComparer.OrdinalIgnoreCase);
+        return valid.Take(MaxCollectionItems).ToList();
+    }
 
     private static double[] NormalizeGains(IEnumerable<double>? gains) => gains?
         .Select(gain => double.IsFinite(gain) ? Math.Clamp(gain, -24, 24) : 0)
