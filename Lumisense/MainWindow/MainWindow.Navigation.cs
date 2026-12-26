@@ -55,30 +55,39 @@ public partial class MainWindow
         return _playbackQueue.PopNext() ?? ComputeNextTrackPath(currentPath);
     }
 
-    // Чистое вычисление пути следующего/предыдущего трека без загрузки и декодирования: позволяет "прокрутить" несколько шагов
-    // (HandleHotkeyNext/Previous); двигает индекс по плейлисту или истории шафла (GetShuffleHistoryTrack), это дёшево.
-    private List<string> GetAvailableActiveTracks()
+    private List<string> GetAvailableActiveTracks() =>
+        _trackAvailability.Get(FlattenActive(), _unavailableFileRows.Select(row => row.FilePath), _lifetimeCts.Token);
+
+    private async Task<string?> ResolveMissingNavigationAsync(string filePath, long request,
+        AlbumArtTransitionDirection direction, bool automatic)
     {
-        DateTime now = DateTime.UtcNow;
-        if (_availableTracksNavigationCache is not null
-            && _availableTracksNavigationCacheIsFavoritesView == _isFavoritesView
-            && (now - _availableTracksNavigationCacheCreatedUtc).TotalMilliseconds <= NavigationAvailabilityCacheMilliseconds)
+        // Диск мог отключиться уже после построения снимка для навигации.
+        var active = FlattenActive();
+        string? current = GetCurrentTrackPath();
+        var available = await _trackAvailability.RefreshAfterMissingAsync(active, filePath, _lifetimeCts.Token);
+        if (request != _loadRequest || available is null || _isExiting || !ReferenceEquals(active, FlattenActive())
+            || !PathEquals(current, GetCurrentTrackPath())) return null;
+
+        if (_hotkeyAvailableTracksSnapshot != null) _hotkeyAvailableTracksSnapshot = available;
+        if (available.Count == 0 || (automatic && _repeatMode == RepeatMode.Off && current != null
+            && IsLastTrackOfRound(current, available)))
         {
-            return _availableTracksNavigationCache;
+            _pendingNavigationAutoPlay = false;
+            if (automatic)
+            {
+                _shuffleSession.ResetRound();
+                StopPlayback();
+            }
+            return null;
         }
 
-        // Единственная массовая File.Exists-проверка в коротком окне серии; устаревший путь не откроется вслепую —
-        // LoadAndPlay повторяет проверку перед созданием AudioFileReader.
-        _availableTracksNavigationCache = FlattenActive().Where(File.Exists).ToList();
-        _availableTracksNavigationCacheIsFavoritesView = _isFavoritesView;
-        _availableTracksNavigationCacheCreatedUtc = now;
-        return _availableTracksNavigationCache;
+        return direction == AlbumArtTransitionDirection.Previous
+            ? ComputePreviousTrackPath(current, available) : ComputeNextTrackPath(current, available);
     }
 
     private string? ComputeNextTrackPath(string? currentPath, List<string>? activeTracks = null)
     {
-        // Файлы могли исчезнуть после построения плейлиста: обычная навигация проверяет доступность сразу, при удержании hotkey
-        // берётся короткоживущий snapshot, а LoadAndPlay всё равно перепроверит конечный путь.
+        // При удержании клавиши сохраняем один снимок. Перед открытием LoadAndPlay проверяет выбранный путь.
         var active = activeTracks ?? GetAvailableActiveTracks();
         if (active.Count == 0) return null;
 
@@ -100,8 +109,6 @@ public partial class MainWindow
 
     private string? ComputePreviousTrackPath(string? currentPath, List<string>? activeTracks = null)
     {
-        // См. ComputeNextTrackPath: во время одного удержания hotkey повторно используем
-        // уже проверенный snapshot, а обычная навигация всегда строит актуальный список.
         var active = activeTracks ?? GetAvailableActiveTracks();
         if (active.Count == 0) return null;
 
@@ -150,8 +157,6 @@ public partial class MainWindow
     private bool _hotkeyTrackRepeatStarted;
     private DateTime _hotkeyTrackHoldStartedUtc;
     private string? _hotkeyTrackNavigationCursor;
-    // Список доступных путей за одно удержание почти не меняется: снимок исключает синхронный File.Exists по плейлисту каждые 140 ms,
-    // а LoadAndPlay всё равно перепроверит конечный путь.
     private List<string>? _hotkeyAvailableTracksSnapshot;
 
     void IIntegrationHost.HandleHotkeyNext(int virtualKey) => HandleHotkeyNext(virtualKey);

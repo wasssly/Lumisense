@@ -36,14 +36,27 @@ public partial class MainWindow
                 preserveShuffleSession, preservePendingPlaybackState),
             nameof(LoadAndPlayAsync));
 
+    private long _loadRequest;
+
     private async Task LoadAndPlayAsync(string filePath, bool autoPlay, TimeSpan? startPosition,
         AlbumArtTransitionDirection albumArtDirection, TrackChangeOrigin changeOrigin,
         bool preserveShuffleSession, bool preservePendingPlaybackState)
     {
+        long request = ++_loadRequest;
         if (!File.Exists(filePath))
         {
-            HandleMissingTrackFile();
-            return;
+            if (!preservePendingPlaybackState)
+            {
+                HandleMissingTrackFile();
+                return;
+            }
+
+            string? replacement = await ResolveMissingNavigationAsync(filePath, request, albumArtDirection,
+                changeOrigin == TrackChangeOrigin.Automatic);
+            if (replacement is null) return;
+            filePath = replacement;
+            if (_hotkeyTrackNavigationCursor != null) _hotkeyTrackNavigationCursor = replacement;
+            autoPlay = _isPlaying;
         }
 
         autoPlay = ResolveAutoPlay(autoPlay, preservePendingPlaybackState);
@@ -907,6 +920,7 @@ public partial class MainWindow
         // треками передаёт disposeOnly: true и не трогает новый запрос загрузки.
         if (!disposeOnly)
         {
+            _loadRequest++;
             _audioPlaybackCoordinator.CancelCurrentLoad();
             _pendingNavigationAutoPlay = false;
         }

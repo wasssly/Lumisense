@@ -215,8 +215,6 @@ public partial class MainWindow
     {
         _allTracksCache = null;
         _activeTracksCache = null;
-        _availableTracksNavigationCache = null;
-        _availableTracksNavigationCacheCreatedUtc = DateTime.MinValue;
     }
 
     // Полный пересбор при каждом изменении _folders дёшев благодаря виртуализации (ItemsSource — плоский список

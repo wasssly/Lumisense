@@ -178,12 +178,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private List<string>? _allTracksCache;
     private List<string>? _activeTracksCache;
     private bool _trackCachesAreFavoritesView;
-    // FlattenActive кэширует состав плейлиста, но навигация проверяет File.Exists: короткий cache объединяет проверки для
-    // серийных Next/Previous; LoadAndPlay всё равно проверяет итоговый путь перед открытием.
-    private List<string>? _availableTracksNavigationCache;
-    private bool _availableTracksNavigationCacheIsFavoritesView;
-    private DateTime _availableTracksNavigationCacheCreatedUtc;
-    private const int NavigationAvailabilityCacheMilliseconds = 500;
+    private readonly TrackAvailabilityCache _trackAvailability = new();
 
     // Нефильтрованные снимки строк для текущего вида. В отличие от прежнего Binding-конвертера,
     // поиск строит из них отдельный ItemsSource и не запускает массовую смену Visibility.

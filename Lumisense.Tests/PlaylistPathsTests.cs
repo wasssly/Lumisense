@@ -6,6 +6,31 @@ namespace Lumisense.Tests;
 
 public sealed class PlaylistPathsTests
 {
+    [Fact]
+    public async Task Availability_DisconnectedFilesAreDroppedBeforeCacheExpires()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var cache = new TrackAvailabilityCache();
+        string file = System.IO.Path.GetTempFileName();
+        try
+        {
+            string local = typeof(PlaylistPaths).Assembly.Location;
+            List<string> active = [file, local, file];
+            cache.Get(active, [], token);
+            await cache.Pending;
+            Assert.Equal(active, cache.Get(active, [], token));
+
+            System.IO.File.Delete(file);
+            Assert.Equal([local], await cache.RefreshAfterMissingAsync(active, file, token));
+            Assert.Equal([local], cache.Get(active, [], token));
+            Assert.Equal(3, active.Count);
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+        }
+    }
+
     [Theory]
     [InlineData("a", false)]
     [InlineData("offline", false)]
@@ -22,6 +47,36 @@ public sealed class PlaylistPathsTests
     public void IsLastAvailable_NoPlayableTracksStopsPlayback()
     {
         Assert.True(PlaylistPaths.IsLastAvailable("a", [], ["a", "b"]));
+    }
+
+    [Fact]
+    public async Task Availability_RefreshesMissingFilesAndReusesCompletedSnapshot()
+    {
+        var cache = new TrackAvailabilityCache();
+        var token = TestContext.Current.CancellationToken;
+        string path = typeof(PlaylistPaths).Assembly.Location;
+        List<string> active = [path, path + ".missing", path];
+        cache.Get(active, [path], token);
+        await cache.Pending;
+
+        var result = cache.Get(active, [], token);
+        Assert.Equal([path, path], result);
+        Assert.Same(result, cache.Get(active, [], token));
+        Assert.Equal(3, active.Count);
+    }
+
+    [Fact]
+    public async Task Availability_PlaylistChangeSupersedesPreviousScan()
+    {
+        var cache = new TrackAvailabilityCache();
+        var token = TestContext.Current.CancellationToken;
+        string path = typeof(PlaylistPaths).Assembly.Location;
+        cache.Get(Enumerable.Repeat(path, 500).ToList(), [], token);
+        var previous = cache.Pending;
+        List<string> newPlaylist = [path + ".missing"];
+        Assert.Empty(cache.Get(newPlaylist, newPlaylist, token));
+        await Task.WhenAll(previous, cache.Pending);
+        Assert.Empty(cache.Get(newPlaylist, [], token));
     }
 
     [Fact]
