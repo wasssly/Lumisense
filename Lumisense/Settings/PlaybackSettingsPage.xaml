@@ -227,7 +227,7 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Чем больше буфер, тем реже звук щёлкает, когда процессор загружен почти полностью; пауза и перемотка при этом срабатывают на доли секунды позже. Применяется со следующего трека." TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Чем больше буфер, тем реже звук щёлкает, когда процессор загружен почти полностью; пауза и перемотка при этом срабатывают на доли секунды позже. При смене значения звук на мгновение прервётся." TextWrapping="Wrap" />
                             </StackPanel>
                             <ComboBox Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" x:Name="WasapiLatencyCombo" AutomationProperties.Name="Размер буфера WASAPI" SelectionChanged="WasapiLatencyCombo_SelectionChanged" MinWidth="300">
                                 <ComboBoxItem Content="Малая задержка (60 мс)" Tag="60" />

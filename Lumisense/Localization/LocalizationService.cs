@@ -844,7 +844,7 @@ public static class LocalizationService
         ["Малая задержка (60 мс)"] = "Low latency (60 ms)",
         ["Стандартный (100 мс, по умолчанию)"] = "Standard (100 ms, default)",
         ["Устойчивый к нагрузке (200 мс)"] = "Load-resistant (200 ms)",
-        ["Чем больше буфер, тем реже звук щёлкает, когда процессор загружен почти полностью; пауза и перемотка при этом срабатывают на доли секунды позже. Применяется со следующего трека."] = "The larger the buffer, the less often the sound clicks when the processor is almost fully loaded; pause and seeking react a fraction of a second later. Applies from the next track.",
+        ["Чем больше буфер, тем реже звук щёлкает, когда процессор загружен почти полностью; пауза и перемотка при этом срабатывают на доли секунды позже. При смене значения звук на мгновение прервётся."] = "The larger the buffer, the less often the sound clicks when the processor is almost fully loaded; pause and seeking react a fraction of a second later. Changing the value briefly interrupts the sound.",
         ["Повышенный приоритет плеера"] = "Raised player priority",
         ["Плеер получает процессор раньше фоновых программ, поэтому при загрузке под 100% звук щёлкает реже. Остальные программы от этого не страдают заметно."] = "The player gets the processor before background programs, so the sound clicks less often when the load is near 100%. Other programs are not noticeably affected.",
         ["Контур вокруг обложки сейчас не волнистый (вид «Обычный» или «Material Slider»), поэтому волну на нём не видно."] = "The cover outline is not wavy right now (style \"Standard\" or \"Material Slider\"), so the wave is not visible on it.",

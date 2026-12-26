@@ -245,6 +245,8 @@ public sealed partial class PlaybackSettingsPage : System.Windows.Controls.UserC
 
         _settings.WasapiLatencyMilliseconds = milliseconds;
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+        _owner.ApplyOutputDeviceSelection();
+        RefreshOutputDeviceStatus();
     }
 
     private void RaisePlaybackPriorityCheckBox_Changed(object sender, RoutedEventArgs e)
