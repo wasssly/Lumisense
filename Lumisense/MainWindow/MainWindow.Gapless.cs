@@ -112,7 +112,8 @@ public partial class MainWindow
         ArmGapless();
     }
 
-    // Читает теги и обложки соседей заранее: ручное переключение тогда не ждёт диск. При шафле историю не трогаем.
+    // Читает теги и обложки соседей заранее: ручное переключение тогда не ждёт диск. При шафле два следующих трека для этого
+    // выбираются наперёд, чтобы и двойное нажатие «Вперёд» попадало в кэш.
     private void SchedulePrefetchNeighbors()
     {
         if (_isExiting || Dispatcher.HasShutdownStarted) return;
@@ -124,21 +125,61 @@ public partial class MainWindow
                 string? current = _currentTrackPath;
                 if (string.IsNullOrEmpty(current)) return;
 
-                var paths = new List<string?> { _playbackQueue.PeekNext() };
-                if (!_shuffleSession.IsEnabled)
-                {
-                    paths.Add(ComputeNextTrackPath(current));
-                    paths.Add(ComputePreviousTrackPath(current));
-                }
-
-                foreach (var path in paths.Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.OrdinalIgnoreCase))
-                {
-                    if (!PathEquals(path, current) && File.Exists(path)) TrackTagCache.Prefetch(path!);
-                }
+                foreach (var path in CollectNeighborPaths(current)) TrackTagCache.Prefetch(path);
             }
             catch (Exception ex)
             {
                 Logger.Warn($"Не удалось запланировать предзагрузку соседних треков: {ex.Message}");
+            }
+        });
+    }
+
+    private List<string> CollectNeighborPaths(string current)
+    {
+        var paths = new List<string?> { _playbackQueue.PeekNext() };
+        if (_shuffleSession.IsEnabled)
+        {
+            _shuffleSession.PlanForward(FlattenActive(), current, 2);
+            paths.Add(_shuffleSession.PeekNeighbor(current, 1));
+            paths.Add(_shuffleSession.PeekNeighbor(current, 2));
+            paths.Add(_shuffleSession.PeekNeighbor(current, -1));
+        }
+        else
+        {
+            paths.Add(ComputeNextTrackPath(current));
+            paths.Add(ComputePreviousTrackPath(current));
+        }
+
+        return paths.OfType<string>()
+            .Where(path => path.Length > 0 && !PathEquals(path, current))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static readonly TimeSpan DiskSleepPause = TimeSpan.FromMinutes(2);
+
+    // За долгую паузу HDD засыпает, и первое переключение ждёт раскрутку: будим диски соседних треков заранее.
+    private void WakeNeighborDisks()
+    {
+        string? current = _currentTrackPath;
+        if (string.IsNullOrEmpty(current)) return;
+
+        var paths = CollectNeighborPaths(current).DistinctBy(path => Path.GetPathRoot(path), StringComparer.OrdinalIgnoreCase).ToList();
+        _ = Task.Run(() =>
+        {
+            foreach (var path in paths)
+            {
+                try
+                {
+                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    // Случайное место файла: начало уже в кэше Windows после чтения тегов и диск не тронет.
+                    stream.Position = Random.Shared.NextInt64(Math.Max(stream.Length, 1));
+                    stream.ReadByte();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Logger.Warn($"Не удалось заранее разбудить диск {Path.GetPathRoot(path)}: {ex.Message}");
+                }
             }
         });
     }

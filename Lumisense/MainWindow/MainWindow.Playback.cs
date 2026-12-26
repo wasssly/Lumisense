@@ -775,6 +775,7 @@ public partial class MainWindow
         }
 
         _isPlaying = false;
+        _pausedAt = Stopwatch.GetTimestamp();
         UpdateCoverSpin();
         PlayPauseButton.Icon = MakePlayPauseIcon("IconPlay");
         FlushPlaybackClock();
@@ -791,6 +792,8 @@ public partial class MainWindow
         // позицию сразу же, а не ждём следующего реального закрытия (см. PersistPlaybackAndPlaylistState).
         PersistPlaybackAndPlaylistState(asyncSave: true);
     }
+
+    private long _pausedAt;
 
     private void ResumePlayback()
     {
@@ -817,6 +820,7 @@ public partial class MainWindow
         _integrations.NowPlaying?.SetPlaybackStatus(Windows.Media.MediaPlaybackStatus.Playing);
         RaisePlaybackStateChanged(true);
         SetTrackUserState(TrackUserState.Playing);
+        if (Stopwatch.GetElapsedTime(_pausedAt) > DiskSleepPause) WakeNeighborDisks();
     }
 
     void IIntegrationHost.StopButton_Click(object sender, RoutedEventArgs e) => StopButton_Click(sender, e);

@@ -370,11 +370,9 @@ internal sealed class ShuffleSession
         if (_history.Count == 0)
             StartHistoryWith(path);
 
+        PlanForward(activeTracks, path, reach);
         int found = FindNearestIndex(path);
         if (found < 0) return;
-
-        while (_history.Count - 1 - found < reach)
-            AddToHistory(GetNext(activeTracks, _history[^1]), shown: false);
 
         while (found < reach)
         {
@@ -382,6 +380,21 @@ internal sealed class ShuffleSession
             found++;
             if (_historyIndex >= 0) _historyIndex++;
         }
+    }
+
+    // То же только вперёд: для предзагрузки, которой предыдущие треки выдумывать незачем.
+    public void PlanForward(List<string> activeTracks, string path, int reach)
+    {
+        if (activeTracks.Count < 2) return;
+
+        if (_history.Count == 0)
+            StartHistoryWith(path);
+
+        int found = FindNearestIndex(path);
+        if (found < 0) return;
+
+        while (_history.Count - 1 - found < reach)
+            AddToHistory(GetNext(activeTracks, _history[^1]), shown: false);
     }
 
     // Один трек может встречаться в истории несколько раз: берём вхождение, ближайшее к текущей позиции.

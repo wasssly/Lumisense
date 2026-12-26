@@ -76,7 +76,8 @@ internal static class TrackTagCache
         {
             try
             {
-                GetOrLoad(filePath);
+                // Проверка здесь, а не у вызывающего: уснувший HDD отвечает не сразу, и поток интерфейса не должен ждать.
+                if (File.Exists(filePath)) GetOrLoad(filePath);
             }
             catch (Exception ex)
             {
