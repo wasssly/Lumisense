@@ -7,6 +7,27 @@ namespace Lumisense.Tests;
 
 public sealed class SoundTouchSampleProviderTests
 {
+    [Theory]
+    [InlineData(44100, -3)]
+    [InlineData(48000, 3)]
+    [InlineData(96000, 3)]
+    [InlineData(96000, -6)]
+    public void PitchShift_KeepsDurationAndExpectedFrequency(int rate, int semitones)
+    {
+        var input = new float[rate * 4];
+        for (int i = 0; i < input.Length; i++)
+            input[i] = (float)Math.Sin(2 * Math.PI * 440 * (i / 2) / rate);
+        var source = new TestSampleProvider(input, WaveFormat.CreateIeeeFloatWaveFormat(rate, 2));
+        var provider = new SoundTouchSampleProvider(source) { PitchSemiTones = semitones };
+        var output = Drain(provider, rate / 50);
+        Assert.InRange(output.Count, input.Length - 4, input.Length + 4);
+        int cycles = 0;
+        for (int i = rate; i < rate * 3; i += 2)
+            if (output[i - 2] <= 0 && output[i] > 0) cycles++;
+        double expected = 440 * Math.Pow(2, semitones / 12d);
+        Assert.InRange(cycles, expected - 3, expected + 3);
+    }
+
     [Fact]
     public void Properties_PersistTempoAndPitchChanges()
     {

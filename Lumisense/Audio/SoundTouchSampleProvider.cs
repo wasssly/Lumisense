@@ -97,7 +97,10 @@ internal sealed class SoundTouchSampleProvider : ISampleProvider
             return;
 
         _processor.Tempo = Volatile.Read(ref _tempo);
-        _processor.PitchSemiTones = Volatile.Read(ref _pitchSemiTones);
+        double pitch = Volatile.Read(ref _pitchSemiTones);
+        // Полный поиск совпадений при сдвиге тона создаёт пики нагрузки на потоке WASAPI.
+        _processor.SetSetting(SettingId.UseQuickSeek, Math.Abs(pitch) > NeutralTolerance ? 1 : 0);
+        _processor.PitchSemiTones = pitch;
         _processor.Rate = Volatile.Read(ref _rate);
     }
 
