@@ -1,11 +1,51 @@
 using System.Text;
 using System.Text.Json;
+using Lyricify.Lyrics.Searchers;
 using Xunit;
 
 namespace Lumisense.Tests;
 
 public sealed class LyricsExtraSourcesTests
 {
+    [Fact]
+    public async Task NetEase_CandidateTimeoutKeepsOtherResults()
+    {
+        var first = new NeteaseSearchResult("A", ["Artist"], "Album", [], 180, "1");
+        var second = new NeteaseSearchResult("B", ["Artist"], "Album", [], 180, "2");
+        var match = new OnlineLyricsResult(2, "B", "Artist", "Album", 180, "Text", null);
+        var token = TestContext.Current.CancellationToken;
+
+        var results = await LyricifyLyricsSource.LoadCandidatesAsync("NetEase", [first, second],
+            (item, _) => ReferenceEquals(item, first)
+                ? Task.FromException<OnlineLyricsResult?>(new TaskCanceledException())
+                : Task.FromResult<OnlineLyricsResult?>(match), token, token);
+
+        Assert.Same(match, Assert.Single(results));
+    }
+
+    [Fact]
+    public async Task NetEase_AllCandidatesTimedOut_DoesNotReportEmptySearch()
+    {
+        var item = new NeteaseSearchResult("A", ["Artist"], "Album", [], 180, "1");
+        var token = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => LyricifyLyricsSource.LoadCandidatesAsync(
+            "NetEase", [item], (_, _) => Task.FromException<OnlineLyricsResult?>(new TaskCanceledException()), token, token));
+    }
+
+    [Fact]
+    public void Kugou_SongSearchUsesHttpsAndEscapesTheWholeKeyword()
+    {
+        const string keyword = "Ёж & A+B #1?";
+        var uri = new Uri(KugouLyricsSource.SongSearchUrl(keyword));
+
+        Assert.Equal("https", uri.Scheme);
+        Assert.Equal("mobiles.kugou.com", uri.Host);
+        Assert.Equal("/api/v3/search/song", uri.AbsolutePath);
+        Assert.Contains($"&keyword={Uri.EscapeDataString(keyword)}&page=1", uri.Query);
+        Assert.Empty(uri.Fragment);
+    }
+
     [Fact]
     public void Kugou_ParseSongs_ReadsHashTitleArtistAndDuration()
     {

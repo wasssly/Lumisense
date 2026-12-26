@@ -1319,6 +1319,8 @@ public static class LocalizationService
         ["{bytes} байт"] = "{bytes} bytes",
         ["Поиск отменён"] = "Search canceled",
         ["Ищем…"] = "Searching…",
+        ["Genius временно отклонил поиск. Выберите другой источник или вставьте ссылку на обложку."] =
+            "Genius temporarily declined the search. Choose another source or paste a cover image link.",
         ["Ничего не найдено. Попробуйте изменить запрос."] = "No results found. Try changing your search.",
         ["Не удалось выполнить поиск: {ex.Message}"] = "Failed to perform search: {ex.Message}",
         ["Не удалось загрузить обложку:\\n{ex.Message}"] = "Failed to load cover:\\n{ex.Message}",

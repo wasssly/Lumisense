@@ -96,14 +96,17 @@ public static class LyricsService
         @"^\[offset:(?<milliseconds>-?\d+)\]$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    public static async Task<LyricsDocument> LoadAsync(string? audioPath, CancellationToken cancellationToken)
+    public static Task<LyricsDocument> LoadAsync(string? audioPath, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(audioPath) || !File.Exists(audioPath))
-            return LyricsDocument.Empty;
+        if (string.IsNullOrWhiteSpace(audioPath)) return Task.FromResult(LyricsDocument.Empty);
 
-        // После проверки выше сохраняем non-null путь в отдельную локальную переменную: она
-        // безопасно захватывается фоновой задачей чтения тегов без nullable-предупреждения.
-        string confirmedAudioPath = audioPath;
+        // Даже File.Exists и чтение источника текста могут заблокировать смену трека на медленном диске.
+        return Task.Run(() => LoadLocalAsync(audioPath, cancellationToken), cancellationToken);
+    }
+
+    private static async Task<LyricsDocument> LoadLocalAsync(string confirmedAudioPath, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(confirmedAudioPath)) return LyricsDocument.Empty;
 
         // Сначала LRC из собственной папки Lumisense (онлайн-поиск не создаёт .lrc рядом с аудио), затем
         // LRC, положенный пользователем рядом с треком вручную.
@@ -128,7 +131,8 @@ public static class LyricsService
         if (sidecarText.Kind == LyricsKind.Plain) return sidecarText;
 
         // Комментарий тега берётся как текст, только если он на текст похож: там нередко ссылка, оценка или «скачано с…».
-        string? tagText = await Task.Run(() => ReadTagComment(confirmedAudioPath), cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        string? tagText = ReadTagComment(confirmedAudioPath);
         return LyricsTextHygiene.IsPlausibleLyricsComment(tagText)
             ? new LyricsDocument(LyricsKind.Plain, Array.Empty<LyricLine>(), tagText!.Trim(), "Текст из тега")
             : LyricsDocument.Empty;

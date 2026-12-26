@@ -113,33 +113,7 @@ internal static class LyricifyLyricsSource
                     return Array.Empty<OnlineLyricsResult>();
                 }
 
-                // Тексты грузятся параллельно для нескольких лучших совпадений; сбой одной загрузки не отменяет остальные,
-                // но считается отдельно от «текста нет» (load вернул null).
-                int loadFailures = 0;
-                async Task<OnlineLyricsResult?> LoadSafeAsync(ISearchResult result)
-                {
-                    try
-                    {
-                        return await load(result, sourceToken).ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException) when (token.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception ex)
-                    {
-                        Interlocked.Increment(ref loadFailures);
-                        Logger.Info($"Текст {sourceName} не получен: {ex.Message}");
-                        return null;
-                    }
-                }
-
-                Task<OnlineLyricsResult?>[] tasks = found.Take(MaxResults).Select(LoadSafeAsync).ToArray();
-                OnlineLyricsResult?[] loaded = await Task.WhenAll(tasks).ConfigureAwait(false);
-                List<OnlineLyricsResult> results = loaded.Where(result => result is not null).Select(result => result!).ToList();
-
-                // Варианты нашлись, но ни один текст не удалось получить из-за сбоев (а не потому, что текстов нет): пробуем ещё раз.
-                if (results.Count == 0 && loadFailures > 0) throw new InvalidOperationException("тексты найденных вариантов не загрузились");
+                var results = await LoadCandidatesAsync(sourceName, found, load, sourceToken, token).ConfigureAwait(false);
                 LyricsSourceHealth.Success(sourceName);
                 if (results.Count == 0) return Array.Empty<OnlineLyricsResult>();
 
@@ -152,7 +126,7 @@ internal static class LyricifyLyricsSource
             }
             catch (OperationCanceledException)
             {
-                Logger.Info($"Источник текстов {sourceName} не ответил за {SourceTimeout.TotalSeconds:0} с (попытка {attempt})");
+                Logger.Info($"Источник текстов {sourceName}: истекло время ожидания (попытка {attempt})");
             }
             catch (Exception ex)
             {
@@ -165,6 +139,45 @@ internal static class LyricifyLyricsSource
         failures?.Add(sourceName);
         LyricsSourceHealth.Failure(sourceName);
         return Array.Empty<OnlineLyricsResult>();
+    }
+
+    internal static async Task<List<OnlineLyricsResult>> LoadCandidatesAsync(
+        string sourceName, IEnumerable<ISearchResult> found,
+        Func<ISearchResult, CancellationToken, Task<OnlineLyricsResult?>> load,
+        CancellationToken sourceToken, CancellationToken token)
+    {
+        int failures = 0, timeouts = 0;
+        async Task<OnlineLyricsResult?> LoadSafeAsync(ISearchResult result)
+        {
+            try
+            {
+                return await load(result, sourceToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                Interlocked.Increment(ref timeouts);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                Interlocked.Increment(ref failures);
+                Logger.Info($"Текст {sourceName} не получен: {ex.Message}");
+                return null;
+            }
+        }
+
+        var loaded = await Task.WhenAll(found.Take(MaxResults).Select(LoadSafeAsync)).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        var results = loaded.OfType<OnlineLyricsResult>().ToList();
+        // Таймаут отдельного варианта не отменяет тексты, которые уже успели загрузиться.
+        if (results.Count > 0) return results;
+        if (timeouts > 0) throw new OperationCanceledException(sourceToken);
+        if (failures > 0) throw new InvalidOperationException("тексты найденных вариантов не загрузились");
+        return results;
     }
 
     private static async Task<OnlineLyricsResult?> LoadNeteaseAsync(NeteaseSearchResult result, CancellationToken token)

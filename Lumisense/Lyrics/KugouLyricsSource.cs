@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Lumisense;
 
-// Kugou Music: поиск песни по названию и исполнителю (mobilecdn.kugou.com), затем текст в LRC по хешу песни (lyrics.kugou.com).
+// Kugou Music: поиск песни по названию и исполнителю (mobiles.kugou.com), затем текст в LRC по хешу песни (lyrics.kugou.com).
 // Работает только при включённой настройке дополнительных источников (AppSettings.UseExtraLyricsSource); название и
 // исполнитель трека уходят на серверы Kugou. Сбой или медленный ответ источника превращается в пустой список,
 // чтобы не мешать остальным источникам.
@@ -43,10 +43,28 @@ internal static class KugouLyricsSource
                 .ConfigureAwait(false);
             if (songs.Count == 0 && mainArtist.Length > 0)
                 songs = await SearchSongsAsync(cleanTitle, sourceToken).ConfigureAwait(false);
-            if (songs.Count == 0) return Array.Empty<OnlineLyricsResult>();
+            if (songs.Count == 0)
+            {
+                LyricsSourceHealth.Success(SourceName);
+                return Array.Empty<OnlineLyricsResult>();
+            }
 
             Task<OnlineLyricsResult?>[] tasks = songs.Take(MaxSongs).Select(song => LoadAsync(song, sourceToken)).ToArray();
-            OnlineLyricsResult?[] loaded = await Task.WhenAll(tasks).ConfigureAwait(false);
+            OnlineLyricsResult?[] loaded;
+            try
+            {
+                loaded = await Task.WhenAll(tasks).ConfigureAwait(false);
+            }
+            catch (HttpRequestException ex) when (ex.HttpRequestError == HttpRequestError.SecureConnectionError)
+            {
+                sourceToken.ThrowIfCancellationRequested();
+                // Сбой одного запроса не должен отбрасывать уже полученные тексты.
+                var completed = await Task.WhenAll(tasks.Where(task => task.IsCompletedSuccessfully)).ConfigureAwait(false);
+                var partial = completed.OfType<OnlineLyricsResult>().ToList();
+                if (partial.Count == 0) throw;
+                LyricsSourceHealth.Failure(SourceName, pauseImmediately: true);
+                return partial;
+            }
             LyricsSourceHealth.Success(SourceName);
             return loaded.Where(result => result is not null).Select(result => result!).ToList();
         }
@@ -62,17 +80,18 @@ internal static class KugouLyricsSource
         }
         catch (Exception ex)
         {
-            Logger.Warn($"Источник текстов {SourceName} недоступен: {ex.Message}");
-            LyricsSourceHealth.Failure(SourceName);
+            Logger.Warn($"Источник текстов {SourceName} недоступен: {ex.GetBaseException().Message}");
+            LyricsSourceHealth.Failure(SourceName, pauseImmediately: ex is HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError });
             return Array.Empty<OnlineLyricsResult>();
         }
     }
 
+    internal static string SongSearchUrl(string keyword) =>
+        $"https://mobiles.kugou.com/api/v3/search/song?format=json&keyword={Uri.EscapeDataString(keyword)}&page=1&pagesize=10&showtype=1";
+
     private static async Task<IReadOnlyList<KugouSong>> SearchSongsAsync(string keyword, CancellationToken token)
     {
-        string json = await GetStringAsync(
-            $"mobilecdn.kugou.com/api/v3/search/song?format=json&keyword={Uri.EscapeDataString(keyword)}&page=1&pagesize=10&showtype=1",
-            token).ConfigureAwait(false);
+        string json = await Http.GetStringAsync(SongSearchUrl(keyword), token).ConfigureAwait(false);
         return ParseSongs(json);
     }
 
@@ -106,6 +125,10 @@ internal static class KugouLyricsSource
                 synced ? null : text, synced ? text : null, SourceName);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (HttpRequestException ex) when (ex.HttpRequestError == HttpRequestError.SecureConnectionError)
         {
             throw;
         }

@@ -23,13 +23,14 @@ internal static class LyricsSourceHealth
     }
 
     // После паузы хватает одного нового сбоя, чтобы источник снова ушёл на паузу, уже на более долгую.
-    public static void Failure(string source)
+    public static void Failure(string source, bool pauseImmediately = false)
     {
         TimeSpan pause = TimeSpan.Zero;
         lock (Gate)
         {
             State.TryGetValue(source, out var state);
-            int failures = state.Failures + 1;
+            if (state.PausedUntil > Environment.TickCount64) return;
+            int failures = pauseImmediately ? FailuresBeforePause : state.Failures + 1;
             int pauses = state.Pauses;
             long pausedUntil = 0;
             if (failures >= FailuresBeforePause)

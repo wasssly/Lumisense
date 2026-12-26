@@ -7,6 +7,20 @@ namespace Lumisense.Tests;
 
 public sealed class LyricsAutomaticLoadTests
 {
+    [Fact]
+    public async Task LoadWithAutomaticLookup_CancelledBeforeDiskRead_DoesNotStartSearch()
+    {
+        bool searching = false;
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => LyricsService.LoadWithAutomaticLookupAsync(
+            @"Z:\lumisense-tests\missing-track.mp3", "Title", "Artist", 180, "AutoExact", cts.Token,
+            onSearching: () => searching = true));
+
+        Assert.False(searching);
+    }
+
     [Theory]
     [InlineData("LocalOnly")]
     [InlineData("ManualOnly")]

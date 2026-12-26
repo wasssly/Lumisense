@@ -48,11 +48,10 @@ public static class CoverArtProviders
     public const string YandexHealthKey = "Обложки: Yandex Music";
     public const string GeniusHealthKey = "Обложки: Genius";
 
-    // 403 и 429 значат, что сервис отвергает запросы: автоматический поиск после нескольких подряд делает паузу.
-    private static void ReportRejection(string key, Exception ex)
+    internal static void ReportRejection(string key, Exception ex)
     {
         if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests })
-            LyricsSourceHealth.Failure(key);
+            LyricsSourceHealth.Failure(key, pauseImmediately: key == GeniusHealthKey);
     }
 
     // MusicBrainz отвечает 503 (иногда 429), когда лимит исчерпан: он считается на всех пользователей с одним User-Agent,
@@ -326,14 +325,17 @@ public static class CoverArtProviders
                 return await ReadGeniusPageAsync(query, token);
             }
 
+            if (LyricsSourceHealth.IsPaused(GeniusHealthKey)) return [];
+
             var url = $"https://genius.com/api/search/song?q={Uri.EscapeDataString(query)}&per_page=10";
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             using var response = await Http.SendAsync(request, token);
             response.EnsureSuccessStatusCode();
             if (!ResponseStayedOnGenius(response)) return new List<ArtResult>();
             var json = Encoding.UTF8.GetString(await ReadBytesWithLimitAsync(response.Content, MaxApiJsonBytes, token));
+            var results = ParseGeniusSearchResults(json);
             LyricsSourceHealth.Success(GeniusHealthKey);
-            return ParseGeniusSearchResults(json);
+            return results;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -341,7 +343,7 @@ public static class CoverArtProviders
         }
         catch (Exception ex)
         {
-            ReportRejection(GeniusHealthKey, ex);
+            if (!IsGeniusLink(query)) ReportRejection(GeniusHealthKey, ex);
             Logger.Warn($"Поиск обложки, Genius: {ex.Message}");
             return new List<ArtResult>();
         }

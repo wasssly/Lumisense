@@ -15,8 +15,6 @@ using ArtResult = Lumisense.CoverArtProviders.ArtResult;
 
 namespace Lumisense;
 
-// Поиск по трём открытым API без ключа (см. CoverArtProviders). Genius не подключен: его API
-// отдаёт обложки только вместе с текстами и требует личный Client Access Token.
 public partial class CoverArtSearchWindow : FluentWindow
 {
     private const int MaxImageBytes = 10 * 1024 * 1024;
@@ -118,7 +116,8 @@ public partial class CoverArtSearchWindow : FluentWindow
             if (DeezerSourceCheckBox.IsChecked == true) searchTasks.Add(CoverArtProviders.SearchDeezerAsync(query, token));
             if (MusicBrainzSourceCheckBox.IsChecked == true) searchTasks.Add(CoverArtProviders.SearchMusicBrainzAsync(query, token));
             if (YandexMusicSourceCheckBox.IsChecked == true) searchTasks.Add(CoverArtProviders.SearchYandexMusicAsync(query, token));
-            if (GeniusSourceCheckBox.IsChecked == true) searchTasks.Add(CoverArtProviders.SearchGeniusAsync(query, token));
+            bool useGenius = GeniusSourceCheckBox.IsChecked == true;
+            if (useGenius) searchTasks.Add(CoverArtProviders.SearchGeniusAsync(query, token));
             if (SoundCloudSourceCheckBox.IsChecked == true) searchTasks.Add(CoverArtProviders.SearchSoundCloudAsync(query, token));
 
             if (searchTasks.Count == 0)
@@ -134,7 +133,10 @@ public partial class CoverArtSearchWindow : FluentWindow
 
             if (entries.Count == 0)
             {
-                StatusText.Text = LocalizationService.Translate("Ничего не найдено. Попробуйте изменить запрос.");
+                StatusText.Text = LocalizationService.Translate(useGenius && !CoverArtProviders.IsGeniusLink(query)
+                    && LyricsSourceHealth.IsPaused(CoverArtProviders.GeniusHealthKey)
+                    ? "Genius временно отклонил поиск. Выберите другой источник или вставьте ссылку на обложку."
+                    : "Ничего не найдено. Попробуйте изменить запрос.");
                 return;
             }
 
