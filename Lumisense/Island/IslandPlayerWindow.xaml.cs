@@ -174,6 +174,7 @@ internal partial class IslandPlayerWindow : Window
     private double _progressRatio;
     private Rect _pillRect;
     private double _pillRadius;
+    private bool _pillIsNotch;
     private double _rimLength;
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
 
@@ -355,9 +356,20 @@ internal partial class IslandPlayerWindow : Window
             _foregroundWatcher = new ForegroundChangeWatcher(Dispatcher, OnForegroundChanged);
             StartDropWatch();
             _loadedAt = _clock.Elapsed;
-            UpdateTrackInfo(_host.CurrentTitle, _host.CurrentArtist, _host.CurrentArtBrush, announce: false);
+            if (_host.CurrentTrackPath is null)
+            {
+                // При восстановлении трек часто готов к первому кадру. Не создаём перед ним временную обложку и заголовок.
+                _initialTrackUpdate = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+                {
+                    _initialTrackUpdate = null;
+                    UpdateTrackInfo(_host.CurrentTitle, _host.CurrentArtist, _host.CurrentArtBrush, announce: _host.CurrentTrackPath is not null);
+                });
+            }
+            else
+            {
+                UpdateTrackInfo(_host.CurrentTitle, _host.CurrentArtist, _host.CurrentArtBrush, announce: false);
+            }
             UpdatePlayback(_host.PlaybackState.Current);
-            RefreshControlStates();
             ApplyShape();
         };
         // Перенесённый руками остров при смене DPI остаётся где стоит: возврат на место его снова утащил бы вверх по центру.
@@ -406,6 +418,8 @@ internal partial class IslandPlayerWindow : Window
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        _initialTrackUpdate?.Abort();
+        _initialTrackUpdate = null;
         _host.TrackInfoChanged -= OnTrackInfoChanged;
         _host.UpcomingArtChanged -= OnUpcomingArtChanged;
         _host.SetIslandUpcomingArtWanted(false);
@@ -1060,24 +1074,30 @@ internal partial class IslandPlayerWindow : Window
         double r = Math.Clamp(_radius.Value, 0, Math.Min(w, h) / 2);
         var pill = new Rect((HostWidth - w) / 2, 0, w, h);
 
-        var outline = IsNotch ? IslandOutline.CreateNotch(pill, r, NotchEar) : IslandOutline.Create(pill, r);
-        Body.Data = outline;
-        Host.Clip = outline;
-        // Обводка шла бы светлой линией по верхнему краю экрана, поэтому в Notch Nook её нет.
-        double stroke = IsNotch ? 0 : BodyStrokeThickness;
-        if (RimLine.StrokeThickness != stroke) RimLine.StrokeThickness = stroke;
-        RimLine.Data = stroke > 0
-            ? IslandOutline.Create(new Rect(pill.X + stroke / 2, pill.Y + stroke / 2, Math.Max(0, pill.Width - stroke), Math.Max(0, pill.Height - stroke)), Math.Max(0, r - stroke / 2))
-            : Geometry.Empty;
-        _pillRect = pill;
-        _pillRadius = r;
+        // Масштаб, наклон и обложка могут продолжать анимацию при неизменном контуре.
+        bool notch = IsNotch;
+        if (_pillRect != pill || _pillRadius != r || _pillIsNotch != notch)
+        {
+            _pillIsNotch = notch;
+            var outline = notch ? IslandOutline.CreateNotch(pill, r, NotchEar) : IslandOutline.Create(pill, r);
+            Body.Data = outline;
+            Host.Clip = outline;
+            // Обводка шла бы светлой линией по верхнему краю экрана, поэтому в Notch Nook её нет.
+            double stroke = notch ? 0 : BodyStrokeThickness;
+            if (RimLine.StrokeThickness != stroke) RimLine.StrokeThickness = stroke;
+            RimLine.Data = stroke > 0
+                ? IslandOutline.Create(new Rect(pill.X + stroke / 2, pill.Y + stroke / 2, Math.Max(0, pill.Width - stroke), Math.Max(0, pill.Height - stroke)), Math.Max(0, r - stroke / 2))
+                : Geometry.Empty;
+            _pillRect = pill;
+            _pillRadius = r;
+
+            double shadow = Math.Clamp((h - CompactMaxHeight) / ShadowFadeHeight, 0, 1);
+            ShadowFar.Data = ShadowNear.Data = outline;
+            ShadowFar.Opacity = shadow * 0.10;
+            ShadowNear.Opacity = shadow * 0.16;
+        }
         UpdateProgressRimShape();
         UpdateRings();
-
-        double shadow = Math.Clamp((h - CompactMaxHeight) / ShadowFadeHeight, 0, 1);
-        ShadowFar.Data = ShadowNear.Data = outline;
-        ShadowFar.Opacity = shadow * 0.10;
-        ShadowNear.Opacity = shadow * 0.16;
 
         FitViews(w, h);
         double scale = Math.Max(Math.Abs(_scale.Value - 1) < 0.0015 ? 1 : _scale.Value, MinScale) * UserScale;
@@ -1842,7 +1862,12 @@ internal partial class IslandPlayerWindow : Window
 
     // ----- Данные трека -----
 
-    private void OnTrackInfoChanged(string title, string artist, Brush? art) => UpdateTrackInfo(title, artist, art, announce: true);
+    private DispatcherOperation? _initialTrackUpdate;
+
+    private void OnTrackInfoChanged(string title, string artist, Brush? art)
+    {
+        if (_initialTrackUpdate is null) UpdateTrackInfo(title, artist, art, announce: true);
+    }
 
     // Некорректный Unicode (одиночный суррогат в теге) не должен ронять остров: тогда текст остаётся как есть.
     private static string ComposeText(string text)
@@ -1864,16 +1889,16 @@ internal partial class IslandPlayerWindow : Window
         _trackInfoStageStart = started;
         UpdateTrackInfoCore(title, artist, art, announce);
         double ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        if (ms > 25) Logger.Warn($"Остров: обновление трека заняло {ms:0} мс (вид {_state}): {string.Join(", ", _trackInfoStages)}");
+        if (ms > 25) Logger.Warn($"Остров: обновление трека заняло {ms:0} мс (вид {_state}): {string.Join(", ", _trackInfoStages.Select(stage => $"{stage.Name} {stage.Ms:0} мс"))}");
     }
 
-    private readonly List<string> _trackInfoStages = new(7);
+    private readonly List<(string Name, double Ms)> _trackInfoStages = new(9);
     private long _trackInfoStageStart;
 
     private void MarkTrackInfoStage(string name)
     {
         long now = Stopwatch.GetTimestamp();
-        _trackInfoStages.Add($"{name} {Stopwatch.GetElapsedTime(_trackInfoStageStart, now).TotalMilliseconds:0} мс");
+        _trackInfoStages.Add((name, Stopwatch.GetElapsedTime(_trackInfoStageStart, now).TotalMilliseconds));
         _trackInfoStageStart = now;
     }
 
@@ -1888,6 +1913,8 @@ internal partial class IslandPlayerWindow : Window
 
         // Анимируется только текст того вида, который сейчас на экране; остальные меняются мгновенно, пока скрыты.
         bool live = announce && !ReduceMotion;
+        bool showToast = announce && newTrack && Settings.IslandTrackToast && !IsAway
+            && !(Settings.IslandQuietInGames && _host.EffectiveGameOverlayCompatibilityEnabled);
         if (_compactLyricsOn && _host.CurrentTrackPath != _lyricsPath)
         {
             _lyrics = LyricsDocument.Empty;
@@ -1899,8 +1926,10 @@ internal partial class IslandPlayerWindow : Window
 
         string compactText = CompactText(_host.CurrentPlaybackSeconds);
         if (CompactTitle.Text != compactText) StopCompactMarquee();
-        RollText(CompactTitle, CompactTitleRoll, compactText, live && _state == State.Compact, Settings.IslandWordRoll, default,
-            () => FitCompactWidth(compactText), CompactRollWidth, inDelayMs: CompactGrowDelay);
+        RollText(CompactTitle, CompactTitleRoll, compactText, live && _state == State.Compact && !showToast, Settings.IslandWordRoll, default,
+            // При закрытии карточки UpdateCompactLyric измерит уже актуальную строку.
+            showToast && _state is State.Compact or State.Toast ? null : () => FitCompactWidth(compactText),
+            CompactRollWidth, inDelayMs: CompactGrowDelay);
         MarkTrackInfoStage("строка свёрнутого");
         RollText(ToastTitle, ToastTitleRoll, title, live && _state == State.Toast, Settings.IslandWordRoll, default, null, ToastTitleWidth);
         MarkTrackInfoStage("название карточки");
@@ -1936,13 +1965,14 @@ internal partial class IslandPlayerWindow : Window
         MarkTrackInfoStage("стопка");
         RefreshControlStates();
         if (_state == State.Open) UpdatePlayback(LiveSnapshot());
+        MarkTrackInfoStage("состояние");
         RefreshSeekLines();
+        MarkTrackInfoStage("сегменты");
         if ((_lyricsShown || _compactLyricsOn) && _host.CurrentTrackPath != _lyricsPath) StartLyricsLoad();
 
-        MarkTrackInfoStage("состояние");
+        MarkTrackInfoStage("текст");
         // Состояние воспроизведения при смене трека может прийти позже названия, поэтому «играет» здесь не проверяется.
-        if (!announce || !newTrack || !Settings.IslandTrackToast || IsAway
-            || (Settings.IslandQuietInGames && _host.EffectiveGameOverlayCompatibilityEnabled)) return;
+        if (!showToast) return;
 
         // Новый трек: свёрнутый остров на пару секунд раскрывается в карточку, раскрытый плеер остаётся как есть.
         if (_state == State.Compact)
@@ -3014,6 +3044,7 @@ internal partial class IslandPlayerWindow : Window
         try
         {
             LyricsService.LyricsLoadResult loaded = await LookupLyricsWithRetryAsync(path, token);
+            if (token.IsCancellationRequested || !string.Equals(path, _lyricsPath, StringComparison.OrdinalIgnoreCase)) return;
 
             if (loaded.Lookup is { Best: { } exact } lookup)
             {
@@ -3025,8 +3056,6 @@ internal partial class IslandPlayerWindow : Window
                 _lyricsVariantsExtraLoaded = lookup.Matches.Any(match => match.Source != "LRCLIB");
                 UpdateLyricsVariantText();
             }
-
-            if (token.IsCancellationRequested) return;
 
             // В свёрнутом острове видны только строки синхронного текста, поэтому простой не считается удачей: синхронный ищется
             // сразу и первые секунды ждётся, чтобы не показать простой, который тут же сменится; не успел — показывается простой.
