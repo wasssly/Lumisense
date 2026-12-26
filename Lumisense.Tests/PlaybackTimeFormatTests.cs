@@ -7,6 +7,33 @@ namespace Lumisense.Tests;
 public sealed class PlaybackTimeFormatTests
 {
     [Fact]
+    public void AacDuration_CountsAdtsFramesWhenBitrateChangesAfterIntro()
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{Guid.NewGuid():N}.aac");
+        try
+        {
+            // AAC-LC, 44.1 kHz. Короткие кадры в начале заставляли ATL 8.01 завышать длительность.
+            using (var stream = System.IO.File.Create(path))
+            {
+                for (int i = 0; i < 432; i++)
+                {
+                    int length = i < 100 ? 13 : 300;
+                    byte[] frame = new byte[length];
+                    byte[] header = [0xff, 0xf1, 0x50, 0x80, (byte)(length >> 3), (byte)((length << 5) | 31), 0xfc];
+                    header.CopyTo(frame, 0);
+                    stream.Write(frame);
+                }
+            }
+
+            Assert.InRange(new ATL.Track(path).DurationMs, 10030, 10032);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void CachedDuration_ReusesOnlyUnchangedReadableFiles()
     {
         string file = System.IO.Path.GetTempFileName();
