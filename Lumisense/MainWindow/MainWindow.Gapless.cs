@@ -95,7 +95,10 @@ public partial class MainWindow
     private ArmedGaplessTrack? _gaplessArmed;
     private CancellationTokenSource? _gaplessCts;
     private bool _gaplessArming;
-    private string? _gaplessRejectedPath;
+    private (string? From, string? To) _gaplessRejection;
+
+    internal static bool CanPrepareGapless(string current, string next, (string? From, string? To) rejected) =>
+        !PathEquals(current, next) && !(PathEquals(current, rejected.From) && PathEquals(next, rejected.To));
 
     // Вызывается с тиком прогресса, пока трек играет: проверяет готовую заготовку и запускает новую, когда трек близок к концу.
     private void UpdateGaplessState()
@@ -139,7 +142,7 @@ public partial class MainWindow
         var paths = new List<string?> { _playbackQueue.PeekNext() };
         if (_shuffleSession.IsEnabled)
         {
-            _shuffleSession.PlanForward(FlattenActive(), current, 2);
+            _shuffleSession.PlanForward(GetAvailableActiveTracks(), current, 2);
             paths.Add(_shuffleSession.PeekNeighbor(current, 1));
             paths.Add(_shuffleSession.PeekNeighbor(current, 2));
             paths.Add(_shuffleSession.PeekNeighbor(current, -1));
@@ -229,7 +232,7 @@ public partial class MainWindow
                 : ComputeNextTrackPath(current, available);
         }
 
-        if (next is null || PathEquals(next, current) || PathEquals(next, _gaplessRejectedPath) || !File.Exists(next)) return;
+        if (next is null || !CanPrepareGapless(current, next, _gaplessRejection) || !File.Exists(next)) return;
 
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
         _gaplessCts = cts;
@@ -257,7 +260,7 @@ public partial class MainWindow
             if (tail is null)
             {
                 // Число каналов, которое не умеем привести к выходу (не моно и не стерео): переход пойдёт обычным путём.
-                _gaplessRejectedPath = next;
+                _gaplessRejection = (current, next);
                 return;
             }
 
@@ -286,8 +289,9 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            if (cts.IsCancellationRequested || generation != _audioPlaybackCoordinator.CurrentGeneration) return;
             Logger.Warn($"Не удалось подготовить следующий трек для перехода без паузы: {ex.Message}");
-            _gaplessRejectedPath = next;
+            _gaplessRejection = (current, next);
         }
         finally
         {
@@ -372,15 +376,12 @@ public partial class MainWindow
 
         if (_isLyricsPanelActive)
             FireAndForget(LoadMainWindowLyricsAsync(armed.Path), "LoadMainWindowLyricsAsync");
-        if (_shuffleSession.IsEnabled && _playlistRestoreCompleted)
-            QueueTrackChangePersist();
 
         StartLoudnessScanIfNeeded(armed.Path);
         SchedulePrefetchNeighbors();
         SetTrackUserState(TrackUserState.Playing);
         ShowTrackChangeToast(TrackChangeOrigin.Automatic, true);
         ScrollPlaylistToCurrentTrack();
-        _gaplessRejectedPath = null;
 
         if (armed.CrossfadeFrames > 0 && previousAudioFile is not null)
         {

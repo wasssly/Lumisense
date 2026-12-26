@@ -157,7 +157,7 @@ internal sealed class AudioPlaybackCoordinator : IDisposable
         public int Generation { get; }
         public CancellationToken CancellationToken => CancellationSource.Token;
 
-        public bool IsCurrent => Owner.IsCurrentGeneration(Generation);
+        public bool IsCurrent => !CancellationToken.IsCancellationRequested && Owner.IsCurrentGeneration(Generation);
 
     }
 }

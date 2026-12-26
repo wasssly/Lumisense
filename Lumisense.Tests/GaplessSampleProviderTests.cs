@@ -8,6 +8,16 @@ namespace Lumisense.Tests;
 
 public sealed class GaplessSampleProviderTests
 {
+    [Theory]
+    [InlineData("a", "B", false)]
+    [InlineData("a", "c", true)]
+    [InlineData("c", "b", true)]
+    [InlineData("b", "B", false)]
+    public void RejectedTransition_OnlyBlocksTheSamePair(string current, string next, bool expected)
+    {
+        Assert.Equal(expected, MainWindow.CanPrepareGapless(current, next, ("a", "b")));
+    }
+
     [Fact]
     public void SwitchesToArmedSourceWithinTheSameRead()
     {

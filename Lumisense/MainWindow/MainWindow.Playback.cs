@@ -104,11 +104,6 @@ public partial class MainWindow
             ApplyInitialPosition(startPosition);
             performance.MarkStage("apply-position");
 
-            // Полная запись settings.json (до ~1 МБ из-за колоды и истории) на каждую смену трека давала сотни МБ в час,
-            // поэтому пишем только трек и позицию, а остальное — через паузу после последней смены, на паузе и при выходе.
-            if (_shuffleSession.IsEnabled && _playlistRestoreCompleted)
-                QueueTrackChangePersist();
-
             // Скрытая панель текста ничего не делает в фоне; если она открыта, новая композиция отменяет прошлый запрос и
             // грузит свой LRC/TXT/кэш или точное онлайн-совпадение.
             if (_isLyricsPanelActive)
@@ -134,7 +129,8 @@ public partial class MainWindow
         {
             performance.MarkStage("failed");
             performance.Complete(succeeded: false);
-            HandleTrackLoadFailure(filePath, ex);
+            if (operation.IsCurrent && !_isExiting)
+                HandleTrackLoadFailure(filePath, ex);
         }
         finally
         {
@@ -280,6 +276,7 @@ public partial class MainWindow
         TotalTimeText.Text = PlaybackTimeFormat.Format(audioFile.TotalTime);
         ProgressSlider.Maximum = Math.Max(audioFile.TotalTime.TotalSeconds, 0.01);
         _currentTrackPath = filePath;
+        _gaplessRejection = default;
         CacheTrackBadgeInfo(filePath, audioFile.WaveFormat.SampleRate, loaded.BitrateKbps);
         // Ручной выбор строки — новая отправная точка обычного шаффла, иначе «Следующий» продолжил бы старую историю и вернул
         // пройденную последовательность; кнопки, hotkey и автопереход явно передают preserveShuffleSession=true.
@@ -309,6 +306,8 @@ public partial class MainWindow
             : TimeSpan.Zero;
         // Новый трек и так стоит в начале: лишняя перемотка на потоке интерфейса у некоторых форматов занимает десятки миллисекунд.
         if (seek && (position != TimeSpan.Zero || audioFile.CurrentTime != TimeSpan.Zero)) audioFile.CurrentTime = position;
+        if (_playlistRestoreCompleted) QueueTrackChangePersist();
+
         ProgressSlider.Value = position.TotalSeconds;
         CurrentTimeText.Text = PlaybackTimeFormat.Format(position);
         ProgressWaveform.Progress = audioFile.TotalTime.TotalSeconds > 0

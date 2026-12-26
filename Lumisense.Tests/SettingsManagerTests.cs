@@ -320,6 +320,32 @@ public sealed class SettingsManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task PlaybackPosition_RapidChangesKeepLastRequestWithoutShuffle()
+    {
+        string last = Path.Combine(_directory, "last.mp3");
+        File.WriteAllText(last, "");
+        var settings = WithUserData("first.mp3");
+        settings.LastTrackPath = "first.mp3";
+        settings.IsShuffleEnabled = false;
+        SettingsManager.Save(settings);
+        File.SetLastWriteTimeUtc(SettingsFile, DateTime.UtcNow.AddMinutes(-1));
+
+        var pending = new List<Task>();
+        for (int i = 0; i < 100; i++)
+            pending.Add(SettingsManager.SavePlaybackPositionAsync(settings, "first.mp3", i));
+        pending.Add(SettingsManager.SavePlaybackPositionAsync(settings, last, 7));
+        pending.Add(SettingsManager.SavePlaybackPositionAsync(settings, last, double.NaN));
+        Assert.Equal(last, settings.LastTrackPath);
+        Assert.Equal(7, settings.LastPositionSeconds);
+        await Task.WhenAll(pending);
+
+        var restored = SettingsManager.Load();
+        Assert.Equal(last, restored.LastTrackPath);
+        Assert.Equal(7, restored.LastPositionSeconds);
+        Assert.False(File.Exists(Path.Combine(_directory, "playback-position.json.tmp")));
+    }
+
+    [Fact]
     public void Load_AppliesNewerPlaybackPositionForTheSameTrack()
     {
         var saved = WithUserData("a.mp3");

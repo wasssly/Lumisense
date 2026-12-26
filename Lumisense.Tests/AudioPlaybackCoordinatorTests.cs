@@ -6,6 +6,18 @@ namespace Lumisense.Tests;
 public sealed class AudioPlaybackCoordinatorTests
 {
     [Fact]
+    public async Task CancelCurrentLoad_InvalidatesLateFailureWithoutAnotherRequest()
+    {
+        using var coordinator = new AudioPlaybackCoordinator();
+        using var operation = await coordinator.BeginTrackLoadAsync(TestContext.Current.CancellationToken);
+
+        coordinator.CancelCurrentLoad();
+
+        Assert.Equal(operation.Generation, coordinator.CurrentGeneration);
+        Assert.False(operation.IsCurrent);
+    }
+
+    [Fact]
     public async Task EnterExclusiveAsync_SerializesOperations()
     {
         using var coordinator = new AudioPlaybackCoordinator();

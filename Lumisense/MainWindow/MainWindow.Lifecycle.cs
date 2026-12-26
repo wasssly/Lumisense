@@ -174,7 +174,7 @@ public partial class MainWindow
     {
         string? trackPath = GetCurrentTrackPath();
         double seconds = _audioFile?.CurrentTime.TotalSeconds ?? 0;
-        BackgroundTask.FireAndForget(Task.Run(() => SettingsManager.SavePlaybackPosition(trackPath, seconds)), "SavePlaybackPosition");
+        BackgroundTask.FireAndForget(SettingsManager.SavePlaybackPositionAsync(_settings, trackPath, seconds), "SavePlaybackPosition");
 
         if (_trackChangePersistTimer is null)
         {

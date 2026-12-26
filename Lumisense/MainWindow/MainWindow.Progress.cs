@@ -252,6 +252,8 @@ public partial class MainWindow
                 _actuallyPlayedSeconds += delta;
         }
         _lastTickPositionSeconds = position;
+        // К моменту автоматического перехода нужен свежий снимок даже при выключенном Gapless.
+        if (_audioFile.TotalTime.TotalSeconds - position <= GaplessArmWindowSeconds) GetAvailableActiveTracks();
         UpdateGaplessState();
 
         // Засчитывается, только когда реально прозвучала половина трека. Раньше проверялась
@@ -276,8 +278,8 @@ public partial class MainWindow
             {
                 double savedPosition = _audioFile.CurrentTime.TotalSeconds;
                 string? trackPath = GetCurrentTrackPath();
-                _settings.LastPositionSeconds = savedPosition;
-                BackgroundTask.FireAndForget(Task.Run(() => SettingsManager.SavePlaybackPosition(trackPath, savedPosition)), "SavePlaybackPosition");
+                BackgroundTask.FireAndForget(SettingsManager.SavePlaybackPositionAsync(_settings, trackPath, savedPosition),
+                    "SavePlaybackPosition");
             }
         }
     }

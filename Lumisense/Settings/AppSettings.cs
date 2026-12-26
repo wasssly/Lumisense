@@ -1054,26 +1054,53 @@ public static class SettingsManager
     private static string PlaybackPositionPath =>
         Path.Combine(Path.GetDirectoryName(SettingsFilePath) ?? DefaultStorageDirectory, "playback-position.json");
 
-    public static void SavePlaybackPosition(string? trackPath, double seconds)
-    {
-        if (string.IsNullOrEmpty(trackPath) || !double.IsFinite(seconds) || seconds < 0) return;
+    private static readonly object PositionLock = new();
+    private static long _positionRevision;
 
-        try
-        {
-            string path = PlaybackPositionPath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(new PlaybackPositionSnapshot(trackPath, seconds, DateTime.UtcNow)));
-            File.Move(temp, path, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Logger.Warn($"Не удалось сохранить позицию в треке: {ex.Message}");
-        }
+    public static void SavePlaybackPosition(string? trackPath, double seconds) =>
+        PreparePositionWrite(trackPath, seconds)?.Invoke();
+
+    internal static Task SavePlaybackPositionAsync(AppSettings settings, string? trackPath, double seconds)
+    {
+        var write = PreparePositionWrite(trackPath, seconds);
+        if (write is null) return Task.CompletedTask;
+
+        // Другая настройка может вызвать полную запись раньше отложенного сохранения плейлиста.
+        settings.LastTrackPath = trackPath;
+        settings.LastPositionSeconds = seconds;
+        return Task.Run(write);
     }
 
-    // Позиция из отдельного файла берётся, только если он новее settings.json и относится к тому же треку:
-    // иначе её перекрыла бы более поздняя полная запись или смена трека.
+    private static Action? PreparePositionWrite(string? trackPath, double seconds)
+    {
+        if (string.IsNullOrEmpty(trackPath) || !double.IsFinite(seconds) || seconds < 0) return null;
+
+        // Порядок задаётся при запросе, а не при запуске задачи в пуле потоков.
+        long revision = Interlocked.Increment(ref _positionRevision);
+        var snapshot = new PlaybackPositionSnapshot(trackPath, seconds, DateTime.UtcNow);
+        string path = PlaybackPositionPath;
+
+        return () =>
+        {
+            lock (PositionLock)
+            {
+                if (revision != Interlocked.Read(ref _positionRevision)) return;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    string temp = path + ".tmp";
+                    File.WriteAllText(temp, JsonSerializer.Serialize(snapshot));
+                    File.Move(temp, path, overwrite: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Logger.Warn($"Не удалось сохранить позицию в треке: {ex.Message}");
+                }
+            }
+        };
+    }
+
+    // Более свежий снимок может содержать и новый трек, если полная запись настроек ещё не состоялась.
     private static void ApplyPlaybackPosition(AppSettings settings)
     {
         try
