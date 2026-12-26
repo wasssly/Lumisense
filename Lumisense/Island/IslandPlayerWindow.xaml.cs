@@ -12,8 +12,9 @@ using Microsoft.Win32;
 
 namespace Lumisense;
 
-// Мини-плеер «остров»: чёрная капсула у верхнего края экрана. При смене трека она на несколько секунд раскрывается в карточку,
-// по клику или вытягиванию вниз — в плеер. Форму ведут пружины; содержимое видов подгоняется под неё и переходит с размытием.
+// Мини-плеер «остров»: капсула у верхнего края экрана, при смене трека на несколько секунд раскрывается в карточку.
+// Клик или вытягивание вниз открывает плеер, вытягивание за нижний край вверх сворачивает. Форму ведут пружины,
+// содержимое видов подгоняется под неё и переходит с размытием.
 internal partial class IslandPlayerWindow : Window
 {
     private readonly record struct Shape(double Width, double Height, double Radius);
@@ -34,6 +35,8 @@ internal partial class IslandPlayerWindow : Window
     private const double DragThreshold = 5, DragFollow = 0.9, MaxPull = 96, MaxLean = 44;
     private const double PullWidening = 0.4, PullRounding = 0.3, LeanStretch = 0.6;
     private const double PullToOpen = 42, LeanToSkip = 40;
+    // Высота нижней полосы раскрытого острова, за которую его можно свернуть, и длина нужного для этого протягивания.
+    private const double CollapseZone = 56, PushToClose = 42;
     private const double PausedCoverScale = 0.85, CoverRadiusRatio = 0.22, RoundCoverRadiusRatio = 0.5;
     private const double RepeatDragDistance = 14, LyricRowHeight = 40;
     private const double AwayMargin = 30;
@@ -180,7 +183,9 @@ internal partial class IslandPlayerWindow : Window
     private bool _hovered, _pressed, _morphing, _isPlaying, _isSeeking, _loopRunning, _playbackShown;
     private Grab _grab;
     private Point _grabStart;
-    private double _pull, _leanDrag, _lastRatio, _repeatDragStart;
+    private double _pull, _push, _leanDrag, _lastRatio, _repeatDragStart;
+    private bool _grabbedBottom;
+    private long _hoverBlockedUntil;
     private bool _lyricsShown, _repeatClickSuppressed;
     private int _lyricsLine;
 
@@ -300,6 +305,8 @@ internal partial class IslandPlayerWindow : Window
         SetupMenuSliders();
         _hoverOpenTimer.Tick += (_, _) =>
         {
+            // Таймер продолжает тикать, пока не пройдёт пауза после сворачивания жестом.
+            if (Environment.TickCount64 < _hoverBlockedUntil) return;
             _hoverOpenTimer.Stop();
             if (_hovered && _state == State.Compact && _grab == Grab.None && NotchHoverOpens) SetState(State.Open);
         };
@@ -928,7 +935,7 @@ internal partial class IslandPlayerWindow : Window
         bool dragging = _grab is Grab.Pull or Grab.Lean;
 
         _width.Target = shape.Width + pull * PullWidening + Math.Abs(lean) * LeanStretch;
-        _height.Target = shape.Height + pull;
+        _height.Target = shape.Height + pull - RubberBand(_push, MaxPull);
         _radius.Target = shape.Radius + pull * PullRounding;
         _lean.Target = lean;
         _coverLeft.Target = spot.Left;
@@ -1695,6 +1702,7 @@ internal partial class IslandPlayerWindow : Window
         {
             _grab = Grab.Held;
             _grabStart = e.GetPosition(this);
+            _grabbedBottom = IsCardOpen && e.GetPosition(Island).Y >= _height.Value - CollapseZone;
         }
         UpdateTargets();
     }
@@ -1717,8 +1725,12 @@ internal partial class IslandPlayerWindow : Window
             if (_grab == Grab.Pull) BeginMorph();
         }
 
-        // Вытягивать вниз имеет смысл только свёрнутый остров; открытый и меню на вытягивание не реагируют.
-        if (_grab == Grab.Pull) _pull = IsCardOpen ? 0 : Math.Max(moved.Y, 0) / UserScale;
+        // Свёрнутый остров вытягивается вниз, а раскрытый и меню подталкиваются вверх только за нижнюю полосу.
+        if (_grab == Grab.Pull)
+        {
+            _pull = IsCardOpen ? 0 : Math.Max(moved.Y, 0) / UserScale;
+            _push = _grabbedBottom ? Math.Max(-moved.Y, 0) / UserScale : 0;
+        }
         else _leanDrag = moved.X / UserScale;
 
         // Вытянули достаточно: раскрываем сразу, не дожидаясь отпускания кнопки, и дальше движение курсора раскрытие не прерывает.
@@ -1727,6 +1739,14 @@ internal partial class IslandPlayerWindow : Window
             _pressed = false;
             ReleaseGrab();
             SetState(State.Open);
+        }
+        else if (_grab == Grab.Pull && _push >= PushToClose && IsCardOpen)
+        {
+            _pressed = false;
+            ReleaseGrab();
+            // Курсор после жеста часто проезжает по капсуле: без паузы Notch Nook тут же раскрылся бы снова.
+            _hoverBlockedUntil = Environment.TickCount64 + 800;
+            SetState(State.Compact);
         }
 
         UpdateTargets();
@@ -1792,7 +1812,7 @@ internal partial class IslandPlayerWindow : Window
     private void ReleaseGrab()
     {
         _grab = Grab.None;
-        _pull = _leanDrag = 0;
+        _pull = _push = _leanDrag = 0;
         TuneForDrag(false);
         BeginMorph();
         if (Island.IsMouseCaptured) Island.ReleaseMouseCapture();
