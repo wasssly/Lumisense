@@ -9,6 +9,7 @@ namespace Lumisense;
 internal sealed class PreparedTrack : IDisposable
 {
     public required ITrackReader AudioFile { get; init; }
+    public TimeSpan StartPosition { get; init; }
     public required SoundTouchSampleProvider TempoProvider { get; init; }
     public required EqualizerSampleProvider Equalizer { get; init; }
     public required double ReplayGainFactor { get; init; }
@@ -47,7 +48,8 @@ internal sealed record TrackPreparationOptions(
     double PlaybackPitch,
     bool TraceEnabled,
     bool ReplayGainPreferAlbum = false,
-    double ReplayGainPreampDb = 0);
+    double ReplayGainPreampDb = 0,
+    TimeSpan? StartPosition = null);
 
 internal sealed class TrackPreparationService
 {
@@ -64,7 +66,7 @@ internal sealed class TrackPreparationService
         ArgumentNullException.ThrowIfNull(options);
 
         return await Task.Run(() => PrepareCore(filePath, options, cancellationToken), cancellationToken)
-            .ConfigureAwait(true);
+            .ConfigureAwait(false);
     }
 
     private static PreparedTrack PrepareCore(
@@ -126,9 +128,14 @@ internal sealed class TrackPreparationService
         var reader = TrackReaderFactory.Open(filePath);
         // Здесь только ReplayGain (до эквалайзера); громкость ползунка применяется в конце цепочки (MasterVolumeSampleProvider).
         reader.Volume = (float)replayGain;
-        long audioFileReaderMilliseconds = audioFileReaderTimer.ElapsedMilliseconds;
         try
         {
+            // Перемотка декодера на сохранённую позицию может занять десятки миллисекунд.
+            var position = options.StartPosition is { } start && start > TimeSpan.Zero && start < reader.TotalTime
+                ? start : TimeSpan.Zero;
+            if (position != TimeSpan.Zero || reader.CurrentTime != TimeSpan.Zero) reader.CurrentTime = position;
+            token.ThrowIfCancellationRequested();
+            long audioFileReaderMilliseconds = audioFileReaderTimer.ElapsedMilliseconds;
             var pipelineTimer = Stopwatch.StartNew();
             var tempoProvider = new SoundTouchSampleProvider(reader)
             {
@@ -156,6 +163,7 @@ internal sealed class TrackPreparationService
             return new PreparedTrack
             {
                 AudioFile = reader,
+                StartPosition = position,
                 TempoProvider = tempoProvider,
                 Equalizer = equalizer,
                 ReplayGainFactor = replayGain,

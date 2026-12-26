@@ -85,7 +85,7 @@ public partial class MainWindow
             // _isPlaying ещё true: предыдущий трек слышен, пока идёт fade-out. См. комментарий у TrackUserState.
             SetTrackUserState(TrackUserState.Loading);
 
-            preparationTask = StartTrackPreparation(filePath, operation.CancellationToken);
+            preparationTask = StartTrackPreparation(filePath, operation.CancellationToken, startPosition);
 
             await FadeOutBeforeTrackChangeAsync(operation.CancellationToken);
             performance.MarkStage("fade-out");
@@ -114,7 +114,7 @@ public partial class MainWindow
             ApplyLoadedTrack(loaded, filePath, albumArtDirection, changeOrigin, preserveShuffleSession, performance);
             performance.MarkStage("apply-track-art");
 
-            ApplyInitialPosition(startPosition);
+            ApplyInitialPosition(loaded.StartPosition);
             performance.MarkStage("apply-position");
 
             // Скрытая панель текста ничего не делает в фоне; если она открыта, новая композиция отменяет прошлый запрос и
@@ -160,7 +160,7 @@ public partial class MainWindow
         }
     }
 
-    private Task<PreparedTrack> StartTrackPreparation(string filePath, CancellationToken cancellationToken)
+    private Task<PreparedTrack> StartTrackPreparation(string filePath, CancellationToken cancellationToken, TimeSpan? startPosition = null)
     {
         // Готовим граф следующего трека, пока текущий поток доигрывает fade/drain; новый WasapiPlayer не создаём —
         // endpoint останавливается только после нулевого хвоста в его буфере.
@@ -183,7 +183,8 @@ public partial class MainWindow
                 playbackPitch,
                 traceTrackPreparation,
                 _settings.ReplayGainAlbumMode,
-                _settings.ReplayGainPreampDb),
+                _settings.ReplayGainPreampDb,
+                startPosition),
             cancellationToken);
     }
 
@@ -307,17 +308,12 @@ public partial class MainWindow
         ApplyPreparedAlbumArt(loaded, albumArtDirection);
     }
 
-    private void ApplyInitialPosition(TimeSpan? startPosition, bool seek = true)
+    private void ApplyInitialPosition(TimeSpan position)
     {
         var audioFile = _audioFile!;
         if (_settings.ProgressBarStyle == "Waveform")
             FireAndForget(EnsureWaveformForCurrentTrackAsync(), "EnsureWaveformForCurrentTrackAsync");
 
-        var position = startPosition.HasValue && startPosition.Value < audioFile.TotalTime
-            ? startPosition.Value
-            : TimeSpan.Zero;
-        // Новый трек и так стоит в начале: лишняя перемотка на потоке интерфейса у некоторых форматов занимает десятки миллисекунд.
-        if (seek && (position != TimeSpan.Zero || audioFile.CurrentTime != TimeSpan.Zero)) audioFile.CurrentTime = position;
         if (_playlistRestoreCompleted) QueueTrackChangePersist();
 
         ProgressSlider.Value = position.TotalSeconds;

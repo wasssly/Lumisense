@@ -69,6 +69,36 @@ public sealed class TrackPreparationServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(375, 375)]
+    [InlineData(1000, 0)]
+    [InlineData(1500, 0)]
+    public async Task PrepareAsync_RestoresPositionBeforeReturningReader(int? savedMs, int expectedMs)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"lumisense-{Guid.NewGuid():N}.wav");
+        try
+        {
+            using (var writer = new WaveFileWriter(path, new WaveFormat(48000, 16, 1)))
+                writer.Write(new byte[96000], 0, 96000);
+
+            var options = CreateOptions() with
+            {
+                StartPosition = savedMs is int ms ? TimeSpan.FromMilliseconds(ms) : null
+            };
+            using var track = await new TrackPreparationService().PrepareAsync(path, options, TestContext.Current.CancellationToken);
+
+            Assert.Equal(TimeSpan.FromMilliseconds(expectedMs), track.StartPosition);
+            Assert.Equal(track.StartPosition, track.AudioFile.CurrentTime);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public async Task PreparedTrack_Dispose_CanBeCalledRepeatedly()
     {

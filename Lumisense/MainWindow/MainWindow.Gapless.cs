@@ -365,7 +365,7 @@ public partial class MainWindow
 
         _shuffleSession.MarkPlayed(armed.Path);
         ApplyLoadedTrack(armed.Prepared, armed.Path, AlbumArtTransitionDirection.Next, TrackChangeOrigin.Automatic, preserveShuffleSession: true);
-        ApplyInitialPosition(null, seek: false);
+        ApplyInitialPosition(TimeSpan.Zero);
 
         // Заготовка собрана раньше: подтягиваем настройки, которые могли измениться за это время.
         ApplyEqualizerGainsFromSettings();
