@@ -161,6 +161,8 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
             new(IconPacks.Bold, "Bold"),
             new(IconPacks.Fill, LocalizationService.Translate("Заливка")),
             new(IconPacks.FontAwesome, "Font Awesome"),
+            new(IconPacks.SolarDuotone, "Solar Duotone"),
+            new(IconPacks.SolarBold, "Solar Bold"),
         };
         IconPackList.SelectedValue = _settings.IconPack;
         _isInitializing = wasInitializing;
@@ -172,6 +174,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         if (_isInitializing || IconPackList.SelectedValue is not string pack || pack == _settings.IconPack) return;
 
         _settings.IconPack = pack;
+        if (pack is IconPacks.SolarDuotone or IconPacks.SolarBold) NewFeatureBadges.Dismiss("IconPackSolar");
         IconPacks.SetCurrent(pack);
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }

@@ -159,7 +159,7 @@ Results come after LRCLIB and are labeled with their source.
 
 - **Progress bar:** a regular slider, Waveform (the shape of the sound; computed once when a track loads, main window only), "Material" and "Material Slider"; cover change animation is "Slide" or "Carousel". Sliders and switches come as default, Material or Miuix; settings cards as default, "Glass" or "Depth".
 - **Settings navigation:** a side panel, tabs on top or a floating bottom bar (labels hidden, shown under the icons, or only for the selected item).
-- **Icons:** five sets (Duotone, Outline, Bold, Fill, Font Awesome) switch without a restart. Five app icons (Halftone, Glass, Spotlight, Backlit, Beam) for windows, tray and shortcuts.
+- **Icons:** seven sets (Duotone, Outline, Bold, Fill, Font Awesome, Solar Duotone, Solar Bold) switch without a restart. Five app icons (Halftone, Glass, Spotlight, Backlit, Beam) for windows, tray and shortcuts.
 - **Theme:** light and dark, system or custom accent, Mica/Acrylic, scale 85–135%, "Reduce motion" mode, Russian and English languages.
 - **Track change notification:** position, monitor, size, width, cover side, alignment, transparency; closes on click.
 - **Games and overlays:** compatibility mode is turned on manually, or automatically for full-screen games and known overlays (RTSS, Xbox Game Bar, Steam, NVIDIA, AMD).
@@ -254,7 +254,7 @@ In Visual Studio, open `Lumisense/Lumisense.csproj`. The rules for working on th
 | Lyricify.Lyrics.Helper | NetEase Cloud Music and QQ Music (optional) |
 | xUnit v3, Microsoft Testing Platform | Tests |
 
-Icons: Phosphor (MIT) and Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com). License texts are in `Lumisense/Icons/` and `docs/`.
+Icons: Phosphor (MIT), Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com) and Solar by 480 Design (CC BY 4.0). License texts are in `Lumisense/Icons/` and `docs/`.
 
 </details>
 

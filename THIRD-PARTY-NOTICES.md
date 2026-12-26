@@ -19,8 +19,10 @@ with Lumisense are in the `licenses` folder next to the executable.
 | LAME (libmp3lame.dll, optional, loaded dynamically) | LGPL-2.1-or-later | https://lame.sourceforge.io/ |
 | Phosphor Icons | MIT | https://phosphoricons.com |
 | Font Awesome Free (SVG icons) | CC BY 4.0 | https://fontawesome.com |
+| Solar Icons by 480 Design (SVG icons) | CC BY 4.0 | https://www.figma.com/community/file/1166831539721848736 |
 
 Full texts: `licenses/PHOSPHOR_ICONS_LICENSE.txt`, `licenses/FONTAWESOME_LICENSE.txt`,
+`licenses/SOLAR_ICONS_LICENSE.txt`,
 `licenses/LYRICIFY_LYRICS_HELPER_LICENSE.txt`, `licenses/LAME-NOTICE.md`.
 The LGPL libraries (SoundTouch, LAME) are used as unmodified separate libraries
 and can be replaced with your own builds.

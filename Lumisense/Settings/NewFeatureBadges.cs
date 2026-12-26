@@ -35,6 +35,7 @@ internal static class NewFeatureBadges
         ["AutoMetadata"] = "1.25.0",
         ["EqualizerAutoEq"] = "1.25.0",
         ["AppIconHalftone"] = "1.26.0",
+        ["IconPackSolar"] = "1.26.0",
         ["SmoothScrollAreas"] = "1.26.0",
         ["IslandCompactLyricsAuto"] = "1.26.0",
         ["IslandEqualizerStyle"] = "1.26.0",

@@ -172,7 +172,9 @@ public static class IconPacks
     public const string Bold = "Bold";
     public const string Fill = "Fill";
     public const string FontAwesome = "FontAwesome";
-    public static readonly string[] All = { Duotone, Outline, Bold, Fill, FontAwesome };
+    public const string SolarDuotone = "SolarDuotone";
+    public const string SolarBold = "SolarBold";
+    public static readonly string[] All = { Duotone, Outline, Bold, Fill, FontAwesome, SolarDuotone, SolarBold };
 
     // Полный список имён иконок, одинаковый для всех паков — используется окном полного
     // превью пака (IconPackPreviewWindow), открывается по ПКМ на карточке пака в настройках.

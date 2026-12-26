@@ -159,7 +159,7 @@
 
 - **Полоса прогресса:** обычный ползунок, Waveform (форма звука; считается один раз при загрузке трека, только в главном окне), «Material» и «Material Slider»; смена обложки — «Слайд» или «Карусель». Вид ползунков и переключателей — стандартный, Material или Miuix; карточки настроек — обычные, «Стекло» или «Глубина».
 - **Навигация настроек:** боковая панель, таблетки сверху или плавающая нижняя панель (подписи скрываются, показываются под значками или только у выбранного пункта).
-- **Иконки:** пять наборов (Duotone, Outline, Bold, Fill, Font Awesome) переключаются без перезапуска. Пять значков приложения — Halftone, Glass, Spotlight, Backlit, Beam — для окон, трея и ярлыков.
+- **Иконки:** семь наборов (Duotone, Outline, Bold, Fill, Font Awesome, Solar Duotone, Solar Bold) переключаются без перезапуска. Пять значков приложения — Halftone, Glass, Spotlight, Backlit, Beam — для окон, трея и ярлыков.
 - **Тема:** светлая и тёмная, системный или свой акцент, Mica/Acrylic, масштаб 85–135%, режим «Снизить движение», русский и английский языки.
 - **Уведомление о смене трека:** положение, монитор, размер, ширина, сторона обложки, выравнивание, прозрачность; закрывается кликом.
 - **Игры и оверлеи:** режим совместимости включается вручную или сам при игре на весь экран и известных оверлеях (RTSS, Xbox Game Bar, Steam, NVIDIA, AMD).
@@ -254,7 +254,7 @@ dotnet test .\Lumisense.Tests\Lumisense.Tests.csproj -c Release   # тесты
 | Lyricify.Lyrics.Helper | NetEase Cloud Music и QQ Music (по желанию) |
 | xUnit v3, Microsoft Testing Platform | Тесты |
 
-Иконки: Phosphor (MIT) и Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com). Тексты лицензий — в `Lumisense/Icons/` и `docs/`.
+Иконки: Phosphor (MIT), Font Awesome Free 7 (CC BY 4.0, https://fontawesome.com) и Solar от 480 Design (CC BY 4.0). Тексты лицензий — в `Lumisense/Icons/` и `docs/`.
 
 </details>
 
