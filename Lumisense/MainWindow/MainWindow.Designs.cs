@@ -331,7 +331,7 @@ public partial class MainWindow
         Color Tint(byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
 
         var backdrop = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
-        backdrop.GradientStops.Add(new GradientStop(Tint(0x70), 0.0));
+        backdrop.GradientStops.Add(new GradientStop(Tint(0x54), 0.0));
         backdrop.GradientStops.Add(new GradientStop(Tint(0x28), 0.55));
         backdrop.GradientStops.Add(new GradientStop(Tint(0x0A), 1.0));
         DesignBackdrop.Background = backdrop;
@@ -339,7 +339,7 @@ public partial class MainWindow
         var edge = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
         edge.GradientStops.Add(new GradientStop(Color.FromArgb(0x3A, 0xFF, 0xFF, 0xFF), 0.0));
         edge.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), 0.4));
-        DesignSheet.Background = new SolidColorBrush(Tint(0x38));
+        DesignSheet.Background = new SolidColorBrush(Tint(0x24));
         DesignSheet.BorderBrush = edge;
         DesignSheet.BorderThickness = new Thickness(1, 1, 1, 0);
     }

@@ -175,6 +175,8 @@
                     <TextBlock x:Name="TrackIndexText" Text="{Binding IndexInFolder}"
                                FontSize="11" Opacity="0.5"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Ellipse x:Name="TrackSelectedDisc" Width="24" Height="24" Visibility="Collapsed"
+                             Fill="{DynamicResource AccentFillColorDefaultBrush}" />
                     <local:SvgPathIcon x:Name="TrackPlayIcon" Icon="IconPlay" Size="10"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Visibility="Collapsed" />
@@ -353,8 +355,9 @@
                     <Setter TargetName="TrackPlayIcon" Property="Visibility" Value="Visible" />
                     <Setter TargetName="TrackPlayIcon" Property="Icon" Value="IconAudioWave" />
                     <Setter TargetName="TrackPlayIcon" Property="Size" Value="14" />
-                    <Setter TargetName="TrackPlayIcon" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                    <Setter TargetName="TrackRowTitleText" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <Setter TargetName="TrackSelectedDisc" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="TrackPlayIcon" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                    <Setter TargetName="TrackRowTitleText" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                     <Setter TargetName="TrackPinIcon" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                 </MultiDataTrigger>
             </DataTemplate.Triggers>
@@ -597,7 +600,7 @@
         </Grid.RowDefinitions>
 
         <!-- Вид «Стекло»: размытая обложка за всем интерфейсом (MainWindow.Layouts.cs). В остальных видах скрыта. -->
-        <Image x:Name="GlassBackdrop" Grid.RowSpan="2" Stretch="UniformToFill" Opacity="0.5" IsHitTestVisible="False"
+        <Image x:Name="GlassBackdrop" Grid.RowSpan="2" Stretch="UniformToFill" Opacity="0.32" IsHitTestVisible="False"
                Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality" />
 
         <!-- Фон вида «Центр» лежит вне ContentHost и под заголовком окна, чтобы в квадратном виде доходить до краёв окна, а не до краёв колонки. -->
@@ -948,6 +951,7 @@
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                             <GradientStop Color="#00000000" Offset="0" />
+                            <GradientStop Color="#A8000000" Offset="0.36" />
                             <GradientStop Color="#E6000000" Offset="1" />
                         </LinearGradientBrush>
                     </Border.Background>
@@ -969,7 +973,7 @@
                        TextTrimming="CharacterEllipsis" MaxWidth="360" />
 
             <TextBlock x:Name="TrackArtistText" Text="—"
-                       FontSize="12" Opacity="0.6"
+                       FontSize="12" Opacity="0.84" TextTrimming="CharacterEllipsis" MaxWidth="360"
                        HorizontalAlignment="Center" />
 
             <Border x:Name="TrackStateBadge" CornerRadius="8" Padding="8,3" Margin="0,8,0,0"

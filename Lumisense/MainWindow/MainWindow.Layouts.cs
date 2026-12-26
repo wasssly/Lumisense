@@ -111,8 +111,6 @@ public partial class MainWindow
         AlbumArtPanel.Children.Insert(4, TrackStateBadge);
         foreach (FrameworkElement element in TrackTextElements) element.HorizontalAlignment = HorizontalAlignment.Center;
         TrackTitleText.Margin = new Thickness(0, 12, 0, 2);
-        TrackTitleText.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
-        TrackArtistText.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
     }
 
     // «Компакт»: обложка с текстом стоит у левого края окна ("Left", по умолчанию) или группой по центру ("Center").
@@ -142,9 +140,16 @@ public partial class MainWindow
     private void ApplyPosterLayout(bool on)
     {
         PosterOverlay.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (!on) return;
+        if (!on)
+        {
+            TrackTitleText.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+            TrackArtistText.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+            TrackStateText.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+            return;
+        }
 
         MoveTrackTextTo(PosterOverlayText);
+        TrackStateText.Foreground = Brushes.White;
         TrackTitleText.Foreground = Brushes.White;
         TrackArtistText.Foreground = Brushes.White;
     }
