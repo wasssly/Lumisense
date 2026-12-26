@@ -156,6 +156,17 @@ jobs:
           Move-Item -Path $source -Destination $target -Force
           Write-Host "Prepared versioned Inno Setup asset: $target"
 
+      # Sizes on the run page, so nobody has to download the artifact to compare them with the previous release.
+      - name: Report package sizes
+        shell: pwsh
+        run: |
+          $files = @(Get-Item "Lumisense-${{ steps.ver.outputs.version }}-Setup.exe")
+          $files += Get-ChildItem VelopackReleases -File |
+            Where-Object { $_.Name -like "*.msi" -or $_.Name -like "*-${{ steps.ver.outputs.version }}-*.nupkg" }
+          $rows = $files | ForEach-Object { "| $($_.Name) | $([math]::Round($_.Length / 1MB, 1)) MB |" }
+          $summary = @("### Package sizes", "", "| File | Size |", "|:--|--:|") + $rows
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary -Encoding utf8
+
       - name: Attest build provenance of the installers
         if: github.event_name != 'workflow_dispatch'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
