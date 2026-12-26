@@ -12,6 +12,23 @@ namespace Lumisense.Tests;
 [Collection(StaticManagersCollection.Name)]
 public sealed class SettingsManagerTests : IDisposable
 {
+    [Fact]
+    public void PlayerBackgrounds_DefaultOffAndPreserveExplicitOptIn()
+    {
+        var settings = SettingsManager.Load();
+        Assert.False(settings.CenterControlsBackground);
+        Assert.False(settings.GlassControlsBackground);
+        Assert.False(settings.ControlButtonsBackground);
+        Assert.True(settings.PlayButtonAccentBackground);
+
+        settings.CenterControlsBackground = settings.GlassControlsBackground = settings.ControlButtonsBackground = true;
+        Assert.True(SettingsManager.Save(settings));
+        var loaded = SettingsManager.Load();
+        Assert.True(loaded.CenterControlsBackground);
+        Assert.True(loaded.GlassControlsBackground);
+        Assert.True(loaded.ControlButtonsBackground);
+    }
+
     [Theory]
     [InlineData(0, 144)]
     [InlineData(216, 216)]

@@ -7,7 +7,7 @@ using WpfPanel = System.Windows.Controls.Panel;
 
 namespace Lumisense;
 
-// Особенности видов: Glass — размытая обложка за интерфейсом и кнопки в капсуле, Vinyl — вращающаяся круглая обложка,
+// Особенности видов: Glass — размытая обложка за интерфейсом, Vinyl — вращающаяся круглая обложка,
 // Compact — обложка слева, текст справа, Poster — обложка-баннер на всю ширину с названием поверх.
 public partial class MainWindow
 {
@@ -46,7 +46,6 @@ public partial class MainWindow
         if (on)
         {
             UpdateGlassBackdrop();
-            // Подложку у кнопок можно убрать в настройках: тогда они лежат прямо на размытом фоне.
             bool capsule = _settings.GlassControlsBackground;
             ControlsCapsule.CornerRadius = new CornerRadius(capsule ? 34 : 0);
             ControlsCapsule.Padding = capsule ? new Thickness(14, 8, 14, 8) : new Thickness(0);

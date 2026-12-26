@@ -226,6 +226,17 @@ public partial class SettingsWindow
 
     // Область прокрутки обрезается капсулой с радиусом в половину высоты: при прокрутке пункты не упираются в прямые края,
     // а у неподвижной панели обрезка совпадает со скруглением подсветки крайних пунктов.
+    private void FloatingNavBar_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateFloatingClearance();
+
+    private void UpdateFloatingClearance()
+    {
+        // Отступ внутри содержимого защищал только последнюю строку, при прокрутке карточки заходили под панель.
+        double bottom = FloatingNavBar.Visibility == Visibility.Visible
+            ? FloatingNavBar.ActualHeight + FloatingNavBar.Margin.Bottom - ContentBorder.Margin.Bottom + 12
+            : 0;
+        PART_ContentScroll.Margin = new Thickness(0, 0, 0, bottom);
+    }
+
     private void FloatingNavScroll_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         double width = FloatingNavScroll.ActualWidth, height = FloatingNavScroll.ActualHeight;
@@ -301,9 +312,7 @@ public partial class SettingsWindow
                 break;
         }
 
-        // Страница в плавающем виде получает нижний запас, чтобы последняя карточка не пряталась под панелью.
         ContentBorder.Margin = sidebar ? new Thickness(18, 14, 18, 16) : new Thickness(18, 0, 18, 16);
-        ContentPagesGrid.Margin = style == "FloatingBar" ? new Thickness(46, 40, 46, 128) : new Thickness(46, 40, 46, 44);
 
         // Сбрасываем следы прошлого вида: перекраску иконок и прозрачность подписей, которые ставила плавающая панель.
         foreach (System.Windows.Controls.RadioButton radio in buttons)
@@ -322,6 +331,7 @@ public partial class SettingsWindow
         FloatingNavPanel.ExpandSelected = FloatingLabelsInline;
         FloatingNavPanel.InvalidateProximity();
         FloatingNavBar.CornerRadius = new CornerRadius(FloatingNavPanel.ItemHeight / 2 + 7);
+        UpdateFloatingClearance();
         UpdateFloatingBarMaxWidth();
 
         _lastNavIndex = buttons.FindIndex(radio => radio.IsChecked == true);

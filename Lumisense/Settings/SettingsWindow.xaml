@@ -1319,8 +1319,9 @@
                 <Border x:Name="TopSearchHost" Grid.Column="1" Width="240" Margin="12,0,0,0" VerticalAlignment="Center" />
             </Grid>
 
-            <!-- Плавающая нижняя панель; не занимает места в раскладке, поэтому странице оставляется нижний отступ. -->
+            <!-- Высота панели задаёт нижнюю границу области прокрутки. -->
             <local:SoftShadowBorder x:Name="FloatingNavBar" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed"
+                    SizeChanged="FloatingNavBar_SizeChanged"
                     HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,42" Padding="6"
                     CornerRadius="27" Panel.ZIndex="20" TextOptions.TextRenderingMode="Grayscale" TextOptions.TextHintingMode="Animated"
                     Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"

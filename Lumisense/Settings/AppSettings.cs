@@ -473,12 +473,12 @@ public class AppSettings
     public string CompactCoverAlignment { get; set; } = "Left";
 
     // Вид «Стекло»: показывать ли подложку-капсулу под кнопками управления.
-    public bool GlassControlsBackground { get; set; } = true;
+    public bool GlassControlsBackground { get; set; }
 
     // Вид «Центр»: фон окна и лист плейлиста в цвете обложки; капсула под кнопками управления.
     public bool CenterTintedBackground { get; set; } = true;
 
-    public bool CenterControlsBackground { get; set; } = true;
+    public bool CenterControlsBackground { get; set; }
 
     // Экспериментально: автоподбор тегов и обложки в окне тегов; по умолчанию выключен.
     public bool AutoMetadataEnabled { get; set; }
@@ -489,7 +489,7 @@ public class AppSettings
     public int AutoMetadataSourceFlags { get; set; } = 7;
 
     // Фон у каждой кнопки ряда управления главного окна (плашка под значком), во всех видах.
-    public bool ControlButtonsBackground { get; set; } = true;
+    public bool ControlButtonsBackground { get; set; }
 
     // Кнопка «Пуск/Пауза»: акцентный фон (как раньше) или вид остальных кнопок ряда (по настройке выше).
     public bool PlayButtonAccentBackground { get; set; } = true;
