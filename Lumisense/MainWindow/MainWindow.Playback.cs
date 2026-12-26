@@ -464,23 +464,49 @@ public partial class MainWindow
             return;
         }
 
-        // ScrollIntoView и прокручивает, и заставляет WPF реализовать контейнер виртуализированного списка (иначе ContainerFromItem
-        // вне видимой области вернул бы null).
         long found = Stopwatch.GetTimestamp();
-        // Уже созданную строку новые виды центрируют без ScrollIntoView и UpdateLayout: принудительный пересчёт занимал 60-75 мс.
-        bool realized = IsStudioDesign && listView.ItemContainerGenerator.ContainerFromItem(row) is FrameworkElement { IsArrangeValid: true, ActualHeight: > 0 };
-        if (!realized && (IsStudioDesign || !IsRowFullyVisible(listView, row)))
-            listView.ScrollIntoView(row);
-        long scrolled = Stopwatch.GetTimestamp();
         listView.SelectedItem = row;
         long selected = Stopwatch.GetTimestamp();
-        // UpdateLayout нужен центрированию; замеряется отдельно, потому что подозревается в большей части задержки.
-        if (IsStudioDesign && !realized) listView.UpdateLayout();
-        long laidOut = Stopwatch.GetTimestamp();
-        if (IsStudioDesign) CenterRowInList(listView, row);
-        double totalMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        if (totalMs > 40)
-            Logger.Warn($"Прокрутка плейлиста: поиск строки {Stopwatch.GetElapsedTime(started, found).TotalMilliseconds:0} мс, прокрутка {Stopwatch.GetElapsedTime(found, scrolled).TotalMilliseconds:0} мс, выделение {Stopwatch.GetElapsedTime(scrolled, selected).TotalMilliseconds:0} мс, раскладка {Stopwatch.GetElapsedTime(selected, laidOut).TotalMilliseconds:0} мс, центрирование {Stopwatch.GetElapsedTime(laidOut).TotalMilliseconds:0} мс");
+        listView.IsVisibleChanged -= PlaylistBecameVisible;
+        if (listView.IsVisible)
+            ScrollToPlaylistRow(listView, row);
+        else
+            listView.IsVisibleChanged += PlaylistBecameVisible;
+
+        if (Stopwatch.GetElapsedTime(started).TotalMilliseconds > 40)
+            Logger.Warn($"Прокрутка плейлиста: поиск строки {Stopwatch.GetElapsedTime(started, found).TotalMilliseconds:0} мс, выделение {Stopwatch.GetElapsedTime(found, selected).TotalMilliseconds:0} мс, прокрутка {Stopwatch.GetElapsedTime(selected).TotalMilliseconds:0} мс");
+    }
+
+    private void PlaylistBecameVisible(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.ListView { IsVisible: true } listView) return;
+        listView.IsVisibleChanged -= PlaylistBecameVisible;
+        if (listView.SelectedItem is PlaylistTrackRow row)
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => ScrollToPlaylistRow(listView, row));
+    }
+
+    private void ScrollToPlaylistRow(System.Windows.Controls.ListView listView, PlaylistTrackRow row)
+    {
+        if (!listView.IsVisible || !ReferenceEquals(listView.SelectedItem, row)) return;
+        if (!IsStudioDesign)
+        {
+            if (!IsRowFullyVisible(listView, row)) listView.ScrollIntoView(row);
+            return;
+        }
+
+        if (listView.ItemContainerGenerator.ContainerFromItem(row) is FrameworkElement { IsArrangeValid: true, ActualHeight: > 0 })
+        {
+            CenterRowInList(listView, row);
+            return;
+        }
+
+        // Виртуализированная строка появится после раскладки WPF. UpdateLayout здесь блокировал смену трека.
+        listView.ScrollIntoView(row);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () =>
+        {
+            if (IsStudioDesign && listView.IsVisible && ReferenceEquals(listView.SelectedItem, row))
+                CenterRowInList(listView, row);
+        });
     }
 
     // ScrollIntoView на виртуализированном списке стоит 60-120 мс даже когда строка уже на экране.
@@ -500,10 +526,14 @@ public partial class MainWindow
         if (listView.ItemContainerGenerator.ContainerFromItem(row) is not FrameworkElement container) return;
         if (FindVisualChild<System.Windows.Controls.ScrollViewer>(listView) is not { ViewportHeight: > 0 } scroller) return;
 
+        if (!container.IsDescendantOf(scroller)) return;
         double top = container.TranslatePoint(new Point(0, 0), scroller).Y;
-        double shift = top - (scroller.ViewportHeight - container.ActualHeight) / 2;
-        if (Math.Abs(shift) > 1) scroller.ScrollToVerticalOffset(scroller.VerticalOffset + shift);
+        double offset = CenteredPlaylistOffset(scroller.VerticalOffset, top, container.ActualHeight, scroller.ViewportHeight, scroller.ScrollableHeight);
+        if (Math.Abs(offset - scroller.VerticalOffset) > 1) scroller.ScrollToVerticalOffset(offset);
     }
+
+    internal static double CenteredPlaylistOffset(double offset, double rowTop, double rowHeight, double viewport, double scrollableHeight) =>
+        Math.Clamp(offset + rowTop - (viewport - rowHeight) / 2, 0, scrollableHeight);
 
     private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
     {
