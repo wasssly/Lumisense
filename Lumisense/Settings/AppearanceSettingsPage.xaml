@@ -645,10 +645,10 @@
                     <Border Style="{StaticResource SettingsRowStyle}">
                         <StackPanel>
                             <WrapPanel Margin="0,0,0,8">
-                                <TextBlock Text="Анимации" Style="{StaticResource SettingsFieldLabelStyle}" />
+                                <TextBlock Text="Анимации" Style="{StaticResource SettingsFieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
                                 <local:SettingBadge Kind="New" Key="SmoothScrollAreas" Margin="8,0,0,0" />
+                                <local:HelpHint Margin="8,0,0,0" Text="Галочки показывают, где анимации работают. Верхняя включает или выключает все сразу; когда выключено всё, это «Снизить движение». Воспроизведение и управление не меняются." />
                             </WrapPanel>
-                            <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Галочки показывают, где анимации работают. Верхняя включает или выключает все сразу; когда выключено всё, это «Снизить движение». Воспроизведение и управление не меняются." />
                             <Border CornerRadius="10" Padding="14,12" Background="{DynamicResource ControlFillColorTertiaryBrush}">
                                 <StackPanel>
                                     <CheckBox x:Name="AnimationsMasterCheckBox" Content="Все анимации" IsThreeState="True" Margin="0"

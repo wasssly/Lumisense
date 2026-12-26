@@ -772,9 +772,8 @@
                                     <WrapPanel>
                                         <TextBlock Text="Показывать строки песни в свёрнутом острове сразу" Style="{StaticResource SettingsRowTitleStyle}" />
                                         <local:SettingBadge Kind="New" Key="IslandCompactLyricsAuto" Margin="8,0,0,0" />
+                                        <local:HelpHint Margin="8,0,0,0" Text="Синхронный текст появляется в свёрнутом острове сам, без нажатия кнопки текста. Если у трека нет синхронного текста, остров остаётся обычным." />
                                     </WrapPanel>
-                                    <TextBlock Text="Синхронный текст появляется в свёрнутом острове сам, без нажатия кнопки текста. Если у трека нет синхронного текста, остров остаётся обычным."
-                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandCompactLyricsAutoCheckBox" AutomationProperties.Name="Показывать строки песни в свёрнутом острове сразу"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
@@ -806,9 +805,8 @@
                                     <WrapPanel VerticalAlignment="Center">
                                         <TextBlock Text="Листание текста песни колесом" Style="{StaticResource SettingsRowTitleStyle}" />
                                         <local:SettingBadge Kind="New" Key="IslandWheelBrowseLyrics" Margin="8,0,0,0" />
+                                        <local:HelpHint Margin="8,0,0,0" Text="В раскрытом острове колесо над строками синхронного текста листает его (одна строка за щелчок), с зажатым Alt — над всем островом. Через 3 секунды без прокрутки текст возвращается к играющей строке." />
                                     </WrapPanel>
-                                    <TextBlock Text="В раскрытом острове колесо над строками синхронного текста листает его (одна строка за щелчок), с зажатым Alt — над всем островом. Через 3 секунды без прокрутки текст возвращается к играющей строке."
-                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandWheelBrowseLyricsCheckBox" AutomationProperties.Name="Листание текста песни колесом"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />
@@ -842,9 +840,8 @@
                                     <WrapPanel>
                                         <TextBlock Text="Подсветка слов в тексте песни" Style="{StaticResource SettingsRowTitleStyle}" />
                                         <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
+                                        <local:HelpHint Margin="8,0,0,0" Text="Слова подсвечиваются приблизительно: в тексте песни нет точных таймингов слов, поэтому время строки делится между словами по их длине. Подсветка может чуть опережать голос или отставать от него." />
                                     </WrapPanel>
-                                    <TextBlock Text="Слова подсвечиваются приблизительно: в тексте песни нет точных таймингов слов, поэтому время строки делится между словами по их длине. Подсветка может чуть опережать голос или отставать от него."
-                                               Style="{StaticResource SettingsHelperTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="IslandReadAlongCheckBox" AutomationProperties.Name="Подсветка слов в тексте песни"
                                 Checked="IslandOption_Changed" Unchecked="IslandOption_Changed" />

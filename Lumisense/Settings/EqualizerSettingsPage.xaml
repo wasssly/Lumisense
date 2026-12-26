@@ -42,18 +42,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Запоминать звук для каждого устройства">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=DeviceSoundProfilesCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Эквалайзер и баланс сохраняются отдельно для наушников, колонок и других устройств и подставляются при переключении выхода. Новое устройство начинает с текущих значений." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Запоминать звук для каждого устройства">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=DeviceSoundProfilesCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Эквалайзер и баланс сохраняются отдельно для наушников, колонок и других устройств и подставляются при переключении выхода. Новое устройство начинает с текущих значений." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="DeviceSoundProfilesCheckBox"
                             AutomationProperties.Name="Запоминать звук для каждого устройства"
@@ -68,18 +70,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Авто-преамп (защита от перегрузки)">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=EqualizerAutoHeadroomCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Снижает общую громкость на величину максимального подъёма эквалайзера, чтобы подъёмы не приводили к искажениям. Поэтому если поднять все полосы на одинаковую величину, громкость не изменится: общий подъём компенсируется. Выключите, если нужна именно большая громкость." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Авто-преамп (защита от перегрузки)">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=EqualizerAutoHeadroomCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Снижает общую громкость на величину максимального подъёма эквалайзера, чтобы подъёмы не приводили к искажениям. Поэтому если поднять все полосы на одинаковую величину, громкость не изменится: общий подъём компенсируется. Выключите, если нужна именно большая громкость." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="EqualizerAutoHeadroomCheckBox"
                             AutomationProperties.Name="Авто-преамп (защита от перегрузки)"

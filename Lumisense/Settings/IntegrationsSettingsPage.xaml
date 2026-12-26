@@ -18,18 +18,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Discord Rich Presence">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=DiscordRichPresenceEnabledCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Показывает активность Lumisense в профиле Discord через локальное соединение. Discord и обмен статусами должны быть включены в самом клиенте Discord." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Discord Rich Presence">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=DiscordRichPresenceEnabledCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Показывает активность Lumisense в профиле Discord через локальное соединение. Discord и обмен статусами должны быть включены в самом клиенте Discord." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="DiscordRichPresenceEnabledCheckBox" AutomationProperties.Name="Discord Rich Presence"
                             Checked="DiscordRichPresenceEnabledCheckBox_Changed"
@@ -132,8 +134,8 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <local:SettingBadge Kind="New" Key="DiscordShowWhenPaused" Margin="8,0,0,0" />
+                                    <local:HelpHint Margin="8,0,0,0" Text="Выключено: на паузе активность убирается из профиля и возвращается с продолжением воспроизведения. Включено: статус остаётся с пометкой «На паузе», но Discord продолжает показывать идущий счётчик времени." />
                                 </WrapPanel>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Выключено: на паузе активность убирается из профиля и возвращается с продолжением воспроизведения. Включено: статус остаётся с пометкой «На паузе», но Discord продолжает показывать идущий счётчик времени." TextWrapping="Wrap" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="DiscordRichPresenceShowWhenPausedCheckBox"
                             AutomationProperties.Name="Показывать активность на паузе"

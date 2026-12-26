@@ -28,8 +28,10 @@
                     </Border>
                     <Border Style="{StaticResource SettingsRowStyle}">
                         <StackPanel>
-                            <TextBlock Margin="0,0,0,8" Text="Пресет оформления" Style="{StaticResource SettingsFieldLabelStyle}" />
-                            <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Пресет задаёт сразу всё оформление текста песни: размеры, эффект, размытие, выравнивание, режим и переход. Если после выбора что-то поменять вручную, пресет станет «Своими настройками». Свои пресеты можно сохранить под любым именем." TextWrapping="Wrap" />
+                            <WrapPanel>
+                                <TextBlock Text="Пресет оформления" Style="{StaticResource SettingsFieldLabelStyle}" Margin="0" VerticalAlignment="Center" />
+                                <local:HelpHint Margin="8,0,0,0" Text="Пресет задаёт сразу всё оформление текста песни: размеры, эффект, размытие, выравнивание, режим и переход. Если после выбора что-то поменять вручную, пресет станет «Своими настройками». Свои пресеты можно сохранить под любым именем." />
+                            </WrapPanel>
                             <Grid Margin="0,10,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -52,18 +54,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Переход между строками">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=LyricsTransitionCombo}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Как строки меняются при смене активной: прокрутка, длительность и волна по строкам ниже. «Как в Apple Music» ставит активную строку выше центра и пускает волну по строкам ниже." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Переход между строками">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=LyricsTransitionCombo}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Как строки меняются при смене активной: прокрутка, длительность и волна по строкам ниже. «Как в Apple Music» ставит активную строку выше центра и пускает волну по строкам ниже." />
+                                </WrapPanel>
                             </StackPanel>
                             <ComboBox Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" x:Name="LyricsTransitionCombo" AutomationProperties.Name="Переход между строками" MinWidth="260"
                                       SelectionChanged="LyricsTransitionCombo_SelectionChanged">

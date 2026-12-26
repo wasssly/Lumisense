@@ -42,18 +42,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Логарифмическая регулировка громкости">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=LogarithmicVolumeCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Ползунок громкости меняет уровень так, как его воспринимает слух: заметный на глаз ход в начале и в конце шкалы звучит одинаково плавно, без резкого скачка на малой громкости." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Логарифмическая регулировка громкости">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=LogarithmicVolumeCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Ползунок громкости меняет уровень так, как его воспринимает слух: заметный на глаз ход в начале и в конце шкалы звучит одинаково плавно, без резкого скачка на малой громкости." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="LogarithmicVolumeCheckBox" AutomationProperties.Name="Логарифмическая регулировка громкости"
                             Checked="LogarithmicVolumeCheckBox_Changed" Unchecked="LogarithmicVolumeCheckBox_Changed" />
@@ -190,18 +192,21 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Режим WASAPI">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=WasapiModeCombo}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Монопольный режим отдаёт устройство целиком Lumisense — другие приложения на время воспроизведения теряют звук на этом устройстве. Поддерживается не всеми звуковыми картами: если устройство откажется работать в этом режиме, Lumisense автоматически вернётся к общему." TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Режим WASAPI">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=WasapiModeCombo}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0"
+                                                    Text="Монопольный режим отдаёт устройство целиком Lumisense — другие приложения на время воспроизведения теряют звук на этом устройстве. Поддерживается не всеми звуковыми картами: если устройство откажется работать в этом режиме, Lumisense автоматически вернётся к общему." />
+                                </StackPanel>
                             </StackPanel>
                             <ComboBox Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" x:Name="WasapiModeCombo" AutomationProperties.Name="Режим WASAPI" SelectionChanged="WasapiModeCombo_SelectionChanged" MinWidth="300">
                                 <ComboBoxItem Content="Общий (Shared)" Tag="Shared" />
@@ -216,18 +221,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Размер буфера">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=WasapiLatencyCombo}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Чем больше буфер, тем реже звук щёлкает, когда процессор загружен почти полностью; пауза и перемотка при этом срабатывают на доли секунды позже. При смене значения звук на мгновение прервётся." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Размер буфера">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=WasapiLatencyCombo}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Чем больше буфер, тем реже звук щёлкает, когда процессор загружен почти полностью; пауза и перемотка при этом срабатывают на доли секунды позже. При смене значения звук на мгновение прервётся." />
+                                </WrapPanel>
                             </StackPanel>
                             <ComboBox Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" x:Name="WasapiLatencyCombo" AutomationProperties.Name="Размер буфера WASAPI" SelectionChanged="WasapiLatencyCombo_SelectionChanged" MinWidth="300">
                                 <ComboBoxItem Content="Малая задержка (60 мс)" Tag="60" />
@@ -243,18 +250,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Повышенный приоритет плеера">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=RaisePlaybackPriorityCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Плеер получает процессор раньше фоновых программ, поэтому при загрузке под 100% звук щёлкает реже. Остальные программы от этого не страдают заметно." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Повышенный приоритет плеера">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=RaisePlaybackPriorityCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Плеер получает процессор раньше фоновых программ, поэтому при загрузке под 100% звук щёлкает реже. Остальные программы от этого не страдают заметно." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="RaisePlaybackPriorityCheckBox" AutomationProperties.Name="Повышенный приоритет плеера"
                             Checked="RaisePlaybackPriorityCheckBox_Changed" Unchecked="RaisePlaybackPriorityCheckBox_Changed" />
@@ -315,18 +324,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Никогда не запускать трек при старте">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=NeverAutoPlayLastTrackOnStartupCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="По умолчанию Lumisense продолжает трек с сохранённой позиции, только если он играл при закрытии приложения. С этой настройкой трек всё равно откроется, но останется на паузе." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Никогда не запускать трек при старте">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=NeverAutoPlayLastTrackOnStartupCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="По умолчанию Lumisense продолжает трек с сохранённой позиции, только если он играл при закрытии приложения. С этой настройкой трек всё равно откроется, но останется на паузе." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="NeverAutoPlayLastTrackOnStartupCheckBox"
                             AutomationProperties.Name="Никогда не запускать трек при старте"
@@ -404,18 +415,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Сохранять очередь «Играть следующим» между запусками">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=SaveQueueBetweenRestartsCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="По умолчанию очередь не переживает перезапуск приложения. Если включить — она сохранится и восстановится при следующем запуске (пропавшие с диска файлы будут тихо убраны)." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Сохранять очередь «Играть следующим» между запусками">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=SaveQueueBetweenRestartsCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="По умолчанию очередь не переживает перезапуск приложения. Если включить — она сохранится и восстановится при следующем запуске (пропавшие с диска файлы будут тихо убраны)." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="SaveQueueBetweenRestartsCheckBox" AutomationProperties.Name="Сохранять очередь «Играть следующим» между запусками"
                             Checked="SaveQueueBetweenRestartsCheckBox_Changed" Unchecked="SaveQueueBetweenRestartsCheckBox_Changed" />
@@ -436,18 +449,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Автоматически обновлять папки плейлиста">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=AutoRefreshPlaylistFoldersCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Новые аудиофайлы, появившиеся в добавленных папках, сами попадают в плейлист (и при запуске, и пока плеер открыт). Если выключить, плейлист меняется только когда вы добавляете файлы и папки вручную." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Автоматически обновлять папки плейлиста">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=AutoRefreshPlaylistFoldersCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Новые аудиофайлы, появившиеся в добавленных папках, сами попадают в плейлист (и при запуске, и пока плеер открыт). Если выключить, плейлист меняется только когда вы добавляете файлы и папки вручную." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="AutoRefreshPlaylistFoldersCheckBox" AutomationProperties.Name="Автоматически обновлять папки плейлиста"
                             Checked="AutoRefreshPlaylistFoldersCheckBox_Changed" Unchecked="AutoRefreshPlaylistFoldersCheckBox_Changed" />
@@ -469,18 +484,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="ReplayGain">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=ReplayGainCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Выравнивает субъективную громкость между треками по тегам REPLAYGAIN_TRACK_GAIN, если они есть в файле — без этого более тихо смастеренные треки в одном плейлисте с громкими звучат заметно тише. У треков без таких тегов ничего не меняется." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="ReplayGain">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=ReplayGainCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Выравнивает субъективную громкость между треками по тегам REPLAYGAIN_TRACK_GAIN, если они есть в файле — без этого более тихо смастеренные треки в одном плейлисте с громкими звучат заметно тише. У треков без таких тегов ничего не меняется." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="ReplayGainCheckBox" AutomationProperties.Name="ReplayGain"
                             Checked="ReplayGainCheckBox_Changed" Unchecked="ReplayGainCheckBox_Changed" />
@@ -493,18 +510,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Измерять громкость файлов без тегов">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=LoudnessScanCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Если в файле нет ReplayGain-тегов, плеер сам измеряет его громкость по стандарту EBU R128 в фоне, пока трек играет, запоминает результат и выравнивает файл до уровня −18 LUFS. Первый раз громкость может слегка скакнуть, когда измерение закончится." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Измерять громкость файлов без тегов">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=LoudnessScanCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Если в файле нет ReplayGain-тегов, плеер сам измеряет его громкость по стандарту EBU R128 в фоне, пока трек играет, запоминает результат и выравнивает файл до уровня −18 LUFS. Первый раз громкость может слегка скакнуть, когда измерение закончится." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="LoudnessScanCheckBox" AutomationProperties.Name="Измерять громкость файлов без тегов"
                             Checked="LoudnessScanCheckBox_Changed" Unchecked="LoudnessScanCheckBox_Changed" />
@@ -517,18 +536,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Альбомный режим">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=ReplayGainAlbumCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Берёт громкость альбома, чтобы сохранить разницу между тихими и громкими треками внутри альбома. Если альбомного тега нет, используется трековый." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Альбомный режим">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=ReplayGainAlbumCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Берёт громкость альбома, чтобы сохранить разницу между тихими и громкими треками внутри альбома. Если альбомного тега нет, используется трековый." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="ReplayGainAlbumCheckBox" AutomationProperties.Name="Альбомный режим"
                             Checked="ReplayGainAlbumCheckBox_Changed" Unchecked="ReplayGainAlbumCheckBox_Changed" />
@@ -649,8 +670,10 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Кроссфейд при автопереходе" Style="{StaticResource SettingsRowTitleStyle}" />
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Конец трека плавно уходит, а следующий нарастает поверх (0 — выключено). Только при автопереходе, ручное переключение остаётся как есть. Следующий трек готовится заранее так же, как при переходе без паузы." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Кроссфейд при автопереходе" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:HelpHint Margin="8,0,0,0" Text="Конец трека плавно уходит, а следующий нарастает поверх (0 — выключено). Только при автопереходе, ручное переключение остаётся как есть. Следующий трек готовится заранее так же, как при переходе без паузы." />
+                                </WrapPanel>
                             </StackPanel>
                             <Grid Grid.Column="1" Width="340" VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
@@ -714,8 +737,8 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <local:SettingBadge Kind="Beta" Margin="8,0,0,0" />
+                                    <local:HelpHint Margin="8,0,0,0" Text="Следующий трек открывается заранее и подхватывается без остановки звука: живые альбомы и сведённые подряд записи идут без провала. Работает при автопереходе, даже если у треков разная частота дискретизации (моно и стерео тоже сочетаются); при повторе одного трека и после ручного выбора переход обычный." />
                                 </WrapPanel>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Следующий трек открывается заранее и подхватывается без остановки звука: живые альбомы и сведённые подряд записи идут без провала. Работает при автопереходе, даже если у треков разная частота дискретизации (моно и стерео тоже сочетаются); при повторе одного трека и после ручного выбора переход обычный." TextWrapping="Wrap" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="GaplessCheckBox" AutomationProperties.Name="Переход между треками без паузы"
                             Checked="GaplessCheckBox_Changed" Unchecked="GaplessCheckBox_Changed" />
@@ -811,8 +834,10 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Кроссфид для наушников" Style="{StaticResource SettingsRowTitleStyle}" />
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Подмешивает к каждому уху приглушённый низкочастотный сигнал другого канала, как это слышно с колонок: звук меньше ощущается «внутри головы» на записях с резко разведёнными каналами. 0% — выключен." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Кроссфид для наушников" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:HelpHint Margin="8,0,0,0" Text="Подмешивает к каждому уху приглушённый низкочастотный сигнал другого канала, как это слышно с колонок: звук меньше ощущается «внутри головы» на записях с резко разведёнными каналами. 0% — выключен." />
+                                </WrapPanel>
                             </StackPanel>
                             <Grid Grid.Column="1" Width="340" VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
@@ -840,8 +865,10 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Тонкомпенсация громкости" Style="{StaticResource SettingsRowTitleStyle}" />
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="На малой громкости слух хуже слышит низы и верха, поэтому плеер поднимает их тем сильнее, чем тише ползунок громкости. Выше примерно −6 дБ ничего не меняется. 0% — выключена." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Тонкомпенсация громкости" Style="{StaticResource SettingsRowTitleStyle}" />
+                                    <local:HelpHint Margin="8,0,0,0" Text="На малой громкости слух хуже слышит низы и верха, поэтому плеер поднимает их тем сильнее, чем тише ползунок громкости. Выше примерно −6 дБ ничего не меняется. 0% — выключена." />
+                                </WrapPanel>
                             </StackPanel>
                             <Grid Grid.Column="1" Width="340" VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
@@ -877,18 +904,20 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <TextBlock Text="Защита от клиппинга (лимитер)">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsEnabled, ElementName=LimiterCheckBox}" Value="False">
-                                                    <Setter Property="Opacity" Value="0.45" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Style="{StaticResource SettingsHelperTextStyle}" Margin="0,4,0,0" Text="Прозрачно ослабляет только те пики, что выходят за 0 dBFS, например при подъёмах эквалайзера или громком ReplayGain. На обычный звук не влияет. Добавляет задержку около 2 мс." TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <TextBlock Text="Защита от клиппинга (лимитер)">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsRowTitleStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled, ElementName=LimiterCheckBox}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <local:HelpHint Margin="8,0,0,0" Text="Прозрачно ослабляет только те пики, что выходят за 0 dBFS, например при подъёмах эквалайзера или громком ReplayGain. На обычный звук не влияет. Добавляет задержку около 2 мс." />
+                                </WrapPanel>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="LimiterCheckBox" AutomationProperties.Name="Защита от клиппинга (лимитер)"
                             Checked="LimiterCheckBox_Changed" Unchecked="LimiterCheckBox_Changed" />
