@@ -287,7 +287,7 @@ public sealed class DiscordRichPresenceManager : IDisposable
         {
             StatusDisplay = settings.DiscordRichPresenceShowTrackInfo ? StatusDisplayType.Details : StatusDisplayType.Name,
             Details = settings.DiscordRichPresenceShowTrackInfo
-                ? FormatText(title, " · Lumisense")
+                ? FormatText(title, "")
                 : "Lumisense",
             State = settings.DiscordRichPresenceShowTrackInfo && !string.IsNullOrWhiteSpace(artist)
                 ? FormatText(artist, isPlaying ? "" : " · На паузе")

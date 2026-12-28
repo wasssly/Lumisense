@@ -4,14 +4,16 @@ namespace Lumisense.Tests;
 
 public sealed class DiscordPauseActivityTests
 {
-    [Fact]
-    public void CompactStatusShowsOnlyTitleAndPlayer()
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "https://example.com/cover.jpg")]
+    public void CardAndCompactStatusShareUnbrandedTitle(bool playing, string? cover)
     {
         var settings = new AppSettings { DiscordRichPresenceShowTrackInfo = true };
-        var presence = DiscordRichPresenceManager.BuildPresence(settings, "Бездна", "Артист", true, 0, 60, null);
+        var presence = DiscordRichPresenceManager.BuildPresence(settings, "Нойман", "Cakeboy", playing, 0, 60, cover);
         Assert.Equal(DiscordRPC.StatusDisplayType.Details, presence.StatusDisplay);
-        Assert.Equal("Бездна · Lumisense", presence.Details);
-        Assert.Equal("Артист", presence.State);
+        Assert.Equal("Нойман", presence.Details);
+        Assert.Equal(playing ? "Cakeboy" : "Cakeboy · На паузе", presence.State);
     }
 
     [Fact]
@@ -25,12 +27,12 @@ public sealed class DiscordPauseActivityTests
     }
 
     [Fact]
-    public void LongUnicodeMetadataKeepsSuffixesAndWholeCharacters()
+    public void LongUnicodeMetadataKeepsPauseSuffixAndWholeCharacters()
     {
         var settings = new AppSettings { DiscordRichPresenceShowTrackInfo = true };
-        string value = new string('Я', 57) + "🎧🎧🎧";
+        string value = new string('Я', 57) + "🎧🎧🎧🎧";
         var presence = DiscordRichPresenceManager.BuildPresence(settings, value, value, false, 0, 60, null);
-        Assert.Equal(new string('Я', 57) + " · Lumisense", presence.Details);
+        Assert.Equal(new string('Я', 57) + "🎧🎧🎧", presence.Details);
         Assert.EndsWith(" · На паузе", presence.State);
         Assert.DoesNotContain("�", presence.State);
         Assert.True(System.Text.Encoding.UTF8.GetByteCount(presence.State!) <= 128);
