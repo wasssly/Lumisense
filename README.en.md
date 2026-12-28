@@ -29,7 +29,7 @@ Your music stays on your disk: no streaming, no accounts, no subscriptions.
   <b>Now Playing</b> · Full-screen synced lyrics
 </p>
 
-<details>
+<details open>
 <summary><b>14 more screenshots of the player, library, queue and settings</b></summary>
 
 <table>
@@ -156,6 +156,7 @@ A manual track pick, switching folders on or off and changing the playlist do no
 - **Favorites:** a separate view; the heart animation is "Fill", "Sparks", "Ring" or off.
 - **Unavailable files** stay in the playlist, and their list is shown right in the player window: you can find a replacement or remove only the entry; files are never deleted from the disk.
 - **Tags and covers:** an editor for tags, properties and cover art; badges with format, bitrate, sample rate and file size. Experimental automatic tag and cover lookup works for a track and for a whole folder; the unofficial Yandex Music and YouTube Music are switched on separately; NetEase Cloud Music is available too. You can choose which tracks get which tags. A file can be renamed by its tags.
+  - Use “+” to add one artist per field. Keep a name such as `Tyler, The Creator` in a single field. Lumisense saves artist boundaries in an extra tag. If another editor removes it, commas will separate artists again.
 - **Cover search:** iTunes, Deezer and MusicBrainz; the unofficial Yandex Music, Genius and SoundCloud are off by default. Results are cached locally.
 - **Track context menu:** the order of items is changed by dragging, unneeded ones can be hidden.
 - **File names:** template-based normalization.
