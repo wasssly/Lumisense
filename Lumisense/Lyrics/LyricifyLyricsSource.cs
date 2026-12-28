@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net.Http;
 using System.Text.RegularExpressions;
 using Lyricify.Lyrics.Helpers;
 using Lyricify.Lyrics.Models;
@@ -18,7 +19,8 @@ internal static class LyricifyLyricsSource
     // Китайские серверы иногда отвечают очень медленно; без предела один зависший источник тормозил бы весь поиск.
     private static readonly TimeSpan SourceTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(30);
-    private static readonly ConcurrentDictionary<string, CachedSearch> SearchCache = new();
+    private const int CacheCapacity = 128;
+    private static readonly Dictionary<string, CachedSearch> SearchCache = new();
 
     private sealed record CachedSearch(DateTime StoredAtUtc, IReadOnlyList<OnlineLyricsResult> Results);
     private static readonly Regex TimestampRegex = LyricsTextHygiene.Timestamp;
@@ -74,7 +76,7 @@ internal static class LyricifyLyricsSource
         Task<IReadOnlyList<OnlineLyricsResult>> lrcMuxSearch = Wants(LrcMuxLyricsSource.SourceName)
             ? LrcMuxLyricsSource.SearchAsync(title, artist, token) : NoResults;
         Task<IReadOnlyList<OnlineLyricsResult>> unisonSearch = Wants(UnisonLyricsSource.SourceName)
-            ? UnisonLyricsSource.SearchAsync(title, artist, token) : NoResults;
+            ? UnisonLyricsSource.SearchAsync(title, artist, onlySource is not null, token) : NoResults;
 
         IReadOnlyList<OnlineLyricsResult>[] groups = await Task.WhenAll(
             neteaseSearch, qqSearch, kugouSearch, paxsenixSearch, betterSearch, binimumSearch, lyricsPlusSearch, deezerSearch, lrcMuxSearch, unisonSearch).ConfigureAwait(false);
@@ -92,8 +94,11 @@ internal static class LyricifyLyricsSource
         // Удачный ответ запоминается: китайские серверы отвечают нестабильно (лимиты на частые запросы, таймауты), и повторный
         // поиск того же трека раньше мог ничего не найти, хотя минуту назад текст нашёлся.
         string cacheKey = $"{sourceName}|{metadata.Title}|{string.Join(';', metadata.Artists ?? [])}".ToLowerInvariant();
-        if (SearchCache.TryGetValue(cacheKey, out CachedSearch? cached) && DateTime.UtcNow - cached.StoredAtUtc < CacheLifetime)
-            return cached.Results;
+        lock (SearchCache)
+        {
+            if (SearchCache.TryGetValue(cacheKey, out var cached) && DateTime.UtcNow - cached.StoredAtUtc < CacheLifetime)
+                return cached.Results;
+        }
 
         // Две попытки: сбой или таймаут источника часто временные. Пустой ответ без ошибки — «действительно не найдено»,
         // его не повторяем.
@@ -117,7 +122,12 @@ internal static class LyricifyLyricsSource
                 LyricsSourceHealth.Success(sourceName);
                 if (results.Count == 0) return Array.Empty<OnlineLyricsResult>();
 
-                SearchCache[cacheKey] = new CachedSearch(DateTime.UtcNow, results);
+                lock (SearchCache)
+                {
+                    if (SearchCache.Count >= CacheCapacity && !SearchCache.ContainsKey(cacheKey))
+                        SearchCache.Remove(SearchCache.MinBy(pair => pair.Value.StoredAtUtc).Key);
+                    SearchCache[cacheKey] = new CachedSearch(DateTime.UtcNow, results);
+                }
                 return results;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -147,6 +157,7 @@ internal static class LyricifyLyricsSource
         CancellationToken sourceToken, CancellationToken token)
     {
         int failures = 0, timeouts = 0;
+        var retry = new ConcurrentQueue<ISearchResult>();
         async Task<OnlineLyricsResult?> LoadSafeAsync(ISearchResult result)
         {
             try
@@ -164,6 +175,8 @@ internal static class LyricifyLyricsSource
             }
             catch (Exception ex)
             {
+                if (sourceName == SourceName && ex is HttpRequestException { StatusCode: null })
+                    retry.Enqueue(result);
                 Interlocked.Increment(ref failures);
                 Logger.Info($"Текст {sourceName} не получен: {ex.Message}");
                 return null;
@@ -175,6 +188,17 @@ internal static class LyricifyLyricsSource
         var results = loaded.OfType<OnlineLyricsResult>().ToList();
         // Таймаут отдельного варианта не отменяет тексты, которые уже успели загрузиться.
         if (results.Count > 0) return results;
+        // При обрыве соединения повторяем только загрузку текста, сохраняя уже найденные ID.
+        if (timeouts == 0 && !retry.IsEmpty)
+        {
+            await Task.Delay(250, sourceToken).ConfigureAwait(false);
+            var pending = retry.ToArray();
+            failures -= pending.Length;
+            var recovered = await Task.WhenAll(pending.Select(LoadSafeAsync)).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            results.AddRange(recovered.OfType<OnlineLyricsResult>());
+            if (results.Count > 0) return results;
+        }
         if (timeouts > 0) throw new OperationCanceledException(sourceToken);
         if (failures > 0) throw new InvalidOperationException("тексты найденных вариантов не загрузились");
         return results;

@@ -3,6 +3,11 @@ namespace Lumisense;
 // Источник, который несколько раз подряд не ответил, на время выпадает из опроса: иначе каждая смена трека ждёт его таймаут.
 internal static class LyricsSourceHealth
 {
+    internal const string Itunes = "iTunes Search";
+
+    internal static bool IsRejection(Exception ex) =>
+        ex is System.Net.Http.HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests };
+
     private const int FailuresBeforePause = 3;
     private static readonly int[] PauseMinutes = [2, 5, 10, 15];
     private static readonly Dictionary<string, (int Failures, int Pauses, long PausedUntil)> State = new(StringComparer.OrdinalIgnoreCase);

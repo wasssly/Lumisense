@@ -50,8 +50,8 @@ public static class CoverArtProviders
 
     internal static void ReportRejection(string key, Exception ex)
     {
-        if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests })
-            LyricsSourceHealth.Failure(key, pauseImmediately: key == GeniusHealthKey);
+        if (LyricsSourceHealth.IsRejection(ex))
+            LyricsSourceHealth.Failure(key, pauseImmediately: key is GeniusHealthKey or LyricsSourceHealth.Itunes);
     }
 
     // MusicBrainz отвечает 503 (иногда 429), когда лимит исчерпан: он считается на всех пользователей с одним User-Agent,
@@ -102,13 +102,17 @@ public static class CoverArtProviders
 
     public static async Task<List<ArtResult>> SearchItunesAsync(string query, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+        if (LyricsSourceHealth.IsPaused(LyricsSourceHealth.Itunes)) return [];
         try
         {
             var url = $"https://itunes.apple.com/search?term={Uri.EscapeDataString(query)}&entity=song&limit=16";
             using var response = await Http.GetAsync(url, token);
             response.EnsureSuccessStatusCode();
             var json = Encoding.UTF8.GetString(await ReadBytesWithLimitAsync(response.Content, MaxApiJsonBytes, token));
-            return ParseItunesResults(json);
+            var results = ParseItunesResults(json);
+            LyricsSourceHealth.Success(LyricsSourceHealth.Itunes);
+            return results;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -116,6 +120,7 @@ public static class CoverArtProviders
         }
         catch (Exception ex)
         {
+            ReportRejection(LyricsSourceHealth.Itunes, ex);
             Logger.Warn($"Поиск обложки, iTunes: {ex.Message}");
             // Любой сбой источника (сеть, JSON, таймаут) не роняет поиск: остальные источники ещё могут найти обложку.
             return new List<ArtResult>();
@@ -559,7 +564,7 @@ public static class CoverArtProviders
 
     // Cover Art Archive отдаёт 404 для релизов без обложки в архиве — это нормальный, ожидаемый
     // исход (не у каждого релиза MusicBrainz есть скан обложки), а не ошибка сети.
-    private static async Task<ArtResult?> TryGetCoverArtArchiveFrontAsync(string releaseId, string label, CancellationToken token)
+    internal static async Task<ArtResult?> TryGetCoverArtArchiveFrontAsync(string releaseId, string label, CancellationToken token)
     {
         try
         {

@@ -24,9 +24,14 @@ internal static class PaxsenixLyricsSource
 
     internal sealed record ItunesSong(long TrackId, string Title, string Artist, string Album, double DurationSeconds);
 
-    public static async Task<IReadOnlyList<OnlineLyricsResult>> SearchAsync(string title, string artist, CancellationToken token)
+    public static Task<IReadOnlyList<OnlineLyricsResult>> SearchAsync(string title, string artist, CancellationToken token) =>
+        SearchAsync(title, artist, token, Http);
+
+    internal static async Task<IReadOnlyList<OnlineLyricsResult>> SearchAsync(string title, string artist, CancellationToken token, HttpClient http)
     {
-        if (string.IsNullOrWhiteSpace(title)) return Array.Empty<OnlineLyricsResult>();
+        token.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(title) || LyricsSourceHealth.IsPaused(LyricsSourceHealth.Itunes)
+            || LyricsSourceHealth.IsPaused(SourceName)) return [];
 
         string query = (string.IsNullOrWhiteSpace(artist) || artist == "—" ? title : $"{title} {artist}").Trim();
 
@@ -34,55 +39,46 @@ internal static class PaxsenixLyricsSource
         timeout.CancelAfter(SourceTimeout);
         CancellationToken sourceToken = timeout.Token;
 
-        return await GuardAsync("Apple Music", () => SearchAppleMusicAsync(query, sourceToken), token).ConfigureAwait(false);
-    }
-
-    private static async Task<IReadOnlyList<OnlineLyricsResult>> GuardAsync(
-        string branch,
-        Func<Task<IReadOnlyList<OnlineLyricsResult>>> work,
-        CancellationToken userToken)
-    {
+        string stage = LyricsSourceHealth.Itunes;
         try
         {
-            var result = await work().ConfigureAwait(false);
-            LyricsSourceHealth.Success(SourceName);
-            return result;
+            string json = await http.GetStringAsync(
+                $"{ItunesSearch}?term={Uri.EscapeDataString(query)}&entity=song&media=music&limit=8", sourceToken).ConfigureAwait(false);
+            IReadOnlyList<ItunesSong> songs = ParseItunesSongs(json);
+            LyricsSourceHealth.Success(LyricsSourceHealth.Itunes);
+            if (songs.Count == 0) return [];
+
+            stage = SourceName;
+            var tasks = songs.Take(MaxAppleSongs).Select(song => LoadAppleLyricsAsync(song, sourceToken, http));
+            var loaded = await Task.WhenAll(tasks).ConfigureAwait(false);
+            // Один ответ 403 не должен ни отменять найденные варианты, ни теряться из-за успешного соседнего запроса.
+            if (!LyricsSourceHealth.IsPaused(SourceName)) LyricsSourceHealth.Success(SourceName);
+            return loaded.OfType<OnlineLyricsResult>().ToList();
         }
-        catch (OperationCanceledException) when (userToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             throw;
         }
         catch (OperationCanceledException)
         {
-            Logger.Info($"Источник текстов {SourceName} ({branch}) не ответил за {SourceTimeout.TotalSeconds:0} с");
+            Logger.Info($"Поиск текста через Paxsenix: таймаут на этапе {stage} после {SourceTimeout.TotalSeconds:0} с");
             LyricsSourceHealth.Failure(SourceName);
-            return Array.Empty<OnlineLyricsResult>();
+            return [];
         }
         catch (Exception ex)
         {
-            Logger.Warn($"Источник текстов {SourceName} ({branch}) недоступен: {ex.Message}");
-            LyricsSourceHealth.Failure(SourceName);
-            return Array.Empty<OnlineLyricsResult>();
+            Logger.Warn($"Поиск текста через Paxsenix: ошибка на этапе {stage}: {ex.Message}");
+            if (LyricsSourceHealth.IsRejection(ex)) LyricsSourceHealth.Failure(stage, pauseImmediately: true);
+            else LyricsSourceHealth.Failure(SourceName);
+            return [];
         }
     }
 
-    private static async Task<IReadOnlyList<OnlineLyricsResult>> SearchAppleMusicAsync(string query, CancellationToken token)
-    {
-        string json = await Http.GetStringAsync(
-            $"{ItunesSearch}?term={Uri.EscapeDataString(query)}&entity=song&media=music&limit=8", token).ConfigureAwait(false);
-        IReadOnlyList<ItunesSong> songs = ParseItunesSongs(json);
-        if (songs.Count == 0) return Array.Empty<OnlineLyricsResult>();
-
-        Task<OnlineLyricsResult?>[] tasks = songs.Take(MaxAppleSongs).Select(song => LoadAppleLyricsAsync(song, token)).ToArray();
-        OnlineLyricsResult?[] loaded = await Task.WhenAll(tasks).ConfigureAwait(false);
-        return loaded.Where(result => result is not null).Select(result => result!).ToList();
-    }
-
-    private static async Task<OnlineLyricsResult?> LoadAppleLyricsAsync(ItunesSong song, CancellationToken token)
+    private static async Task<OnlineLyricsResult?> LoadAppleLyricsAsync(ItunesSong song, CancellationToken token, HttpClient http)
     {
         try
         {
-            string json = await Http.GetStringAsync($"{Root}/apple-music/lyrics?id={song.TrackId}", token).ConfigureAwait(false);
+            string json = await http.GetStringAsync($"{Root}/apple-music/lyrics?id={song.TrackId}", token).ConfigureAwait(false);
             (string? synced, string? plain) = ParseAppleLyrics(json);
             if (synced is null && plain is null) return null;
 
@@ -95,6 +91,7 @@ internal static class PaxsenixLyricsSource
         }
         catch (Exception ex)
         {
+            if (LyricsSourceHealth.IsRejection(ex)) LyricsSourceHealth.Failure(SourceName, pauseImmediately: true);
             Logger.Info($"Текст Paxsenix (Apple Music) не получен ({song.TrackId}): {ex.Message}");
             return null;
         }

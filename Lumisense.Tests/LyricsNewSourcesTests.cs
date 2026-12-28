@@ -175,6 +175,77 @@ public sealed class LyricsNewSourcesTests
     }
 
     [Fact]
+    public void Unison_OnlyExplicitSearchGetsTheFullBudget()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(3), UnisonLyricsSource.SearchTimeout(false));
+        Assert.Equal(TimeSpan.FromSeconds(8), UnisonLyricsSource.SearchTimeout(true));
+    }
+
+    private sealed class UnisonHandler(bool failBoth) : HttpMessageHandler
+    {
+        public List<string> Hosts { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Hosts.Add(request.RequestUri!.Host);
+            if (failBoth || Hosts.Count == 1) throw new HttpRequestException("Offline");
+            return Task.FromResult(new HttpResponseMessage
+            {
+                Content = new StringContent("""{"success":true,"data":[{"id":7,"song":"A","artist":"B","format":"plain","lyrics":"test"}]}""")
+            });
+        }
+    }
+
+    [Fact]
+    public async Task Unison_RecoversFromPrimaryFailure()
+    {
+        var handler = new UnisonHandler(false);
+        using var http = new HttpClient(handler);
+        var results = await UnisonLyricsSource.LoadAsync(http, "A", "B", TestContext.Current.CancellationToken);
+        Assert.Equal("A", Assert.Single(results).TrackName);
+        Assert.Equal(UnisonLyricsSource.Servers.Select(server => new Uri(server).Host), handler.Hosts);
+    }
+
+    [Fact]
+    public async Task Unison_RepeatedFailuresPauseTheSource()
+    {
+        const string source = "Unison-Test-Failures";
+        var handler = new UnisonHandler(true);
+        using var http = new HttpClient(handler);
+        try
+        {
+            for (int i = 0; i < 3; i++)
+                Assert.Empty(await ExtraLyricsHttp.GuardAsync(source, token =>
+                    UnisonLyricsSource.LoadAsync(http, "A", "B", token), TestContext.Current.CancellationToken));
+            Assert.True(LyricsSourceHealth.IsPaused(source));
+            Assert.Equal(6, handler.Hosts.Count);
+        }
+        finally { LyricsSourceHealth.Success(source); }
+    }
+
+    [Fact]
+    public async Task ExtraSource_TimeoutReturnsEmptyButUserCancellationPropagates()
+    {
+        const string source = "Unison-Test-Timeout";
+        static async Task<IReadOnlyList<OnlineLyricsResult>> WaitAsync(CancellationToken token)
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return [];
+        }
+
+        try
+        {
+            Assert.Empty(await ExtraLyricsHttp.GuardAsync(source, WaitAsync,
+                TestContext.Current.CancellationToken, TimeSpan.FromMilliseconds(20)));
+            using var cancel = new CancellationTokenSource();
+            cancel.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                ExtraLyricsHttp.GuardAsync(source, WaitAsync, cancel.Token));
+        }
+        finally { LyricsSourceHealth.Success(source); }
+    }
+
+    [Fact]
     public void Unison_BuildUrl_UsesSongAndArtistAndFallsBackToAQuery()
     {
         Assert.Equal("https://unison.betterlyrics.org/lyrics/search?song=Explorer&artist=Justice",

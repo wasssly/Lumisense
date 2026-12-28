@@ -23,10 +23,11 @@ internal static class ExtraLyricsHttp
     public static async Task<IReadOnlyList<OnlineLyricsResult>> GuardAsync(
         string sourceName,
         Func<CancellationToken, Task<IReadOnlyList<OnlineLyricsResult>>> work,
-        CancellationToken userToken)
+        CancellationToken userToken, TimeSpan? timeLimit = null)
     {
+        TimeSpan limit = timeLimit ?? SourceTimeout;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(userToken);
-        timeout.CancelAfter(SourceTimeout);
+        timeout.CancelAfter(limit);
         try
         {
             var result = await work(timeout.Token).ConfigureAwait(false);
@@ -39,7 +40,7 @@ internal static class ExtraLyricsHttp
         }
         catch (OperationCanceledException)
         {
-            Logger.Info($"Источник текстов {sourceName} не ответил за {SourceTimeout.TotalSeconds:0} с");
+            Logger.Info($"Источник текстов {sourceName} не ответил за {limit.TotalSeconds:0} с");
             LyricsSourceHealth.Failure(sourceName);
             return Array.Empty<OnlineLyricsResult>();
         }

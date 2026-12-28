@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using Lyricify.Lyrics.Searchers;
@@ -7,6 +8,43 @@ namespace Lumisense.Tests;
 
 public sealed class LyricsExtraSourcesTests
 {
+    [Fact]
+    public async Task NetEase_RetriesOnlyInterruptedDownloadsWhenNothingLoaded()
+    {
+        var item = new NeteaseSearchResult("A", ["Artist"], "Album", [], 180, "1");
+        var empty = new NeteaseSearchResult("B", ["Artist"], "Album", [], 180, "2");
+        var token = TestContext.Current.CancellationToken;
+        int downloads = 0, misses = 0;
+        var results = await LyricifyLyricsSource.LoadCandidatesAsync("NetEase", [item, empty], (candidate, _) =>
+        {
+            if (candidate == empty)
+            {
+                misses++;
+                return Task.FromResult<OnlineLyricsResult?>(null);
+            }
+            if (++downloads == 1) throw new HttpRequestException("connection reset");
+            return Task.FromResult<OnlineLyricsResult?>(new OnlineLyricsResult(1, "A", "Artist", "Album", 180, "Text", null));
+        }, token, token);
+        Assert.Single(results);
+        Assert.Equal(2, downloads);
+        Assert.Equal(1, misses);
+    }
+
+    [Fact]
+    public async Task NetEase_DoesNotRetryAnHttpRejectionAsAConnectionReset()
+    {
+        int calls = 0;
+        var item = new NeteaseSearchResult("A", ["Artist"], "Album", [], 180, "1");
+        var token = TestContext.Current.CancellationToken;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => LyricifyLyricsSource.LoadCandidatesAsync("NetEase",
+            [item], (_, _) =>
+            {
+                calls++;
+                throw new HttpRequestException("rate limit", null, System.Net.HttpStatusCode.TooManyRequests);
+            }, token, token));
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public async Task NetEase_CandidateTimeoutKeepsOtherResults()
     {

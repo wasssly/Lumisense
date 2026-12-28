@@ -202,18 +202,32 @@ public static partial class AutoMetadataService
 
     // ----- iTunes -----
 
+    private static void CheckItunesAvailability()
+    {
+        if (LyricsSourceHealth.IsPaused(LyricsSourceHealth.Itunes))
+            throw new HttpRequestException("iTunes Search temporarily paused");
+    }
+
     public static async Task<List<Candidate>> SearchItunesAsync(string artist, string title, string album, CancellationToken token)
     {
         title = title.Trim();
         artist = artist.Trim();
         if (title.Length == 0) return new List<Candidate>();
 
+        token.ThrowIfCancellationRequested();
+        CheckItunesAvailability();
+
         await ItunesGate.WaitAsync(token);
+        CheckItunesAvailability();
         string term = Uri.EscapeDataString($"{artist} {title}".Trim());
         using var response = await CoverArtProviders.Http.GetAsync($"https://itunes.apple.com/search?term={term}&entity=song&limit=12", token);
+        if (response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)
+            LyricsSourceHealth.Failure(LyricsSourceHealth.Itunes, pauseImmediately: true);
         response.EnsureSuccessStatusCode();
         string json = Encoding.UTF8.GetString(await CoverArtProviders.ReadBytesWithLimitAsync(response.Content, CoverArtProviders.MaxApiJsonBytes, token));
-        return ParseItunes(json, artist, title);
+        var candidates = ParseItunes(json, artist, title);
+        LyricsSourceHealth.Success(LyricsSourceHealth.Itunes);
+        return candidates;
     }
 
     internal static List<Candidate> ParseItunes(string json, string queryArtist, string queryTitle)

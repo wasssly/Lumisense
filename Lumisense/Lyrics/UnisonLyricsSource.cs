@@ -26,13 +26,16 @@ internal static partial class UnisonLyricsSource
     [GeneratedRegex(@"^\s*\[\d{1,3}:\d{2}", RegexOptions.Multiline)]
     private static partial Regex LrcTimestamp();
 
-    public static Task<IReadOnlyList<OnlineLyricsResult>> SearchAsync(string title, string artist, CancellationToken token)
+    internal static TimeSpan SearchTimeout(bool explicitlySelected) =>
+        explicitlySelected ? ExtraLyricsHttp.SourceTimeout : TimeSpan.FromSeconds(3);
+
+    public static Task<IReadOnlyList<OnlineLyricsResult>> SearchAsync(string title, string artist, bool explicitlySelected, CancellationToken token)
     {
         if (string.IsNullOrWhiteSpace(title)) return Task.FromResult<IReadOnlyList<OnlineLyricsResult>>(Array.Empty<OnlineLyricsResult>());
-        return ExtraLyricsHttp.GuardAsync(SourceName, sourceToken => LoadAsync(title.Trim(), artist, sourceToken), token);
+        return ExtraLyricsHttp.GuardAsync(SourceName, sourceToken => LoadAsync(Http, title.Trim(), artist, sourceToken), token, SearchTimeout(explicitlySelected));
     }
 
-    private static async Task<IReadOnlyList<OnlineLyricsResult>> LoadAsync(string title, string artist, CancellationToken token)
+    internal static async Task<IReadOnlyList<OnlineLyricsResult>> LoadAsync(HttpClient http, string title, string artist, CancellationToken token)
     {
         foreach (string server in Servers)
         {
@@ -41,7 +44,7 @@ internal static partial class UnisonLyricsSource
                 // Строгий поиск по названию и исполнителю; если он пуст, мягкий по строке запроса (сервис ищет и по тексту, и по метаданным).
                 foreach (string url in new[] { BuildUrl(server, title, artist), BuildQueryUrl(server, title, artist) })
                 {
-                    string? json = await ExtraLyricsHttp.GetTextAsync(Http, url, SourceName, token).ConfigureAwait(false);
+                    string? json = await ExtraLyricsHttp.GetTextAsync(http, url, SourceName, token).ConfigureAwait(false);
                     if (json is null) continue;
 
                     IReadOnlyList<OnlineLyricsResult> results = ParseResponse(json);
@@ -57,6 +60,8 @@ internal static partial class UnisonLyricsSource
             }
             catch (Exception ex) when (ex is HttpRequestException or JsonException)
             {
+                // Последний сбой должен дойти до счётчика пауз источника.
+                if (server == Servers[^1]) throw;
                 Logger.Info($"Unison ({server}) не ответил: {ex.Message}");
             }
         }
