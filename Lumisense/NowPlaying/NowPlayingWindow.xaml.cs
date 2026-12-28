@@ -135,16 +135,10 @@ public partial class NowPlayingWindow : Window
         ArtworkProgressBar.Height = 8.0 * appearance.TrackThickness;
     }
 
-    // У ScrollViewer нет анимируемого свойства VerticalOffset: attached-свойство проксирует анимацию в ScrollToVerticalOffset.
-    private static readonly DependencyProperty AnimatedScrollOffsetProperty = DependencyProperty.RegisterAttached(
-        "AnimatedScrollOffset", typeof(double), typeof(NowPlayingWindow),
-        new PropertyMetadata(0.0, (d, e) =>
-        {
-            if (d is not ScrollViewer viewer || e.NewValue is not double offset || double.IsNaN(offset)) return;
-            // ScrollViewer принимает DIP. Не округляем каждый кадр до пикселя: все строки остаются в одной
-            // системе координат и двигаются вместе без независимых микроскачков.
-            viewer.ScrollToVerticalOffset(Math.Clamp(offset, 0, viewer.ScrollableHeight));
-        }));
+    private readonly TranslateTransform _lyricsShift = new();
+
+    internal static double LyricsScrollShift(double previousOffset, double newOffset, double remainingShift) =>
+        newOffset - previousOffset + remainingShift;
 
     // Построчный пружинный сдвиг для перехода «Как в Apple Music».
     private readonly LyricsLineSpringShifter _lineShifter = new();
@@ -171,7 +165,7 @@ public partial class NowPlayingWindow : Window
         {
             // TranslatePoint учитывает и пружинное смещение строки; место строки в раскладке — без него.
             Point itemTop = container.TranslatePoint(new Point(0, 0), SyncedLyricsList);
-            itemTop.Y -= _lineShifter.CurrentShift(container);
+            itemTop.Y -= _lineShifter.CurrentShift(container) + _lyricsShift.Y;
             double viewportHeight = Math.Min(viewer.ViewportHeight, SyncedLyricsList.ActualHeight);
             double maxOffset = Math.Max(0, viewer.ExtentHeight - viewer.ViewportHeight);
             // Весь список прокручивается дробными DIP без покадрового округления.
@@ -187,7 +181,7 @@ public partial class NowPlayingWindow : Window
             if (scrollMs <= 0 || AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Lyrics))
             {
                 _lineShifter.Cancel();
-                viewer.BeginAnimation(AnimatedScrollOffsetProperty, null);
+                _lyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
                 viewer.ScrollToVerticalOffset(target);
                 return;
             }
@@ -196,7 +190,7 @@ public partial class NowPlayingWindow : Window
             {
                 // Список прокручивается сразу, а каждая строка сама едет на место пружиной со своей задержкой.
                 double delta = target - viewer.VerticalOffset;
-                viewer.BeginAnimation(AnimatedScrollOffsetProperty, null);
+                _lyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
                 if (Math.Abs(delta) < 0.5) return;
 
                 viewer.ScrollToVerticalOffset(target);
@@ -214,11 +208,21 @@ public partial class NowPlayingWindow : Window
 
             _lineShifter.Cancel();
 
-            var animation = new DoubleAnimation(viewer.VerticalOffset, target, new Duration(TimeSpan.FromMilliseconds(scrollMs)))
+            // Прокручиваем один раз. Общий сдвиг панели сохраняет расстояния между строками даже при прерывании.
+            var panel = FindItemsPanel(SyncedLyricsList);
+            if (panel is null) return;
+            panel.RenderTransform = _lyricsShift;
+            double previous = viewer.VerticalOffset;
+            double remaining = _lyricsShift.Y;
+            viewer.ScrollToVerticalOffset(target);
+            viewer.UpdateLayout();
+            double shift = LyricsScrollShift(previous, viewer.VerticalOffset, remaining);
+            var animation = new DoubleAnimation(shift, 0, new Duration(TimeSpan.FromMilliseconds(scrollMs)))
             {
                 EasingFunction = LyricsTransitionStyle.ScrollEase(transition),
+                FillBehavior = FillBehavior.Stop,
             };
-            viewer.BeginAnimation(AnimatedScrollOffsetProperty, animation, HandoffBehavior.SnapshotAndReplace);
+            _lyricsShift.BeginAnimation(TranslateTransform.YProperty, animation, HandoffBehavior.SnapshotAndReplace);
         }
         catch (InvalidOperationException)
         {
@@ -1482,7 +1486,7 @@ public partial class NowPlayingWindow : Window
     {
         if (FindScrollViewer(SyncedLyricsList) is { } viewer)
         {
-            viewer.BeginAnimation(AnimatedScrollOffsetProperty, null);
+            _lyricsShift.BeginAnimation(TranslateTransform.YProperty, null);
             viewer.ScrollToTop();
         }
         _lineShifter.Cancel();
@@ -1546,7 +1550,7 @@ public partial class NowPlayingWindow : Window
         long now = Stopwatch.GetTimestamp();
         double elapsedSeconds = _ambientLastTimestamp == 0
             ? 1.0 / 30.0
-            : Math.Clamp((now - _ambientLastTimestamp) / (double)Stopwatch.Frequency, 0.0, 0.1);
+            : Math.Clamp((now - _ambientLastTimestamp) / (double)Stopwatch.Frequency, 0.0, BackgroundMode == "Clouds" ? 1.0 / 24 : 0.1);
         _ambientLastTimestamp = now;
         double frameFactor = elapsedSeconds * 30.0;
 
@@ -1557,8 +1561,11 @@ public partial class NowPlayingWindow : Window
         RenderMeshFrame(elapsedSeconds);
 
         _ambientScenePlaced = true;
-        if (!_owner.IsPlayingNow && _ambientSpeed <= AmbientIdleSpeedThreshold)
+        if (!_owner.IsPlayingNow && _ambientSpeed <= AmbientIdleSpeedThreshold && !CloudTransitionPending)
+        {
             _ambientMotionTimer?.Stop();
+            _ambientLastTimestamp = 0;
+        }
     }
 
     private void UpdateAmbientAnimation(bool isPlaying)
@@ -1573,8 +1580,9 @@ public partial class NowPlayingWindow : Window
         if (_ambientMotionTimer is not null)
         {
             // В свёрнутом или скрытом окне анимацию никто не видит: покадровый расчёт не нужен.
+            if (!_ambientMotionTimer.IsEnabled) _ambientLastTimestamp = 0;
             _ambientMotionTimer.IsEnabled = (BackgroundMode == "Clouds" || IsMeshBackground) && !reduceMotion && IsShownOnScreen
-                && (isPlaying || _ambientSpeed > AmbientIdleSpeedThreshold || !_ambientScenePlaced);
+                && (isPlaying || _ambientSpeed > AmbientIdleSpeedThreshold || !_ambientScenePlaced || CloudTransitionPending);
         }
         // Измеритель уровня нужен только реагирующим фонам и только пока окно видно.
         bool animatedBackground = BackgroundMode == "Clouds" || IsMeshBackground;

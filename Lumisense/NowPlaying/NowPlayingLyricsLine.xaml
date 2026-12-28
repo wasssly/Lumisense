@@ -10,24 +10,29 @@
                 CornerRadius="12"
                 IsHitTestVisible="False" />
 
-        <!-- RenderTransform меняет только отрисовку текста. Размер строки в ItemsPanel не меняется. -->
-        <Grid x:Name="TextHost"
-              Margin="14,10"
-              HorizontalAlignment="Stretch"
-              VerticalAlignment="Center">
-            <TextBlock x:Name="LineText"
-                       Text="{Binding Text}"
-                       TextWrapping="Wrap"
-                       TextTrimming="CharacterEllipsis"
-                       Foreground="#A6FFFFFF"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Stretch"
-                       VerticalAlignment="Center"
-                       IsHitTestVisible="False"
-                       TextOptions.TextFormattingMode="Ideal"
-                       TextOptions.TextRenderingMode="Grayscale"
-                       TextOptions.TextHintingMode="Animated" />
+        <Grid x:Name="SharpLayer">
+            <Grid x:Name="Ink" Background="Transparent">
+                <!-- RenderTransform меняет только отрисовку текста. Размер строки в ItemsPanel не меняется. -->
+                <Grid x:Name="TextHost"
+                      Margin="14,10"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Center">
+                    <TextBlock x:Name="LineText"
+                               Text="{Binding Text}"
+                               TextWrapping="Wrap"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="#A6FFFFFF"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Stretch"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               TextOptions.TextFormattingMode="Ideal"
+                               TextOptions.TextRenderingMode="Grayscale"
+                               TextOptions.TextHintingMode="Animated" />
+                </Grid>
+            </Grid>
         </Grid>
+        <Grid x:Name="BlurLayers" IsHitTestVisible="False" />
 
         <Border x:Name="ActiveBar"
                 Width="3"

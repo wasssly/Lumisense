@@ -5,6 +5,38 @@ namespace Lumisense.Tests;
 public sealed class LyricsHighlightStyleTests
 {
     [Theory]
+    [InlineData(1.02)]
+    [InlineData(1.15)]
+    public void CompensatedScale_KeepsWrappedBaselinesFixed(double scale)
+    {
+        const double natural = 148.96;
+        const double descent = 7.24;
+        double height = natural / scale;
+        double baseline = height - descent / scale;
+        double origin = height * NowPlayingLyricsLine.ScaleOriginY(height, baseline, true);
+        for (int i = 0; i < 4; i++)
+        {
+            double y = baseline - i * height / 4;
+            Assert.Equal(natural - descent - i * natural / 4, origin + (y - origin) * scale, 6);
+        }
+
+        Assert.Equal(0.75, NowPlayingLyricsLine.ScaleOriginY(40, 30, false));
+    }
+
+    [Theory]
+    [InlineData(0, 60, 0)]
+    [InlineData(60, 185, 29.5)]
+    [InlineData(185, 25, -13.2)]
+    public void InterruptedLyricsScroll_PreservesEveryRowsPosition(double previous, double target, double remaining)
+    {
+        double shift = NowPlayingWindow.LyricsScrollShift(previous, target, remaining);
+        for (int i = -8; i <= 8; i++)
+        {
+            double row = i * 61.243;
+            Assert.Equal(row - previous + remaining, row - target + shift, 6);
+        }
+    }
+    [Theory]
     [InlineData("Glow", true, false, false)]
     [InlineData("GlowPill", true, true, false)]
     [InlineData("Pill", false, true, false)]

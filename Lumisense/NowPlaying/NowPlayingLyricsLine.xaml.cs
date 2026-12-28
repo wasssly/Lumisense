@@ -9,7 +9,7 @@ using System.Windows.Media.Effects;
 namespace Lumisense;
 
 /// <summary>
-/// Строка синхронизированного текста в Now Playing: один TextBlock и не больше одного эффекта (свечение или размытие).
+/// Строка синхронизированного текста в Now Playing: один TextBlock для резкого и размытого слоёв.
 /// </summary>
 public partial class NowPlayingLyricsLine : UserControl
 {
@@ -74,7 +74,7 @@ public partial class NowPlayingLyricsLine : UserControl
         InitializeComponent();
         LineText.Foreground = _textBrush;
         PillBackground.Background = _pillBrush;
-        // Масштабируется только LineText: эффект висит на TextHost и не растягивается вместе с буквами.
+        // Масштабируется только LineText: эффект висит на SharpLayer и не растягивается вместе с буквами.
         LineText.RenderTransform = _scaleTransform;
         LineText.SizeChanged += (_, _) => UpdateTransformOrigin();
         Loaded += (_, _) =>
@@ -145,10 +145,10 @@ public partial class NowPlayingLyricsLine : UserControl
         TextHost.MinHeight = 0;
         ActiveBar.BeginAnimation(UIElement.OpacityProperty, null);
         ActiveBar.Opacity = 0;
-        // Эффект висит на TextHost, чтобы его границы не влияли на раскладку букв.
-        if (TextHost.Effect is BlurEffect oldBlur)
-            oldBlur.BeginAnimation(BlurEffect.RadiusProperty, null);
-        TextHost.Effect = null;
+        SharpLayer.BeginAnimation(OpacityProperty, null);
+        SharpLayer.Opacity = 1;
+        SharpLayer.Effect = null;
+        BlurLayers.Children.Clear();
     }
 
     public void ApplyVisualState(
@@ -375,7 +375,13 @@ public partial class NowPlayingLyricsLine : UserControl
         }
     }
 
-    // Масштаб идёт вокруг первой базовой линии, чтобы активная строка не подпрыгивала.
+    internal static double ScaleOriginY(double height, double baseline, bool compensated)
+    {
+        if (height <= 0 || !double.IsFinite(height) || !double.IsFinite(baseline)) return 1;
+        // BlockLineHeight уже делит все интервалы на масштаб. Центр ниже верхней границы добавил бы сдвиг.
+        return compensated ? 0 : Math.Clamp(baseline / height, 0.0, 1.0);
+    }
+
     private void UpdateTransformOrigin(TextAlignment? alignment = null)
     {
         double x = alignment switch
@@ -389,9 +395,7 @@ public partial class NowPlayingLyricsLine : UserControl
         // Точка масштаба считается в координатах самого LineText: у TextHost они другие и дают скачок на 1 DIP.
         double height = LineText.ActualHeight;
         double baseline = LineText.BaselineOffset;
-        double y = height > 0 && double.IsFinite(height) && double.IsFinite(baseline)
-            ? Math.Clamp(baseline / height, 0.0, 1.0)
-            : 1.0;
+        double y = ScaleOriginY(height, baseline, _hasMultipleVisualLines && double.IsFinite(LineText.LineHeight));
 
         var origin = new Point(x, y);
         if (LineText.RenderTransformOrigin != origin)
@@ -405,121 +409,50 @@ public partial class NowPlayingLyricsLine : UserControl
         bool animate,
         int generation)
     {
-        // Свечение висит на TextHost, поэтому его радиус не меняется вместе с масштабом букв.
+        bool Current() => generation == _effectGeneration;
+        double radius = _targetGlow ? 0 : _targetBlurRadius;
+        var glow = SharpLayer.Effect as DropShadowEffect;
         if (_targetGlow)
         {
-            if (TextHost.Effect is DropShadowEffect currentGlow
-                && Math.Abs(currentGlow.BlurRadius - _targetGlowRadius) < 0.01
-                && Math.Abs(currentGlow.Opacity - _targetGlowOpacity) < 0.001)
-            {
-                return;
-            }
-
-            var glow = new DropShadowEffect
-            {
-                Color = Colors.White,
-                ShadowDepth = 0,
-                Direction = 0,
-                BlurRadius = _targetGlowRadius,
-                Opacity = _targetGlowOpacity,
-                RenderingBias = RenderingBias.Performance,
-            };
-            glow.Freeze();
-            TextHost.Effect = glow;
-            return;
+            glow ??= new DropShadowEffect { Color = Colors.White, ShadowDepth = 0, Opacity = 0, RenderingBias = RenderingBias.Quality };
+            glow.BlurRadius = _targetGlowRadius;
+            SharpLayer.Effect = glow;
         }
-
-        // Свечение заменяется на размытие сразу: встречная анимация меняет границы текста и он дрожит.
-        if (TextHost.Effect is DropShadowEffect)
+        if (glow != null)
         {
-            ApplyBlurImmediately(_targetBlurRadius);
-            return;
-        }
-
-        // Между двумя радиусами размытия у неактивных строк переход остаётся плавным.
-        ApplyBlurTarget(_targetBlurRadius, duration, easing, delay,
-            animate && duration > TimeSpan.Zero, generation);
-    }
-
-    private void ApplyBlurTarget(
-        double radius,
-        TimeSpan duration,
-        IEasingFunction easing,
-        TimeSpan delay,
-        bool animate,
-        int generation)
-    {
-        if (radius <= 0.001)
-        {
-            if (TextHost.Effect is BlurEffect existingBlur)
-            {
-                if (!animate)
+            AnimateDouble(glow, DropShadowEffect.OpacityProperty, _targetGlow ? _targetGlowOpacity : 0,
+                duration, easing, delay, animate, Current, () =>
                 {
-                    TextHost.Effect = null;
-                    return;
-                }
-
-                AnimateDouble(
-                    existingBlur,
-                    BlurEffect.RadiusProperty,
-                    0,
-                    duration,
-                    easing,
-                    delay,
-                    true,
-                    () => generation == _effectGeneration,
-                    () =>
-                    {
-                        if (generation == _effectGeneration && !_targetGlow && ReferenceEquals(TextHost.Effect, existingBlur))
-                            TextHost.Effect = null;
-                    });
-            }
-            else if (TextHost.Effect is not DropShadowEffect)
-            {
-                TextHost.Effect = null;
-            }
-            return;
+                    if (Current() && !_targetGlow) SharpLayer.Effect = null;
+                });
         }
 
-        if (TextHost.Effect is not BlurEffect blur)
+        // Изменение радиуса в каждом кадре сдвигает сетку выборки WPF даже у неподвижных букв.
+        AnimateDouble(SharpLayer, OpacityProperty, radius > 0 ? 0 : 1, duration, easing, delay, animate, Current);
+        Border? next = null;
+        for (int i = BlurLayers.Children.Count - 1; i >= 0; i--)
         {
-            TextHost.Effect = null;
-            blur = new BlurEffect
+            var layer = (Border)BlurLayers.Children[i];
+            if (radius > 0 && layer.Effect is BlurEffect blur && Math.Abs(blur.Radius - radius) < 0.01)
+                next = layer;
+            else
+                AnimateDouble(layer, OpacityProperty, 0, duration, easing, delay, animate, Current,
+                    () => BlurLayers.Children.Remove(layer));
+        }
+        if (radius <= 0) return;
+        if (next == null)
+        {
+            var effect = new BlurEffect { Radius = radius, RenderingBias = RenderingBias.Quality };
+            effect.Freeze();
+            next = new Border
             {
-                Radius = animate ? 0 : radius,
-                KernelType = KernelType.Gaussian,
-                RenderingBias = RenderingBias.Performance,
+                Background = new VisualBrush(Ink) { AutoLayoutContent = false },
+                Effect = effect,
+                Opacity = 0
             };
-            TextHost.Effect = blur;
-            if (!animate)
-                return;
+            BlurLayers.Children.Add(next);
         }
-
-        AnimateDouble(
-            blur,
-            BlurEffect.RadiusProperty,
-            radius,
-            duration,
-            easing,
-            delay,
-            animate,
-            () => generation == _effectGeneration);
-    }
-
-    private void ApplyBlurImmediately(double radius)
-    {
-        if (radius <= 0.001)
-        {
-            TextHost.Effect = null;
-            return;
-        }
-
-        TextHost.Effect = new BlurEffect
-        {
-            Radius = radius,
-            KernelType = KernelType.Gaussian,
-            RenderingBias = RenderingBias.Performance,
-        };
+        AnimateDouble(next, OpacityProperty, 1, duration, easing, delay, animate, Current);
     }
 
     private void AnimateScale(

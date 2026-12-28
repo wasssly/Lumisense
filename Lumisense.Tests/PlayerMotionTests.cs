@@ -19,6 +19,44 @@ public sealed class PlayerMotionTests
         Assert.Equal(expected, SettingsWindow.CanWarmOnHover(page));
 
     [Fact]
+    public void Lyrics_ChangingDistanceUsesFixedBlurAndRestoresSteadyGlow() => StaThread.Run(() =>
+    {
+        var line = new NowPlayingLyricsLine();
+        var sharp = (Grid)line.FindName("SharpLayer");
+        var layers = (Grid)line.FindName("BlurLayers");
+        void Apply(bool glow, double blur, bool animate = false) =>
+            line.ApplyVisualState(1, glow, 12, 0.8, blur, 1, false, Colors.Transparent, 28,
+                TextAlignment.Center, 12, TimeSpan.FromMilliseconds(300), new CubicEase(), TimeSpan.Zero, animate);
+
+        Apply(false, 2);
+        Assert.Equal(0, sharp.Opacity);
+        Apply(false, 6, true);
+        Assert.Equal(2, layers.Children.Count);
+        Assert.All(layers.Children.Cast<Border>(), layer =>
+            Assert.True(Assert.IsType<BlurEffect>(layer.Effect).IsFrozen));
+        Apply(true, 0);
+        Assert.Empty(layers.Children);
+        Assert.Equal(1, sharp.Opacity);
+        var effect = Assert.IsType<DropShadowEffect>(sharp.Effect);
+        Apply(true, 0, true);
+        Assert.Same(effect, sharp.Effect);
+        Assert.Equal(0.8, effect.Opacity);
+        Assert.Equal(12, effect.BlurRadius);
+        Apply(false, 0);
+        Assert.Null(sharp.Effect);
+    });
+
+    [Fact]
+    public void Clouds_ResizePreservesTransitionAndBlendIsFrameRateIndependent()
+    {
+        Assert.Equal(0f, NowPlayingWindow.CloudBlend(0, 1));
+        float half = NowPlayingWindow.CloudBlend(1d / 60, 2);
+        Assert.InRange(half, 0.01f, 0.1f);
+        Assert.Equal(NowPlayingWindow.CloudBlend(1d / 30, 2), 1 - (1 - half) * (1 - half), 5);
+        Assert.Equal(1f, NowPlayingWindow.CloudBlend(0.02, 0.01));
+    }
+
+    [Fact]
     public void Sidebar_InstantExpansionCancelsPendingCollapse() => StaThread.Run(() =>
     {
         var pane = new Grid { Width = 194 };

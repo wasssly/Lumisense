@@ -21,7 +21,7 @@
              Прозрачность, подложка, полоска и масштаб текста выставляются из NowPlayingWindow.ApplyLyricLineStates
              по настройкам выделения; здесь только заготовка с неактивным видом. -->
         <!-- Стиль контейнера отвечает только за устойчивую геометрию элемента списка. Визуальное состояние строки
-             полностью принадлежит NowPlayingLyricsLine: один TextBlock, один эффект за раз, одна система анимаций. -->
+             полностью принадлежит NowPlayingLyricsLine: один TextBlock и переход между слоями с фиксированным радиусом. -->
         <Style x:Key="LyricsLineStyle" TargetType="ListBoxItem">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,2" />

@@ -29,6 +29,9 @@ public partial class NowPlayingWindow
     private int _cloudHeight;
     private float _cloudBaseR = 20, _cloudBaseG = 22, _cloudBaseB = 30;
     private bool _cloudHasPalette;
+    private float _cloudTargetR, _cloudTargetG, _cloudTargetB;
+    private double _cloudBlendRemaining;
+    private bool CloudTransitionPending => BackgroundMode == "Clouds" && _cloudBlendRemaining > 0;
 
     // Точки раскиданы равномерно (последовательность с малым расхождением), частоты и фазы разные: движение не повторяется быстро.
     private static CloudPoint[] CreateCloudPoints()
@@ -86,9 +89,19 @@ public partial class NowPlayingWindow
         }
 
         // Подложка под полем — среднее цветов обложки, притемнённое: между источниками не остаётся пустого места.
-        _cloudBaseR = (float)(clusters.Sum(cluster => cluster.Red * cluster.Weight) / totalWeight * 0.55);
-        _cloudBaseG = (float)(clusters.Sum(cluster => cluster.Green * cluster.Weight) / totalWeight * 0.55);
-        _cloudBaseB = (float)(clusters.Sum(cluster => cluster.Blue * cluster.Weight) / totalWeight * 0.55);
+        _cloudTargetR = (float)(clusters.Sum(cluster => cluster.Red * cluster.Weight) / totalWeight * 0.55);
+        _cloudTargetG = (float)(clusters.Sum(cluster => cluster.Green * cluster.Weight) / totalWeight * 0.55);
+        _cloudTargetB = (float)(clusters.Sum(cluster => cluster.Blue * cluster.Weight) / totalWeight * 0.55);
+        if (instant || !_cloudHasPalette)
+        {
+            (_cloudBaseR, _cloudBaseG, _cloudBaseB) = (_cloudTargetR, _cloudTargetG, _cloudTargetB);
+            _cloudBlendRemaining = 0;
+        }
+        else
+        {
+            _cloudBlendRemaining = 2;
+            if (CloudTransitionPending) UpdateAmbientAnimation(_owner.IsPlayingNow);
+        }
         _cloudHasPalette = true;
 
         if (instant) RenderCloudFlowFrame(0);
@@ -114,12 +127,19 @@ public partial class NowPlayingWindow
 
     private static byte ToByte(float value) => (byte)Math.Clamp(value, 0f, 255f);
 
-    // Один кадр поля. dt — секунды с прошлого кадра для плавного перетекания цветов; dt = 0 сразу ставит целевые цвета.
+    // При изменении размера перерисовываем тот же кадр без продвижения перехода.
+    internal static float CloudBlend(double dt, double remaining) =>
+        dt <= 0 ? 0f : dt >= remaining ? 1f : (float)(1 - Math.Exp(-dt * CloudColorBlendPerSecond));
+
     private void RenderCloudFlowFrame(double dt)
     {
         if (_cloudBitmap is null || CloudsBackdrop.Visibility != Visibility.Visible || ActualHeight <= 0) return;
 
-        float blend = dt <= 0 ? 1f : (float)(1 - Math.Exp(-dt * CloudColorBlendPerSecond));
+        float blend = CloudBlend(dt, _cloudBlendRemaining);
+        _cloudBlendRemaining = Math.Max(0, _cloudBlendRemaining - dt);
+        _cloudBaseR += (_cloudTargetR - _cloudBaseR) * blend;
+        _cloudBaseG += (_cloudTargetG - _cloudBaseG) * blend;
+        _cloudBaseB += (_cloudTargetB - _cloudBaseB) * blend;
         int count = _cloudPoints.Length;
         Span<float> positionX = stackalloc float[count];
         Span<float> positionY = stackalloc float[count];
