@@ -19,6 +19,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <RuntimeHostConfigurationOption Include="Lumisense.IsolateLogs" Value="true" />
     <None Update="Fixtures\audio.*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Lumisense\Lumisense.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

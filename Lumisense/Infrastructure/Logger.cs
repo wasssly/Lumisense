@@ -11,9 +11,10 @@ namespace Lumisense;
 // сегменты путей вырезаются. Лимиты размера защищают %AppData% от разрастания.
 public static class Logger
 {
-    private static readonly string LogsDir = Path.Combine(
-        System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
-        "Lumisense", "logs");
+    internal static readonly string LogsDir =
+        System.AppContext.TryGetSwitch("Lumisense.IsolateLogs", out bool isolated) && isolated
+            ? Path.Combine(System.AppContext.BaseDirectory, "test-logs")
+            : Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "Lumisense", "logs");
 
     private static readonly string SessionStamp = System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
     private static string _logFilePath = BuildLogFilePath(0);
