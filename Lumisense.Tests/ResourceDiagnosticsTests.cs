@@ -10,6 +10,51 @@ namespace Lumisense.Tests;
 
 public sealed class ResourceDiagnosticsTests
 {
+    [Theory]
+    [InlineData(0, 14.99, false)]
+    [InlineData(14.99, 15, true)]
+    [InlineData(15, 15.9, false)]
+    [InlineData(29.8, 30.1, true)]
+    [InlineData(30.1, 76, true)]
+    [InlineData(76, 77, false)]
+    public void SummaryDue_LogsOncePerQuarterHourEvenAfterSleep(double previous, double current, bool expected) =>
+        Assert.Equal(expected, ResourceWatchdog.SummaryDue(previous, current));
+
+    [Fact]
+    public void Summary_SeparatesHeapAndNativeEstimatesAndMarksExit()
+    {
+        var sample = Sample(15, 152, tracks: 7) with { NativeMiB = 92, Windows = 3 };
+        string summary = ResourceWatchdog.FormatSummary(sample, exiting: false);
+        Assert.Contains("периодическая", summary);
+        Assert.Contains("смен трека 7", summary);
+        Assert.Contains("частная память 152 МиБ", summary);
+        Assert.Contains("куча .NET 76 МиБ", summary);
+        Assert.Contains("вне GC (оценка) 92 МиБ", summary);
+        Assert.Contains("окон 3", summary);
+        Assert.Contains("выход", ResourceWatchdog.FormatSummary(sample, exiting: true));
+    }
+
+    [Fact]
+    public void Watchdog_ExitWritesOnceAndDisabledWatchdogStaysSilent() => StaThread.Run(() =>
+    {
+        static int Summaries() => System.IO.File.ReadLines(Logger.GetRecentLogFiles(1).Single())
+            .Count(line => line.Contains("Сводка ресурсов (выход)"));
+
+        Logger.Info("Watchdog shutdown test");
+        int before = Summaries();
+        ResourceWatchdog.Start();
+        ResourceWatchdog.Stop();
+        ResourceWatchdog.Stop(exiting: true);
+        Assert.Equal(before, Summaries());
+
+        ResourceWatchdog.Start();
+        ResourceWatchdog.Current!.RecordTrackChange();
+        ResourceWatchdog.Stop(exiting: true);
+        ResourceWatchdog.Stop(exiting: true);
+        Assert.Null(ResourceWatchdog.Current);
+        Assert.Equal(before + 1, Summaries());
+    });
+
     private static ResourceSample Sample(double minute, double privateMiB, int handles = 1000, int gdi = 100, int user = 50, int tracks = 0) =>
         new(minute, 5, privateMiB, privateMiB + 10, privateMiB / 2, handles, 40, gdi, user, (int)(minute / 5), tracks);
 

@@ -8,7 +8,7 @@ using System.Windows.Threading;
 namespace Lumisense;
 
 // Встроенная проверка ресурсов самого плеера: нагрузка процессора, память, дескрипторы, GDI- и USER-объекты, сборки мусора.
-// Ничего не отправляет по сети и не меняет поведение плеера; данные живут в памяти, а отчёт сохраняется только по кнопке.
+// Подробные измерения остаются в памяти, в локальный журнал попадают только сводки и предупреждения.
 
 internal sealed record ResourceSample(
     double Minute,
@@ -747,6 +747,24 @@ internal sealed class ResourceWatchdog : IDisposable
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMinutes(1) };
     private readonly List<ResourceSample> _samples = new();
     private DateTime _lastWarningUtc = DateTime.MinValue;
+    private int _trackChanges;
+
+    internal void RecordTrackChange() => _trackChanges++;
+
+    internal static bool SummaryDue(double previousMinute, double minute) =>
+        (int)(minute / 15) > (int)(previousMinute / 15);
+
+    internal static string FormatSummary(ResourceSample sample, bool exiting)
+    {
+        string reason = exiting ? "выход" : "периодическая";
+        return $"Сводка ресурсов ({reason}): {sample.Minute:0.##} мин, смен трека {sample.TrackChanges}, " +
+            $"CPU за интервал {sample.CpuPercentOfOneCore / Environment.ProcessorCount:0.##}%, " +
+            $"частная память {sample.PrivateMiB:0.#} МиБ, рабочий набор {sample.WorkingSetMiB:0.#} МиБ, " +
+            $"куча .NET {sample.ManagedMiB:0.#} МиБ, вне GC (оценка) {sample.NativeMiB:0.#} МиБ, " +
+            $"обложки в кэше тегов {TrackTagCache.CachedArtworkBytes / 1048576d:0.#} МиБ, " +
+            $"дескрипторов {sample.Handles}, потоков {sample.Threads}, GDI {sample.GdiObjects}, USER {sample.UserObjects}, " +
+            $"окон {sample.Windows}, сборок Gen2 {sample.Gen2Collections}";
+    }
 
     public static ResourceWatchdog? Current { get; private set; }
 
@@ -757,10 +775,23 @@ internal sealed class ResourceWatchdog : IDisposable
     }
 
     // Остановка по выключенной настройке: наблюдение и накопленные замеры сбрасываются, окно диагностики это учитывает (Current == null).
-    public static void Stop()
+    public static void Stop(bool exiting = false)
     {
-        Current?.Dispose();
+        if (Current is not { } watchdog) return;
         Current = null;
+        using (watchdog)
+        {
+            if (!exiting) return;
+            try
+            {
+                Logger.Info(FormatSummary(watchdog._sampler.Read(watchdog._trackChanges), exiting: true));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                // Недоступный счётчик Windows не должен прервать сохранение сеанса.
+                Logger.Warn($"Не удалось записать сводку ресурсов при выходе: {ex.Message}");
+            }
+        }
     }
 
     private ResourceWatchdog()
@@ -784,7 +815,9 @@ internal sealed class ResourceWatchdog : IDisposable
 
     private void Tick()
     {
-        ResourceSample sample = _sampler.Read(0);
+        ResourceSample sample = _sampler.Read(_trackChanges);
+        if (SummaryDue(Latest().Minute, sample.Minute))
+            Logger.Info(FormatSummary(sample, exiting: false));
         lock (_samples)
         {
             _samples.Add(sample);

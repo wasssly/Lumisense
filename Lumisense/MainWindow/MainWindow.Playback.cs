@@ -298,6 +298,8 @@ public partial class MainWindow
         SetTrackInfoText(metadata.Title, metadata.Artist);
         TotalTimeText.Text = PlaybackTimeFormat.Format(audioFile.TotalTime);
         ProgressSlider.Maximum = Math.Max(audioFile.TotalTime.TotalSeconds, 0.01);
+        if (_currentTrackPath != null && !PlaylistPaths.Equal(_currentTrackPath, filePath))
+            ResourceWatchdog.Current?.RecordTrackChange();
         _currentTrackPath = filePath;
         _gaplessRejection = default;
         CacheTrackBadgeInfo(filePath, audioFile.WaveFormat.SampleRate, loaded.BitrateKbps);
@@ -999,6 +1001,8 @@ public partial class MainWindow
 
         // WasapiPlayer нельзя безопасно переинициализировать после Init для следующего источника.
         // После Stop сразу освобождаем output и endpoint перед следующим источником.
+        long stopStarted = Stopwatch.GetTimestamp();
+        long stopped;
         try
         {
             _outputDevice?.Stop();
@@ -1009,9 +1013,11 @@ public partial class MainWindow
         }
         finally
         {
+            stopped = Stopwatch.GetTimestamp();
             DisposeOutputDeviceSafely();
         }
 
+        long outputDisposed = Stopwatch.GetTimestamp();
         try
         {
             _audioFile?.Dispose();
@@ -1026,6 +1032,11 @@ public partial class MainWindow
             _audioFile = null;
         }
         DisposeGaplessPreviousFile();
+        long finished = Stopwatch.GetTimestamp();
+        if (Stopwatch.GetElapsedTime(stopStarted, finished).TotalMilliseconds >= 60)
+            Logger.Warn($"Остановка аудио: Stop {Stopwatch.GetElapsedTime(stopStarted, stopped).TotalMilliseconds:0} мс, " +
+                        $"освобождение устройства {Stopwatch.GetElapsedTime(stopped, outputDisposed).TotalMilliseconds:0} мс, " +
+                        $"освобождение файлов {Stopwatch.GetElapsedTime(outputDisposed, finished).TotalMilliseconds:0} мс");
         _equalizer = null;
         _parametricEq = null;
         _audioLevelMeter = null;

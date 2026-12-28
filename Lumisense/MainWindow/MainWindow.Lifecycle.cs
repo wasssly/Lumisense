@@ -263,7 +263,7 @@ public partial class MainWindow
         _playbackRatePersistenceTimer.Stop();
         _trackChangePersistTimer?.Stop();
         _settingsCheckpointTimer.Stop();
-        ResourceWatchdog.Current?.Dispose();
+        ResourceWatchdog.Stop(exiting: true);
         _systemDefaultEndpointDebounceTimer.Stop();
         _playlistSearchDebounceTimer.Stop();
         StopGameOverlayDetectionTimer();
