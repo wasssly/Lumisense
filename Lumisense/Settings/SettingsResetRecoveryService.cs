@@ -26,7 +26,7 @@ internal static class SettingsResetRecoveryService
             string snapshotPath = Path.Combine(RecoveryDirectory,
                 $"before_reset_{DateTime.UtcNow:yyyyMMdd_HHmmss_fffffff}_{Guid.NewGuid():N}.json");
             string temporaryPath = snapshotPath + ".tmp";
-            string json = JsonSerializer.Serialize(settings, JsonOptions);
+            string json = SettingsIntegrityService.Serialize(settings, JsonOptions);
 
             try
             {

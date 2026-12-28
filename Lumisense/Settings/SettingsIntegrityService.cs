@@ -11,11 +11,27 @@ namespace Lumisense;
 // пропадать из-за одной битой строки или незавершённой записи.
 internal static class SettingsIntegrityService
 {
-    private const long MaxSettingsBytes = 8L * 1024 * 1024;
+    internal const long MaxSettingsBytes = 64L * 1024 * 1024;
     private const int MaxRecoveryBackups = 5;
-    private const int MaxCollectionItems = 10_000;
     private static readonly JsonSerializerOptions JsonOptions = new() { MaxDepth = 16 };
     private static readonly Regex ColorRegex = new("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$", RegexOptions.Compiled);
+
+    internal static event Action? SizeLimitExceeded;
+
+    internal static void CheckSize(long bytes)
+    {
+        if (bytes <= MaxSettingsBytes) return;
+        SizeLimitExceeded?.Invoke();
+        throw new IOException("Файл настроек превышает допустимый размер.");
+    }
+
+    internal static string Serialize(AppSettings settings, JsonSerializerOptions options)
+    {
+        string json = JsonSerializer.Serialize(settings, options);
+        // Проверяем до публикации снимка, чтобы аварийное сохранение тоже оставалось читаемым.
+        CheckSize(System.Text.Encoding.UTF8.GetByteCount(json));
+        return json;
+    }
 
     public static bool TryLoad(string path, out AppSettings? settings, out string? failure)
     {
@@ -387,11 +403,14 @@ internal static class SettingsIntegrityService
         settings.SavedQueue = settings.SaveQueueBetweenRestarts
             ? NormalizePaths(settings.SavedQueue, keepDuplicates: true)
             : new List<string>();
-        settings.PlayCounts ??= new Dictionary<string, int>();
-        settings.PlayCounts = settings.PlayCounts
-            .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && pair.Value >= 0)
-            .Take(MaxCollectionItems)
-            .ToDictionary(pair => pair.Key.Trim(), pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (path, count) in settings.PlayCounts ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(path) || count < 0) continue;
+            string key = path.Trim();
+            counts[key] = Math.Max(count, counts.GetValueOrDefault(key));
+        }
+        settings.PlayCounts = counts;
         settings.EqualizerBandGainsDb = NormalizeGains(settings.EqualizerBandGainsDb);
         settings.EqualizerPresets = NormalizePresets(settings.EqualizerPresets);
         settings.DisabledTrackContextMenuActions = settings.DisabledTrackContextMenuActions?
@@ -433,7 +452,7 @@ internal static class SettingsIntegrityService
     {
         if (folders == null) return new List<SavedPlaylistFolder>();
 
-        return folders.Where(folder => folder != null).Take(512).Select(folder => new SavedPlaylistFolder
+        return folders.Where(folder => folder != null).Select(folder => new SavedPlaylistFolder
         {
             DisplayName = Trim(folder.DisplayName, 200),
             SourcePath = TrimOrNull(folder.SourcePath, 32_768),
@@ -453,7 +472,7 @@ internal static class SettingsIntegrityService
             .Where(path => !string.IsNullOrWhiteSpace(path) && path.Length <= 32_768)
             .Select(path => path.Trim());
         if (!keepDuplicates) valid = valid.Distinct(StringComparer.OrdinalIgnoreCase);
-        return valid.Take(MaxCollectionItems).ToList();
+        return valid.ToList();
     }
 
     private static double[] NormalizeGains(IEnumerable<double>? gains) => gains?

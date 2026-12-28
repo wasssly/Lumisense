@@ -1019,7 +1019,7 @@ public static class SettingsManager
             long revision;
             lock (SnapshotGate)
             {
-                json = JsonSerializer.Serialize(settings, JsonOptions);
+                json = SettingsIntegrityService.Serialize(settings, JsonOptions);
                 // Публикуем готовый JSON до I/O: если процесс оборвётся в WriteJsonAtomic,
                 // аварийный обработчик сможет сохранить тот же снимок без чтения WPF-состояния.
                 Volatile.Write(ref LastObservedSettingsJson, json);
@@ -1143,7 +1143,7 @@ public static class SettingsManager
             long revision;
             lock (SnapshotGate)
             {
-                json = JsonSerializer.Serialize(settings, JsonOptions);
+                json = SettingsIntegrityService.Serialize(settings, JsonOptions);
                 Volatile.Write(ref LastObservedSettingsJson, json);
                 revision = Interlocked.Increment(ref NextSaveRevision);
             }
@@ -1182,7 +1182,7 @@ public static class SettingsManager
                         bulk == LastBulkFingerprint && string.Equals(probe, LastProbeJson, StringComparison.Ordinal))
                         return;
 
-                    json = JsonSerializer.Serialize(settings, JsonOptions);
+                    json = SettingsIntegrityService.Serialize(settings, JsonOptions);
                 }
                 catch (Exception ex)
                 {
@@ -1220,7 +1220,7 @@ public static class SettingsManager
     {
         try
         {
-            Volatile.Write(ref LastObservedSettingsJson, JsonSerializer.Serialize(settings, JsonOptions));
+            Volatile.Write(ref LastObservedSettingsJson, SettingsIntegrityService.Serialize(settings, JsonOptions));
         }
         catch
         {
@@ -1238,6 +1238,9 @@ public static class SettingsManager
         try
         {
             if (revision < LastWrittenRevision) return;
+            // После отказа чтения слишком большого профиля нельзя заменить его настройками по умолчанию.
+            var existing = new FileInfo(SettingsFilePath);
+            if (existing.Exists) SettingsIntegrityService.CheckSize(existing.Length);
 
             var tempPath = SettingsFilePath + $".{revision}.{Guid.NewGuid():N}.tmp";
             try

@@ -78,6 +78,77 @@ public sealed class SettingsManagerTests : IDisposable
         Assert.Equal(3, loaded.PlayCounts["song"]);
     }
 
+    [Theory]
+    [InlineData(9_999)]
+    [InlineData(10_000)]
+    [InlineData(10_001)]
+    public void LargeCollections_RoundTripWithoutTruncation(int count)
+    {
+        var tracks = Enumerable.Range(0, count).Select(i => $"track-{i}.flac").ToList();
+        var settings = new AppSettings
+        {
+            SavedPlaylistFolders = Enumerable.Range(0, 513).Select(i => new SavedPlaylistFolder
+            {
+                DisplayName = $"Group {i}",
+                Tracks = i == 512 ? tracks : [$"song-{i}"]
+            }).ToList(),
+            SaveQueueBetweenRestarts = true,
+            SavedQueue = [.. tracks, tracks[0]],
+            FavoriteTracks = tracks,
+            PlayCounts = tracks.ToDictionary(path => path, _ => 1)
+        };
+        Assert.True(SettingsManager.Save(settings));
+        var loaded = SettingsManager.Load();
+        Assert.Equal(513, loaded.SavedPlaylistFolders.Count);
+        Assert.Equal(tracks, loaded.SavedPlaylistFolders[^1].Tracks);
+        Assert.Equal(settings.SavedQueue, loaded.SavedQueue);
+        Assert.Equal(tracks, loaded.FavoriteTracks);
+        Assert.Equal(count, loaded.PlayCounts.Count);
+    }
+
+    [Fact]
+    public async Task Checkpoint_AboveOldFileLimit_RemainsReadable()
+    {
+        var settings = new AppSettings
+        {
+            SaveQueueBetweenRestarts = true,
+            SavedQueue = Enumerable.Repeat(new string('x', 1024), 8200).ToList()
+        };
+        await SettingsManager.SaveIfChangedAsync(settings);
+        Assert.True(new FileInfo(Path.Combine(_directory, "settings.json")).Length > 8 * 1024 * 1024);
+        Assert.Equal(settings.SavedQueue, SettingsManager.Load().SavedQueue);
+    }
+
+    [Fact]
+    public void SettingsByteLimit_AcceptsBoundaryAndSignalsOverflow()
+    {
+        int warnings = 0;
+        void Warn() => warnings++;
+        SettingsIntegrityService.SizeLimitExceeded += Warn;
+        try
+        {
+            SettingsIntegrityService.CheckSize(SettingsIntegrityService.MaxSettingsBytes);
+            Assert.Equal(0, warnings);
+            Assert.Throws<IOException>(() => SettingsIntegrityService.CheckSize(SettingsIntegrityService.MaxSettingsBytes + 1));
+            Assert.Equal(1, warnings);
+        }
+        finally
+        {
+            SettingsIntegrityService.SizeLimitExceeded -= Warn;
+        }
+    }
+
+    [Fact]
+    public void SettingsByteLimit_RejectsOversizeBeforePublishingSnapshot()
+    {
+        var settings = new AppSettings
+        {
+            SavedQueue = Enumerable.Repeat(new string('x', 16_384), 4096).ToList(),
+            SaveQueueBetweenRestarts = true
+        };
+        Assert.Throws<IOException>(() => SettingsIntegrityService.Serialize(settings, new System.Text.Json.JsonSerializerOptions()));
+    }
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "lumisense-settings-tests-" + Guid.NewGuid().ToString("N"));
 
     public SettingsManagerTests()

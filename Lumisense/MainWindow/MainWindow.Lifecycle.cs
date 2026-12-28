@@ -242,6 +242,20 @@ public partial class MainWindow
             SettingsManager.Save(_settings, forceBackup: true);
     }
 
+    private bool _settingsSizeWarningShown;
+
+    private void OnSettingsSizeLimitExceeded()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_isExiting || _settingsSizeWarningShown || !IsLoaded) return;
+            _settingsSizeWarningShown = true;
+            LocalizedMessageBox.Show(this,
+                "Размер данных плеера превышает 64 МиБ. Изменения не сохранены. Предыдущий файл настроек оставлен без изменений.",
+                "Ошибка сохранения", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+        });
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         // OnClosed — окно закрывается насовсем (в отличие от OnClosing): выставляем флаг, чтобы Closed-обработчик ShowChangelogWindow
@@ -259,6 +273,7 @@ public partial class MainWindow
         _isExiting = true;
         StopFolderWatchers();
         LocalizationService.LanguageChanged -= LocalizationService_LanguageChanged;
+        SettingsIntegrityService.SizeLimitExceeded -= OnSettingsSizeLimitExceeded;
         _lifetimeCts.Cancel();
         _audioPlaybackCoordinator.CancelCurrentLoad();
         _replayGainCts?.Cancel();
