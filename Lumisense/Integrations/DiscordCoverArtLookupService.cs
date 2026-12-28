@@ -36,8 +36,7 @@ public static class DiscordCoverArtLookupService
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeoutCts.CancelAfter(LookupTimeout);
 
-            // iTunes — самый широкий охват и быстрее всех; Deezer, Яндекс Музыка (русский каталог) и Genius (треки вне каталогов) — запасные.
-            // MusicBrainz не входит: два и больше запросов на кандидата при лимите сервиса в один запрос в секунду.
+            // Поиск Genius оставляем для явного запроса в окне обложек: фоновый поиск получает 403.
             // Берётся первый результат того же исполнителя И того же трека: поиск нечёткий, и иначе подставилась бы обложка другого трека исполнителя.
             var itunesResults = await CoverArtProviders.SearchItunesAsync(query, timeoutCts.Token);
             CoverArtProviders.ArtResult? found = FirstByArtistAndTitle(itunesResults, artist, title);
@@ -54,16 +53,16 @@ public static class DiscordCoverArtLookupService
                 found = FirstByArtistAndTitle(yandexResults, artist, title);
             }
 
-            if (found is null && !LyricsSourceHealth.IsPaused(CoverArtProviders.GeniusHealthKey))
-            {
-                var geniusResults = await CoverArtProviders.SearchGeniusAsync(query, timeoutCts.Token);
-                found = FirstByArtistAndTitle(geniusResults, artist, title);
-            }
-
             url = found?.FullUrl;
-            // Пока источник на паузе, «не найдено» не окончательно и кэшируется ненадолго.
-            lookupCompleted = url is not null || (!LyricsSourceHealth.IsPaused(CoverArtProviders.YandexHealthKey)
-                && !LyricsSourceHealth.IsPaused(CoverArtProviders.GeniusHealthKey));
+            if (url is null && CanSearchMusicBrainz(artist, title))
+            {
+                var recordings = await AutoMetadataService.SearchByTagsAsync(artist, title, "", timeoutCts.Token);
+                url = await FindArchiveCoverAsync(artist, title, recordings,
+                    CoverArtProviders.TryGetCoverArtArchiveFrontAsync, timeoutCts.Token);
+            }
+            token.ThrowIfCancellationRequested();
+            lookupCompleted = !LyricsSourceHealth.IsPaused(LyricsSourceHealth.Itunes)
+                && !LyricsSourceHealth.IsPaused(CoverArtProviders.YandexHealthKey);
         }
         catch (OperationCanceledException)
         {
@@ -80,6 +79,29 @@ public static class DiscordCoverArtLookupService
         TimeSpan ttl = url is not null ? CacheTtl : lookupCompleted ? NotFoundCacheTtl : FailureCacheTtl;
         Cache[cacheKey] = new CacheEntry(url, DateTime.UtcNow.Add(ttl));
         return url;
+    }
+
+    internal static bool CanSearchMusicBrainz(string artist, string title) =>
+        LyricsMatcher.NormalizeKey(artist).Length > 0 && !string.IsNullOrWhiteSpace(title)
+        && title != UnknownTitle && title != "Unknown track" && LyricsMatcher.NormalizeKey(title).Length > 0;
+
+    internal static async Task<string?> FindArchiveCoverAsync(string artist, string title,
+        IEnumerable<AutoMetadataService.Candidate> recordings,
+        Func<string, string, CancellationToken, Task<CoverArtProviders.ArtResult?>> lookup, CancellationToken token)
+    {
+        string wanted = LyricsMatcher.NormalizeKey(LyricsMatcher.CleanTitle(title));
+        var releases = recordings.Where(c => AutoMetadataService.IsConfident(c) && Guid.TryParseExact(c.ReleaseId, "D", out _)
+                && ArtistMatches(artist, c.Artist) && LyricsMatcher.NormalizeKey(LyricsMatcher.CleanTitle(c.Title)) == wanted)
+            .Select(c => c.ReleaseId!).Distinct(StringComparer.OrdinalIgnoreCase).Take(2);
+
+        foreach (string id in releases)
+        {
+            token.ThrowIfCancellationRequested();
+            var cover = await lookup(id, artist, token);
+            if (Uri.TryCreate(cover?.FullUrl, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps)
+                return url.AbsoluteUri;
+        }
+        return null;
     }
 
     private static CoverArtProviders.ArtResult? FirstByArtistAndTitle(IReadOnlyList<CoverArtProviders.ArtResult> results, string requestedArtist, string requestedTitle)

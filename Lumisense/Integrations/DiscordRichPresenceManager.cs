@@ -33,6 +33,17 @@ public sealed class DiscordRichPresenceManager : IDisposable
     // Растёт при каждой смене трека. RefreshCoverArtAsync сверяет версию перед применением
     // результата — если трек сменился ещё раз, пока лукап летал по сети, URL отбрасывается.
     private long _coverLookupVersion;
+    private CancellationTokenSource? _coverLookup;
+
+    private void CancelCoverLookup()
+    {
+        _coverLookupVersion++;
+        _coverLookup?.Cancel();
+        _coverLookup?.Dispose();
+        _coverLookup = null;
+        _coverLookupStartedForCurrentTrack = false;
+        _currentCoverUrl = null;
+    }
     private bool _coverLookupStartedForCurrentTrack;
     private string? _currentCoverUrl;
 
@@ -93,9 +104,7 @@ public sealed class DiscordRichPresenceManager : IDisposable
 
             if (trackChanged)
             {
-                _coverLookupVersion++;
-                _coverLookupStartedForCurrentTrack = false;
-                _currentCoverUrl = null;
+                CancelCoverLookup();
             }
 
             bool wantsCoverArt = settings.DiscordRichPresenceShowTrackInfo && settings.DiscordRichPresenceShowCoverArt;
@@ -103,12 +112,13 @@ public sealed class DiscordRichPresenceManager : IDisposable
             {
                 // Настройку могли выключить, пока обложка уже была найдена и показана —
                 // не оставляем зависший URL от предыдущего состояния.
-                _currentCoverUrl = null;
+                if (_coverLookupStartedForCurrentTrack) CancelCoverLookup();
             }
             else if (!_coverLookupStartedForCurrentTrack)
             {
                 _coverLookupStartedForCurrentTrack = true;
-                _ = RefreshCoverArtAsync(normalizedArtist, normalizedTitle, _coverLookupVersion);
+                _coverLookup = new CancellationTokenSource();
+                _ = RefreshCoverArtAsync(normalizedArtist, normalizedTitle, _coverLookupVersion, _coverLookup.Token);
             }
 
             _lastSettings = settings;
@@ -327,12 +337,12 @@ public sealed class DiscordRichPresenceManager : IDisposable
 
     // Поиск обложки может занять до нескольких секунд; не блокирует Update. Переотправляет
     // presence с картинкой, только если трек к этому моменту не сменился (version совпадает).
-    private async Task RefreshCoverArtAsync(string artist, string title, long version)
+    private async Task RefreshCoverArtAsync(string artist, string title, long version, CancellationToken token)
     {
         string? url;
         try
         {
-            url = await DiscordCoverArtLookupService.TryGetCoverUrlAsync(artist, title, CancellationToken.None);
+            url = await DiscordCoverArtLookupService.TryGetCoverUrlAsync(artist, title, token);
         }
         catch (Exception ex)
         {
@@ -385,8 +395,6 @@ public sealed class DiscordRichPresenceManager : IDisposable
         _lastPublishedTotalSeconds = 0;
         _lastPublishedAtUtc = default;
         _lastSettings = null;
-        _coverLookupVersion++;
-        _coverLookupStartedForCurrentTrack = false;
-        _currentCoverUrl = null;
+        CancelCoverLookup();
     }
 }
