@@ -49,6 +49,7 @@ public partial class MainWindow
         if (request != _loadRequest || _isExiting) return;
         if (!exists)
         {
+            if (changeOrigin == TrackChangeOrigin.SessionRestore) return;
             if (!preservePendingPlaybackState)
             {
                 HandleMissingTrackFile();

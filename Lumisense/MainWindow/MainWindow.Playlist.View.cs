@@ -239,7 +239,7 @@ public partial class MainWindow
         }
 
         _playlistDisplayItems = items;
-        RefreshUnavailableFilesBanner();
+        if (_playlistRestoreCompleted) RefreshUnavailableFilesBanner();
         QueuePlaylistSearch();
         QueueDesignRefresh();
     }

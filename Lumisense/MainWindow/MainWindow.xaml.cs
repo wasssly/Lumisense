@@ -1032,7 +1032,6 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
             var all = FlattenAll();
             if (!all.Contains(_settings.LastTrackPath)) return System.Threading.Tasks.Task.CompletedTask;
-            if (!File.Exists(_settings.LastTrackPath)) return System.Threading.Tasks.Task.CompletedTask; // единичная дешёвая проверка ОДНОГО файла — не массовое сканирование
 
             bool resumePlayback = _settings.WasPlayingOnClose && !_settings.NeverAutoPlayLastTrackOnStartup;
             LoadAndPlay(_settings.LastTrackPath, autoPlay: resumePlayback,
@@ -1050,11 +1049,12 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         return System.Threading.Tasks.Task.CompletedTask;
     }
 
-    // Единственное обращение к диску для восстановленного плейлиста — после показа списка, поэтому окно появляется быстро;
-    // AsParallel() ради HDD/сетевых путей с высокой задержкой, порядок удаления не важен (AsOrdered не нужен).
+    // Результат фонового обхода нужен и баннеру: повторный File.Exists для каждой строки задерживал первый кадр.
     private async System.Threading.Tasks.Task VerifyTrackExistenceInBackgroundAsync(HashSet<PlaylistFolder> foldersThatWereNonEmpty)
     {
         var foldersToCheck = _folders.ToList();
+        var display = _playlistDisplayItems;
+        var unavailable = new HashSet<string>(PlaylistPaths.Comparer);
         bool anyChanged = false;
         bool folderWasRemoved = false;
 
@@ -1068,15 +1068,18 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             // Файл в недоступной папке (отключённый диск или сетевой ресурс) не удаляем: запись остаётся с пометкой «Файл недоступен».
             var missing = await System.Threading.Tasks.Task.Run(() =>
                 tracksSnapshot.AsParallel()
-                    .Where(f => !File.Exists(f) && Directory.Exists(Path.GetDirectoryName(f)))
+                    .Where(path => !File.Exists(path))
+                    .Select(path => (Path: path, Remove: Directory.Exists(Path.GetDirectoryName(path))))
                     .ToList(), _lifetimeCts.Token);
 
-            _lifetimeCts.Token.ThrowIfCancellationRequested();
+            if (_isExiting) return;
             if (missing.Count == 0 || !_folders.Contains(folder) || _isExiting) continue;
 
-            foreach (var path in missing)
-                folder.Tracks.Remove(path);
-            anyChanged = true;
+            foreach (var (path, remove) in missing)
+            {
+                if (remove) anyChanged |= folder.Tracks.Remove(path);
+                else unavailable.Add(path);
+            }
 
             // Была непустой, а теперь опустела (все файлы удалены) — убираем саму папку, а не оставляем пустой заголовок
             // (см. foldersThatWereNonEmpty в RestoreSavedPlaylistAsync).
@@ -1090,6 +1093,14 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         // folder.Tracks не является источником плоского списка PlaylistFoldersControl (PlaylistTrackRow): точечные изменения
         // не отражаются в нём, нужен один пересбор в конце, и только если что-то изменилось.
         if (anyChanged) RefreshPlaylistView();
+        else if (!_isExiting && ReferenceEquals(display, _playlistDisplayItems))
+        {
+            var favorites = FavoritesManager.GetAll().ToArray();
+            await System.Threading.Tasks.Task.Run(() => unavailable.UnionWith(favorites.Where(path => !File.Exists(path))));
+            // Пока шёл обход, пользователь мог заменить плейлист и уже получить более свежий баннер.
+            if (!_isExiting && ReferenceEquals(display, _playlistDisplayItems))
+                RefreshUnavailableFilesBanner(unavailable);
+        }
         if (folderWasRemoved) StartFolderWatchers();
     }
 
@@ -1621,7 +1632,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToList();
 
-    private void RefreshUnavailableFilesBanner()
+    private void RefreshUnavailableFilesBanner(HashSet<string>? unavailable = null)
     {
         if (UnavailableFilesBanner is null || UnavailableFilesCountText is null) return;
 
@@ -1640,7 +1651,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         });
         var rows = regularRows
             .Concat(favoriteRows)
-            .Where(row => !row.IsFileAvailable)
+            .Where(row => unavailable?.Contains(row.FilePath) ?? !row.IsFileAvailable)
             .GroupBy(row => row.FilePath, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
             .ToList();

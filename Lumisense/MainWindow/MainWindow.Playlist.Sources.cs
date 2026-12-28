@@ -332,7 +332,7 @@ public partial class MainWindow
                     continue;
 
                 // Автообновление не вмешивается диалогами: о новых пропажах говорит баннер недоступных файлов с раскрытым списком.
-                await AddFolderPathAsync(folderPath, _ => ShowUnavailableFilesList());
+                await AddFolderPathAsync(folderPath, _ => ShowUnavailableFilesList(), automatic: true);
             }
         }
         catch (OperationCanceledException)
@@ -384,7 +384,8 @@ public partial class MainWindow
 
     // onNewlyUnavailable вызывается в UI-потоке, если после обхода у уже известной папки появились файлы, ставшие недоступными
     // с прошлого раза. Записи при этом не удаляются.
-    private async Task<bool> AddFolderPathAsync(string folderPath, Action<IReadOnlyList<string>>? onNewlyUnavailable = null)
+    private async Task<bool> AddFolderPathAsync(string folderPath, Action<IReadOnlyList<string>>? onNewlyUnavailable = null,
+        bool automatic = false)
     {
         try
         {
@@ -420,6 +421,7 @@ public partial class MainWindow
                 return (files, gone);
             }, _lifetimeCts.Token);
 
+            if (_isExiting || (automatic && (knownFolder == null || !_folders.Contains(knownFolder)))) return false;
             List<string> newlyUnavailable = knownFolder is null
                 ? new List<string>()
                 : _unavailableFilesTracker.Update(knownTracks, missing);
@@ -432,7 +434,7 @@ public partial class MainWindow
                 return false;
             }
 
-            AddFolderGroup(folderPath, filesInFolder);
+            AddFolderGroup(folderPath, filesInFolder, automatic && missing.Count == 0 && _unavailableFileRows.Count == 0);
             if (newlyUnavailable.Count > 0 && !_isExiting) onNewlyUnavailable?.Invoke(newlyUnavailable);
             return true;
         }
@@ -547,9 +549,15 @@ public partial class MainWindow
             System.Windows.MessageBoxImage.Warning);
     }
 
+    internal static List<string> NewFolderTracks(PlaylistFolder folder, IEnumerable<string> files)
+    {
+        var existing = PlaylistPaths.ToSet(folder.Tracks);
+        return files.Where(path => !folder.IsExcluded(path) && existing.Add(path)).ToList();
+    }
+
     // Добавляет группу без дубликата; новые файлы подхватываются автоматически, исчезнувшие остаются как «Файл недоступен»:
     // заменить путь или убрать запись решает пользователь.
-    private void AddFolderGroup(string folderPath, List<string> filesInFolder)
+    private void AddFolderGroup(string folderPath, List<string> filesInFolder, bool skipUnchanged)
     {
         bool wasEmptyBeforeAdd = FlattenAll().Count == 0;
 
@@ -561,12 +569,9 @@ public partial class MainWindow
 
         if (existingFolder != null)
         {
-            var existingTracks = PlaylistPaths.ToSet(existingFolder.Tracks);
-            // Убранные пользователем треки не возвращаем: файлы лежат на диске, но в плейлист их никто не просил.
-            var newOnes = filesInFolder.Where(f => !existingTracks.Contains(f) && !existingFolder.IsExcluded(f)).ToList();
-
-            // Пересобираем UI даже без новых треков: так после удаления/перемещения появляется
-            // карточка недоступного файла, а после возврата файла по прежнему пути она исчезает.
+            var newOnes = NewFolderTracks(existingFolder, filesInFolder);
+            // Замена ItemsSource заново создаёт видимые строки WPF даже при неизменном сканировании.
+            if (skipUnchanged && newOnes.Count == 0) return;
             firstNewTrack = newOnes.Count > 0 ? newOnes[0] : null;
             existingFolder.Tracks.AddRange(newOnes);
         }

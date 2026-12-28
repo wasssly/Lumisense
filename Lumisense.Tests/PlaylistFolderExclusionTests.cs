@@ -8,6 +8,18 @@ namespace Lumisense.Tests;
 public sealed class PlaylistFolderExclusionTests
 {
     [Fact]
+    public void AutomaticScan_IgnoresUnchangedAndExcludedFilesAndAddsNewPathsOnce()
+    {
+        var folder = new PlaylistFolder { SourcePath = @"C:\Music", DisplayName = "Music" };
+        folder.Tracks.Add("one.mp3");
+        folder.ExcludeTrack("two.mp3");
+        Assert.Empty(MainWindow.NewFolderTracks(folder, ["ONE.mp3", "two.mp3"]));
+        Assert.Equal(["three.mp3"], MainWindow.NewFolderTracks(folder,
+            ["one.mp3", "TWO.mp3", "three.mp3", "THREE.mp3"]));
+        Assert.Equal(["one.mp3"], folder.Tracks);
+    }
+
+    [Fact]
     public void ExcludeTrack_RemembersPath_IgnoringCase_AndRaisesPropertyChanged()
     {
         var folder = new PlaylistFolder { SourcePath = @"C:\Music", DisplayName = "Music" };
