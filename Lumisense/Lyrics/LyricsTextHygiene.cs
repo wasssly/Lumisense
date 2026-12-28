@@ -39,8 +39,21 @@ internal static class LyricsTextHygiene
         + @"(?:[\s\-–]*(?:\d+[a-z]?|[ivx]+|x\d+))*(?:\s*[:：][^\]\)】）]*)?\s*[\]\)】）]\s*",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
+    // Без скобок принимаем только целые заголовки, чтобы не обрезать слова в начале строки.
+    private static readonly Regex BareSection = new(
+        @"^\s*(?:(?:финальный|последний|final|last)\s+)?(?:куплет|(?:пре|пред|пост)?[\s-]?припев|бридж|проигрыш|интро|аутро|вступление|интерлюдия|рефрен"
+        + @"|verse|(?:pre|post)?[\s-]?chorus|bridge|intro|outro|refrain|hook|interlude)"
+        + @"(?:[\s\-–№]*(?:\d+[a-z]?|[ivx]+|[xх×]\s*\d+))?\s*[:：]?\s*$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
     public static string StripSectionMarker(string? text) =>
         string.IsNullOrEmpty(text) ? string.Empty : SectionMarker.Replace(text, string.Empty, 1).Trim();
+
+    internal static string CleanSyncedLine(string text)
+    {
+        string stripped = StripSectionMarker(text);
+        return BareSection.IsMatch(stripped) ? string.Empty : stripped;
+    }
 
     public static bool IsSectionMarker(string? text) =>
         !string.IsNullOrWhiteSpace(text) && StripSectionMarker(text).Length == 0;

@@ -81,6 +81,18 @@ public sealed class LyricsTextHygieneTests
         Assert.Equal(expected, LyricsTextHygiene.IsSectionMarker(text));
 
     [Fact]
+    public void SyncedLyrics_DropsBareSectionsAndKeepsLyricsAndBreaks()
+    {
+        Assert.Equal("Припев", LyricsTextHygiene.CleanPlain("Припев"));
+        const string lrc = "[00:01]Куплет 2:\n[00:02]Куплет начинается\n[00:03]ПРИПЕВ\n[00:04]Припев звучит\n"
+            + "[00:05]Pre-Chorus\n[00:06](Вторая строка)\n[00:07]Бридж\n[00:08]";
+
+        var document = LyricsService.CreateDocumentFromOnlineResult(Online(null, lrc));
+        Assert.Equal(new[] { "Куплет начинается", "Припев звучит", "(Вторая строка)", "" },
+            document.Lines.Select(line => line.Text).ToArray());
+    }
+
+    [Fact]
     public void CreateDocument_DropsSectionMarkersFromSyncedLyrics()
     {
         const string lrc = "[00:05.00][Verse 1]\n[00:06.00]First line\n[00:10.00][Chorus] Second line\n[00:15.00]";

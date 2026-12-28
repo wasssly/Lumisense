@@ -1069,7 +1069,7 @@ public static class LyricsService
             if (LyricsTextHygiene.IsCreditLine(text)) continue;
             if (text.Length > 0)
             {
-                text = LyricsTextHygiene.StripSectionMarker(text);
+                text = LyricsTextHygiene.CleanSyncedLine(text);
                 if (text.Length == 0) continue;
             }
             foreach (Match timestamp in timestamps)
@@ -1106,7 +1106,7 @@ public static class LyricsService
     {
         try
         {
-            var track = new ATL.Track(audioPath);
+            var track = AtlTrackAccess.Open(audioPath);
             return track.Comment;
         }
         catch
