@@ -53,31 +53,6 @@
                                              Checked="AutoMetadata_Changed" Unchecked="AutoMetadata_Changed" />
                         </Grid>
                     </Border>
-                    <Border x:Name="AutoMetadataFingerprintRow" Style="{StaticResource SettingsRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <WrapPanel>
-                                    <TextBlock Text="Определять трек по звуку" Style="{StaticResource SettingsRowTitleStyle}" />
-                                    <local:HelpHint Margin="8,0,0,0" Text="Помогает, когда в файле нет тегов или они неверные: трек узнаётся по звучанию, как в Shazam. Нужна утилита fpcalc (Chromaprint) и бесплатный ключ приложения AcoustID." />
-                                </WrapPanel>
-                            </StackPanel>
-                            <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" x:Name="AutoMetadataFingerprintToggle"
-                                             AutomationProperties.Name="Определять трек по звуку"
-                                             Checked="AutoMetadata_Changed" Unchecked="AutoMetadata_Changed" />
-                        </Grid>
-                    </Border>
-                    <Border x:Name="AcoustIdKeyRow" Style="{StaticResource SettingsRowStyle}">
-                        <StackPanel>
-                            <TextBlock Margin="0,0,0,8" Text="Ключ приложения AcoustID" Style="{StaticResource SettingsFieldLabelStyle}" />
-                            <ui:TextBox x:Name="AcoustIdApiKeyTextBox" PlaceholderText="Ключ с acoustid.org/new-application"
-                                        TextChanged="AcoustIdApiKeyTextBox_TextChanged" />
-                            <TextBlock x:Name="FpcalcStatusText" Style="{StaticResource SettingsHelperTextStyle}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>

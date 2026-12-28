@@ -72,7 +72,6 @@ internal static class SettingsDefaultHintMap
                 break;
             case LibrarySettingsPage p:
                 SettingsDefaultHint.Attach(p.AutoMetadataEnabledToggle, nameof(AppSettings.AutoMetadataEnabled));
-                SettingsDefaultHint.Attach(p.AutoMetadataFingerprintToggle, nameof(AppSettings.AutoMetadataFingerprint));
                 break;
             case LyricsSettingsPage p:
                 SettingsDefaultHint.Attach(p.SyncedLyricsScaleCheckBox, nameof(AppSettings.SyncedLyricsScaleActiveLine));

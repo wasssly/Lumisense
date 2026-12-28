@@ -482,9 +482,6 @@ public class AppSettings
 
     // Экспериментально: автоподбор тегов и обложки в окне тегов; по умолчанию выключен.
     public bool AutoMetadataEnabled { get; set; }
-    // Дополнительно определять трек по звуковому отпечатку (нужны fpcalc и ключ приложения AcoustID).
-    public bool AutoMetadataFingerprint { get; set; }
-    public string AcoustIdApiKey { get; set; } = string.Empty;
     // Отмеченные источники тегов (биты AutoMetadataService.SearchSources); 7 — MusicBrainz, iTunes и Deezer.
     public int AutoMetadataSourceFlags { get; set; } = 7;
 

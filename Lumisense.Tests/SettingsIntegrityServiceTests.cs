@@ -24,6 +24,20 @@ public sealed class SettingsIntegrityServiceTests : IDisposable
         return SettingsIntegrityService.TryLoad(_tempPath, out settings, out failure);
     }
 
+    [Fact]
+    public void RemovedFingerprintSettings_AreNotResavedButUnknownFieldsSurvive()
+    {
+        const string json = """
+            {"AutoMetadataEnabled":true,"AutoMetadataFingerprint":true,"AcoustIdApiKey":"old-key",
+             "AcoustIdProtectedUserKey":"old-user-key","FutureSetting":42}
+            """;
+        Assert.True(TryLoad(json, out var settings, out var failure), failure);
+        Assert.True(settings!.AutoMetadataEnabled);
+        var field = Assert.Single(settings.ForwardCompatibleProperties!);
+        Assert.Equal("FutureSetting", field.Key);
+        Assert.Equal(42, field.Value.GetInt32());
+    }
+
     [Theory]
     [InlineData("Notch", "Notch")]
     [InlineData("Circle", "Circle")]

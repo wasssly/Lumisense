@@ -52,7 +52,6 @@ public partial class SettingsWindow
         AddLazy("Автоматически обновлять папки плейлиста", "Воспроизведение", "Playback", "AutoRefreshPlaylistFoldersCheckBox", "папки плейлист новые файлы автообновление слежение watcher refresh auto folders");
         AddLazy("Очистить кэш интернет-обложек", "Библиотека и файлы", "Library", "ClearArtworkCacheButton", "кэш обложка интернет очистить удалить cover cache artwork image");
         AddLazy("Автоподбор тегов и обложки", "Библиотека и файлы", "Library", "AutoMetadataEnabledToggle", "экспериментально автоопределение теги обложка метаданные musicbrainz auto metadata tags cover experimental");
-        AddLazy("Определять трек по звуку", "Библиотека и файлы", "Library", "AutoMetadataFingerprintToggle", "отпечаток звук acoustid chromaprint fpcalc fingerprint shazam");
         AddLazy("Нормализация имён файлов", "Библиотека и файлы", "Library", "NormalizePlaylistFileNamesButton", "нормализация имя файл шаблон переименование artist title album track extension rename");
         AddLazy("Действия контекстного меню трека", "Библиотека и файлы", "Library", "TrackContextFavoriteCheckBox", "контекстное меню правый клик пкм трек плейлист скрыть отключить действия проводник копировать теги свойства удалить найти файл замена недоступный locate relink missing");
         AddLazy("Найти файл", "Библиотека и файлы", "Library", "TrackContextFindFileCheckBox", "контекстное меню заменить недоступный файл путь locate relink missing file");

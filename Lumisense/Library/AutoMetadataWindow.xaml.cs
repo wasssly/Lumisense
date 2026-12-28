@@ -21,7 +21,6 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     private readonly string _filePath;
-    private readonly AppSettings? _settings;
     private readonly (string Title, string Artist, string Album, string Year, string Track) _current;
     private readonly Dictionary<string, (CheckBox Check, string Value)> _fieldChecks = new();
     private CancellationTokenSource? _cts;
@@ -41,7 +40,6 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         InitializeComponent();
         WindowSizing.FitToWorkArea(this);
         _filePath = filePath;
-        _settings = settings;
         _current = (title, artist, album, year, track);
         FileNameHeader.Text = Path.GetFileName(filePath);
         if (owner is not null) Owner = owner;
@@ -49,7 +47,6 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         SourcesPicker.Load(settings);
         if (currentCover is not null) CurrentCoverImage.Source = Decode(currentCover);
         CurrentCoverSize.Text = currentCover is null ? string.Empty : SizeText(currentCover);
-        FingerprintButton.Visibility = settings is { AutoMetadataFingerprint: true } ? Visibility.Visible : Visibility.Collapsed;
 
         Loaded += async (_, _) => await SearchByTagsAsync();
         Closed += (_, _) => { _cts?.Cancel(); _cts?.Dispose(); };
@@ -86,8 +83,10 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
         _cts = new CancellationTokenSource();
         StatusText.Text = LocalizationService.Translate(status);
         StatusText.Foreground = (Brush)FindResource("TextFillColorPrimaryBrush");
+        ResultPanel.VerticalAlignment = VerticalAlignment.Center;
+        StatusText.TextAlignment = TextAlignment.Center;
         LoadingIndicator.Visibility = Visibility.Visible;
-        FingerprintButton.IsEnabled = SearchAgainButton.IsEnabled = false;
+        SearchAgainButton.IsEnabled = false;
         CandidatesList.ItemsSource = null;
         CandidatesList.Visibility = CandidatesLabel.Visibility = DiffSection.Visibility = Visibility.Collapsed;
         ApplyButton.IsEnabled = false;
@@ -97,7 +96,9 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
     private void EndOperation(string? message, bool error = false)
     {
         LoadingIndicator.Visibility = Visibility.Collapsed;
-        FingerprintButton.IsEnabled = SearchAgainButton.IsEnabled = true;
+        ResultPanel.VerticalAlignment = VerticalAlignment.Top;
+        StatusText.TextAlignment = TextAlignment.Left;
+        SearchAgainButton.IsEnabled = true;
         StatusText.Text = message is null ? string.Empty : LocalizationService.Translate(message);
         StatusText.Foreground = (Brush)FindResource(error ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush");
     }
@@ -121,7 +122,7 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
                 return;
             }
 
-            ShowCandidates(list, "Ничего не нашлось. Проверьте название и исполнителя в окне тегов или попробуйте определить по звуку.");
+            ShowCandidates(list, "Ничего не нашлось. Проверьте название и исполнителя в окне тегов.");
             if (failed.Length > 0 && list.Count > 0)
                 StatusText.Text += " " + string.Format(LocalizationService.Translate("Не ответили: {0}."), failed);
         }
@@ -144,40 +145,6 @@ public partial class AutoMetadataWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     private async void SearchAgainButton_Click(object sender, RoutedEventArgs e) => await SearchByTagsAsync();
-
-    private async void FingerprintButton_Click(object sender, RoutedEventArgs e)
-    {
-        string key = _settings?.AcoustIdApiKey?.Trim() ?? string.Empty;
-        if (key.Length == 0)
-        {
-            EndOperation("Укажите ключ AcoustID в настройках: «Библиотека и файлы» → «Экспериментальные функции».", error: true);
-            return;
-        }
-        if (AutoMetadataService.FindFpcalc() is null)
-        {
-            EndOperation("Не найден fpcalc (Chromaprint). Положите fpcalc.exe рядом с программой или добавьте его в PATH.", error: true);
-            return;
-        }
-
-        var token = BeginOperation("Слушаю трек и ищу по звуку…");
-        try
-        {
-            var list = await SearchByFingerprintAsync(_filePath, key, token);
-            ShowCandidates(list, "По звуку трек не определился. Такое бывает с редкими записями и ремиксами.");
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-        }
-        catch (HttpRequestException)
-        {
-            EndOperation("Нет связи с AcoustID. Проверьте интернет и ключ.", error: true);
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn($"Отпечаток трека: {ex.Message}");
-            EndOperation("Не получилось определить трек по звуку.", error: true);
-        }
-    }
 
     private void ShowCandidates(List<Candidate> list, string emptyMessage)
     {

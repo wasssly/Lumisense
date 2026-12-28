@@ -11,7 +11,6 @@ public sealed class AutoMetadataTests
         var settings = new AppSettings();
 
         Assert.False(settings.AutoMetadataEnabled);
-        Assert.False(settings.AutoMetadataFingerprint);
     }
 
     [Theory]
@@ -45,21 +44,6 @@ public sealed class AutoMetadataTests
         Assert.Equal(2019, list[0].Year);
         Assert.Equal(3, list[0].TrackNumber);
         Assert.Equal("rel1", list[0].ReleaseId);
-    }
-
-    [Fact]
-    public void ParseAcoustId_ConvertsScoreToPercent()
-    {
-        const string json = """
-        {"results":[{"score":0.93,"recordings":[{"title":"T","artists":[{"name":"Art"}],
-          "releases":[{"id":"rel","title":"Alb","date":{"year":2020}}]}]}]}
-        """;
-
-        var list = AutoMetadataService.ParseAcoustId(json);
-
-        Assert.Single(list);
-        Assert.Equal(93, list[0].Score);
-        Assert.Equal(2020, list[0].Year);
     }
 
     [Fact]

@@ -44,7 +44,6 @@ public sealed class LumiProfileSettingsCoverageTests
         nameof(AppSettings.TrackLoadTraceEnabled),                       // локальная диагностика
         nameof(AppSettings.DeviceSoundProfiles),                         // привязаны к устройствам этого компьютера
         nameof(AppSettings.DeviceKindOverrides),                         // то же
-        nameof(AppSettings.AcoustIdApiKey)                               // личный ключ: в файл профиля, которым делятся, не попадает
     };
 
     // Настройки конкретного компьютера: импорт профиля их не переносит (положение окон зависит от мониторов, устройство
