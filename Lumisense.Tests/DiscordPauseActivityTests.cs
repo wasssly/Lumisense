@@ -4,6 +4,38 @@ namespace Lumisense.Tests;
 
 public sealed class DiscordPauseActivityTests
 {
+    [Fact]
+    public void CompactStatusShowsOnlyTitleAndPlayer()
+    {
+        var settings = new AppSettings { DiscordRichPresenceShowTrackInfo = true };
+        var presence = DiscordRichPresenceManager.BuildPresence(settings, "Бездна", "Артист", true, 0, 60, null);
+        Assert.Equal(DiscordRPC.StatusDisplayType.Details, presence.StatusDisplay);
+        Assert.Equal("Бездна · Lumisense", presence.Details);
+        Assert.Equal("Артист", presence.State);
+    }
+
+    [Fact]
+    public void HiddenTrackKeepsGenericStatus()
+    {
+        var settings = new AppSettings { DiscordRichPresenceShowTrackInfo = false };
+        var presence = DiscordRichPresenceManager.BuildPresence(settings, "Бездна", "Артист", false, 0, 60, null);
+        Assert.Equal(DiscordRPC.StatusDisplayType.Name, presence.StatusDisplay);
+        Assert.Equal("Lumisense", presence.Details);
+        Assert.Equal("На паузе", presence.State);
+    }
+
+    [Fact]
+    public void LongUnicodeMetadataKeepsSuffixesAndWholeCharacters()
+    {
+        var settings = new AppSettings { DiscordRichPresenceShowTrackInfo = true };
+        string value = new string('Я', 57) + "🎧🎧🎧";
+        var presence = DiscordRichPresenceManager.BuildPresence(settings, value, value, false, 0, 60, null);
+        Assert.Equal(new string('Я', 57) + " · Lumisense", presence.Details);
+        Assert.EndsWith(" · На паузе", presence.State);
+        Assert.DoesNotContain("�", presence.State);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(presence.State!) <= 128);
+    }
+
     [Theory]
     [InlineData(true, false, true)]
     [InlineData(false, false, false)]

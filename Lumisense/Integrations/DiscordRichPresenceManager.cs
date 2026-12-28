@@ -1,3 +1,4 @@
+using System.Text;
 using DiscordRPC;
 
 namespace Lumisense;
@@ -278,17 +279,18 @@ public sealed class DiscordRichPresenceManager : IDisposable
         }
     }
 
-    private static RichPresence BuildPresence(AppSettings settings, string title, string artist,
+    internal static RichPresence BuildPresence(AppSettings settings, string title, string artist,
         bool isPlaying, double currentSeconds, double totalSeconds, string? coverUrl)
     {
         string activityState = isPlaying ? "Воспроизводится" : "На паузе";
         var presence = new RichPresence
         {
+            StatusDisplay = settings.DiscordRichPresenceShowTrackInfo ? StatusDisplayType.Details : StatusDisplayType.Name,
             Details = settings.DiscordRichPresenceShowTrackInfo
-                ? title
+                ? FormatText(title, " · Lumisense")
                 : "Lumisense",
             State = settings.DiscordRichPresenceShowTrackInfo && !string.IsNullOrWhiteSpace(artist)
-                ? FormatArtistState(artist, isPlaying)
+                ? FormatText(artist, isPlaying ? "" : " · На паузе")
                 : activityState,
             Type = ActivityType.Listening,
         };
@@ -324,15 +326,17 @@ public sealed class DiscordRichPresenceManager : IDisposable
         return presence;
     }
 
-    // Без таймлайна на паузе Discord выглядит так же, как при воспроизведении, поэтому пауза помечается в тексте.
-    private static string FormatArtistState(string artist, bool isPlaying)
+    private static string FormatText(string text, string suffix)
     {
-        if (isPlaying) return artist;
-
-        const string pauseSuffix = " · На паузе";
-        int maxArtistLength = Math.Max(0, DiscordTextMaxLength - pauseSuffix.Length);
-        string shortArtist = artist.Length <= maxArtistLength ? artist : artist[..maxArtistLength];
-        return shortArtist + pauseSuffix;
+        int remaining = DiscordTextMaxLength - Encoding.UTF8.GetByteCount(suffix);
+        int length = 0;
+        foreach (Rune rune in text.EnumerateRunes())
+        {
+            remaining -= rune.Utf8SequenceLength;
+            if (remaining < 0) break;
+            length += rune.Utf16SequenceLength;
+        }
+        return text[..length].TrimEnd() + suffix;
     }
 
     // Поиск обложки может занять до нескольких секунд; не блокирует Update. Переотправляет
@@ -380,7 +384,9 @@ public sealed class DiscordRichPresenceManager : IDisposable
     {
         string text = value?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(text)) return "Неизвестная композиция";
-        return text.Length <= DiscordTextMaxLength ? text : text[..DiscordTextMaxLength];
+        if (text.Length <= DiscordTextMaxLength) return text;
+        int length = char.IsHighSurrogate(text[DiscordTextMaxLength - 1]) ? DiscordTextMaxLength - 1 : DiscordTextMaxLength;
+        return text[..length];
     }
 
     private void ResetPublishedState()
