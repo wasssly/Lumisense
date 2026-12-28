@@ -87,7 +87,7 @@
     <Resource Include="Icons\app\lumisense-statistics.png" />
     <Resource Include="Icons\app\lumisense-changelog.ico" />
     <Resource Include="Icons\app\lumisense-changelog.png" />
-    <Resource Include="Icons\app\developer-avatar-placeholder.png" />
+    <Resource Include="Icons\app\developer-avatar.jpg" />
   </ItemGroup>
 
   <!-- Необязательный MP3-кодировщик (LameMp3Encoder.cs): без lib\libmp3lame.dll (64-бит) ItemGroup пропускается, экспорт

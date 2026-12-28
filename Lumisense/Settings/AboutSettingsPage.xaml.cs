@@ -99,7 +99,7 @@ public sealed partial class AboutSettingsPage : System.Windows.Controls.UserCont
     {
         if (_diagnosticsWindow is { IsLoaded: true })
         {
-            _diagnosticsWindow.Activate();
+            WindowActivation.BringToFront(_diagnosticsWindow);
             return;
         }
 
@@ -127,7 +127,7 @@ public sealed partial class AboutSettingsPage : System.Windows.Controls.UserCont
     {
         const string avatarUrl = "https://github.com/wasssly.png?size=96";
         string cacheDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lumisense", "Cache");
-        string cachePath = Path.Combine(cacheDirectory, "developer-avatar-96.png");
+        string cachePath = Path.Combine(cacheDirectory, "developer-avatar-v2-96.png");
         string temporaryPath = Path.Combine(cacheDirectory, $"developer-avatar-{Guid.NewGuid():N}.part");
 
         try

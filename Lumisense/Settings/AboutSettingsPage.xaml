@@ -55,8 +55,11 @@
                      клипует по прямоугольнику — дочерний Image торчал бы квадратом из-под скруглённых углов. -->
                 <Border Grid.Column="0" Width="48" Height="48" CornerRadius="24" Margin="0,0,12,0">
                     <Border.Background>
-                        <ImageBrush x:Name="DeveloperAvatarBrush" Stretch="UniformToFill"
-                                    ImageSource="/Icons/app/developer-avatar-placeholder.png" />
+                        <ImageBrush x:Name="DeveloperAvatarBrush" Stretch="UniformToFill">
+                            <ImageBrush.ImageSource>
+                                <BitmapImage UriSource="/Icons/app/developer-avatar.jpg" DecodePixelWidth="128" CacheOption="OnLoad" />
+                            </ImageBrush.ImageSource>
+                        </ImageBrush>
                     </Border.Background>
                 </Border>
 
