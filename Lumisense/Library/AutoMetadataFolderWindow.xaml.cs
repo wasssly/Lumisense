@@ -506,7 +506,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     {
         try
         {
-            var track = new ATL.Track(row.FilePath);
+            var track = AtlTrackAccess.Open(row.FilePath, readPictures: true);
             row.CurrentTitle = (track.Title ?? string.Empty).Trim();
             row.CurrentArtist = (track.Artist ?? string.Empty).Trim();
             row.CurrentAlbum = (track.Album ?? string.Empty).Trim();
@@ -755,7 +755,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     {
         try
         {
-            var track = new ATL.Track(path);
+            var track = AtlTrackAccess.Open(path, readPictures: true);
             return track.EmbeddedPictures.Count > 0 ? track.EmbeddedPictures[0].PictureData : null;
         }
         catch
@@ -1042,9 +1042,9 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
     // Пишет только непустое из найденного. Номер трека берётся из релиза лишь там, где его в файле ещё нет: у переизданий он другой.
     private static void WriteTags(string path, Candidate candidate, byte[]? cover, TagFields fields)
     {
-        var track = new ATL.Track(path);
+        var track = AtlTrackAccess.Open(path, readPictures: true);
         if (fields.HasFlag(TagFields.Title) && !string.IsNullOrWhiteSpace(candidate.Title)) track.Title = candidate.Title.Trim();
-        if (fields.HasFlag(TagFields.Artist) && !string.IsNullOrWhiteSpace(candidate.Artist)) track.Artist = candidate.Artist.Trim();
+        if (fields.HasFlag(TagFields.Artist) && !string.IsNullOrWhiteSpace(candidate.Artist)) ArtistCredits.Write(track, candidate.Artist.Trim(), literalCommas: false);
         if (fields.HasFlag(TagFields.Album) && !string.IsNullOrWhiteSpace(candidate.Album)) track.Album = candidate.Album.Trim();
         if (fields.HasFlag(TagFields.Year) && candidate.Year > 0) track.Year = candidate.Year;
         if (fields.HasFlag(TagFields.Number) && candidate.TrackNumber > 0 && (track.TrackNumber ?? 0) == 0) track.TrackNumber = candidate.TrackNumber;
@@ -1055,6 +1055,7 @@ public partial class AutoMetadataFolderWindow : Wpf.Ui.Controls.FluentWindow
             track.EmbeddedPictures.Add(ATL.PictureInfo.fromBinaryData(cover, ATL.PictureInfo.PIC_TYPE.Front));
         }
 
-        track.Save();
+        if (!AtlTrackAccess.Save(track))
+            throw new IOException(T("Не удалось записать теги в файл."));
     }
 }

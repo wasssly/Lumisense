@@ -91,4 +91,26 @@ public sealed class PlayerMotionTests
         }
         finally { dialog.Close(); }
     });
+
+    [Theory]
+    [InlineData(-1, -4)]
+    [InlineData(0.5, 0)]
+    [InlineData(1.2, 4)]
+    public void CoverTilt_ClampsAtEdges(double position, double expected) =>
+        Assert.Equal(expected, AlbumCoverTilt.Angle(position));
+
+    [Fact]
+    public void CoverTilt_RecycledTileDropsViewportAndRestoresCover() => StaThread.Run(() =>
+    {
+        var host = new Grid { DataContext = "first" };
+        for (int i = 0; i < 3; i++) host.Children.Add(new Border());
+        host.Measure(new System.Windows.Size(140, 140));
+        host.Arrange(new Rect(0, 0, 140, 140));
+        AlbumCoverTilt.Start(host, new System.Windows.Media.ImageBrush());
+        Assert.IsType<Viewport3D>(host.Children[2]);
+        Assert.Equal(1, host.Children[3].Opacity);
+        host.DataContext = "second";
+        Assert.Equal(3, host.Children.Count);
+        Assert.Equal(1, host.Children[1].Opacity);
+    });
 }

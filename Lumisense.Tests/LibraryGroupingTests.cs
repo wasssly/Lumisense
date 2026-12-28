@@ -26,6 +26,120 @@ public sealed class LibraryGroupingTests
         Assert.Equal(work, MainWindow.LibraryBounds(player, work));
     }
 
+    [Fact]
+    public void FilterTiles_MatchesTrackAndAlbumNamesInBothArtistViews()
+    {
+        var artist = LibraryGrouping.Build([E("Performer", "Album", 2024, 1, "Song")]).Single();
+        var tile = LibraryView.AlbumTile.ForArtist(artist);
+        foreach (var mode in new[] { LibraryView.LibraryMode.Artists, LibraryView.LibraryMode.ArtistGrid })
+        {
+            foreach (string term in new[] { "SONG", "ALBUM", "performer" })
+                Assert.Same(tile, Assert.Single(LibraryView.FilterTiles([tile], mode, null, LibrarySort.Artist,
+                    term, null, null, CancellationToken.None)));
+        }
+    }
+
+    [Fact]
+    public void FilterTiles_UsesSnapshotsAndHonorsCancellation()
+    {
+        var artist = LibraryGrouping.Build([E("A", "A", 2024, 1, "One"), E("A", "B", 2024, 2, "Two")]).Single();
+        var tiles = artist.Albums.Select(album => new LibraryView.AlbumTile(artist, album)).ToList();
+        var plays = new Dictionary<LibraryView.AlbumTile, int> { [tiles[0]] = 0, [tiles[1]] = 3 };
+        Assert.Same(tiles[1], Assert.Single(LibraryView.FilterTiles(tiles, LibraryView.LibraryMode.Frequent,
+            null, LibrarySort.Plays, "", null, plays, CancellationToken.None)));
+        Assert.Same(tiles[0], Assert.Single(LibraryView.FilterTiles(tiles, LibraryView.LibraryMode.Favorites,
+            null, LibrarySort.Artist, "", [tiles[0].Album.Tracks[0].Path], null, CancellationToken.None)));
+        Assert.Equal(tiles.AsEnumerable().Reverse(), LibraryView.FilterTiles(tiles.AsEnumerable().Reverse(),
+            LibraryView.LibraryMode.Recent, null, LibrarySort.Artist, "", null, null, CancellationToken.None));
+        Assert.Throws<OperationCanceledException>(() => LibraryView.FilterTiles(tiles, LibraryView.LibraryMode.Albums,
+            null, LibrarySort.Artist, "absent", null, null, new CancellationToken(true)));
+    }
+
+    [Fact]
+    public void Collaborations_AppearUnderEachPerformerButOnlyOnceInAlbum()
+    {
+        var duet = E("2chance, Джон Гарик", "ФСО", 2024, 1, "ФСО");
+        var solo = E("2chance", "Другой", 2023, 1, "Соло");
+        var artists = LibraryGrouping.Build([duet, solo]);
+        Assert.Equal(2, artists.Count);
+        Assert.Equal(2, artists.Single(a => a.Name == "2chance").TrackCount);
+        var guest = artists.Single(a => a.Name == "Джон Гарик");
+        Assert.Same(duet, Assert.Single(Assert.Single(guest.Albums).Tracks));
+        Assert.Single(LibraryGrouping.BuildAlbums([duet]));
+        Assert.Equal("2chance, Джон Гарик", duet.Artist);
+    }
+
+    [Fact]
+    public void AlbumArtist_GroupsAlbumWithoutCreditingOtherTracksToGuest()
+    {
+        var first = E("A", "Album", 2024, 1, "A") with { Performer = "A; B, b" };
+        var second = E("A", "Album", 2024, 2, "B");
+        var albumArtist = Assert.Single(LibraryGrouping.BuildAlbums([first, second]));
+        var album = Assert.Single(albumArtist.Albums);
+        Assert.Equal(2, album.Tracks.Count);
+        var tile = new LibraryView.AlbumTile(albumArtist, album);
+        Assert.Single(LibraryView.FilterTiles([tile], LibraryView.LibraryMode.Albums, null, LibrarySort.Artist,
+            "A; B", null, null, CancellationToken.None));
+        var artists = LibraryGrouping.Build([first, second]);
+        Assert.Equal(1, artists.Single(a => a.Name == "B").TrackCount);
+        Assert.Equal(2, artists.Single(a => a.Name == "A").TrackCount);
+    }
+
+    [Theory]
+    [InlineData("Cakeboy;Flipper Floyd", "Cakeboy, Flipper Floyd")]
+    [InlineData("Tyler, The Creator; Guest;;", "Tyler, The Creator, Guest")]
+    [InlineData("Tyler, The Creator", "Tyler, The Creator")]
+    public void ArtistDisplay_FormatsOnlyTagSeparators(string artist, string expected) =>
+        Assert.Equal(expected, ArtistCredits.ForDisplay(artist));
+
+    [Fact]
+    public void ArtistCredits_WavRoundTripPreservesNamesAndIgnoresStaleMarker()
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{System.Guid.NewGuid():N}.wav");
+        try
+        {
+            using (var writer = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(44100, 16, 1)))
+                writer.Write(new byte[4410], 0, 4410);
+
+            var track = AtlTrackAccess.Open(path, readPictures: true);
+            ArtistCredits.Write(track, "Тест, Друг;Guest", literalCommas: true);
+            Assert.True(AtlTrackAccess.Save(track));
+            var saved = AtlTrackAccess.Open(path);
+            Assert.True(ArtistCredits.HasLiteralCommas(saved));
+            Assert.Equal(["Тест, Друг", "Guest"], ArtistCredits.Split(saved.Artist, true).ToArray());
+            Assert.True(TrackMetadataCache.GetOrRead(path)?.LiteralCommas);
+
+            saved.Artist = "A, B";
+            Assert.False(ArtistCredits.HasLiteralCommas(saved));
+            ArtistCredits.Write(saved, "Тест, Друг;Guest", literalCommas: false);
+            Assert.False(ArtistCredits.HasLiteralCommas(saved));
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void LiteralComma_IsPreservedInBothArtistViewsAndStatistics()
+    {
+        var artist = ArtistCredits.Join([" Tyler, The Creator ", "Guest", "", "guest"]);
+        Assert.Equal("Tyler, The Creator;Guest", artist);
+        var track = E(artist, "Album", 2024, 1, "Song") with { LiteralCommas = true };
+        var artists = LibraryGrouping.Build([track]);
+        Assert.Equal(2, artists.Count);
+        Assert.Contains(artists, entry => entry.Name == "Tyler, The Creator");
+        var totals = StatisticsWindow.ArtistTotals([(artist, 3, true), ("Guest", 2, false)]);
+        Assert.Equal(new[] { ("Guest", 5), ("Tyler, The Creator", 3) }, totals.ToArray());
+    }
+
+    [Fact]
+    public void Statistics_CreditsEachDistinctPerformerOncePerPlay()
+    {
+        var totals = StatisticsWindow.ArtistTotals([("A, B; b", 4, false), ("A", 2, false), ("AC/DC", 1, false)]);
+        Assert.Equal(new[] { ("A", 6), ("B", 4), ("AC/DC", 1) }, totals.ToArray());
+    }
+
     private static LibraryEntry E(string artist, string album, int year, int number, string title) =>
         new($"c:\\{title}.mp3", artist, album, year, number, title);
 

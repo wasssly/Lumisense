@@ -97,7 +97,7 @@ public partial class StatisticsWindow : FluentWindow
             string title = resolved.Title;
             string artist = resolved.Artist;
 
-            return (Path: kv.Key, Count: kv.Value, Title: title, Artist: artist);
+            return (Path: kv.Key, Count: kv.Value, Title: title, Artist: artist, LiteralCommas: metadata?.LiteralCommas == true);
         }).ToList());
 
         int maxTrackCount = trackInfos.Max(t => t.Count);
@@ -120,12 +120,7 @@ public partial class StatisticsWindow : FluentWindow
         var covers = await Task.Run(() => topTracks.Select(t => ReadCover(t.Path)).ToList());
         for (int i = 0; i < topTracks.Count; i++) topTracks[i].Cover = covers[i];
 
-        var artistTotals = trackInfos
-            .GroupBy(t => t.Artist, StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => new { Name = g.First().Artist, Count = g.Sum(t => t.Count) })
-            .OrderByDescending(a => a.Count)
-            .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        var artistTotals = ArtistTotals(trackInfos.Select(track => (track.Artist, track.Count, track.LiteralCommas)));
         int maxArtistCount = artistTotals[0].Count;
         var topArtists = artistTotals
             .Take(5)
@@ -270,7 +265,7 @@ public partial class StatisticsWindow : FluentWindow
     {
         try
         {
-            var track = new ATL.Track(path);
+            var track = AtlTrackAccess.Open(path, readPictures: true);
             if (track.EmbeddedPictures.Count == 0) return null;
 
             using var stream = new MemoryStream(track.EmbeddedPictures[0].PictureData);
@@ -365,6 +360,14 @@ public partial class StatisticsWindow : FluentWindow
 
         _ = LoadAsync();
     }
+
+    internal static List<(string Name, int Count)> ArtistTotals(IEnumerable<(string Artist, int Count, bool LiteralCommas)> tracks) =>
+        tracks.SelectMany(track => ArtistCredits.Split(track.Artist, track.LiteralCommas), (track, name) => (Name: name, track.Count))
+            .GroupBy(credit => credit.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => (Name: group.Key, Count: group.Sum(credit => credit.Count)))
+            .OrderByDescending(artist => artist.Count)
+            .ThenBy(artist => artist.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
 
     private sealed class TopArtistRow
     {

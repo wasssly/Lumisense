@@ -154,22 +154,31 @@
 
         <Grid Grid.Row="1" Margin="12,0,24,16">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="NavColumn" Width="206" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <!-- Разделы библиотеки -->
-            <DockPanel Grid.Column="0" Margin="0,0,12,0">
-                <TextBlock DockPanel.Dock="Bottom" FontSize="11" Margin="12,10,0,0" TextWrapping="Wrap"
+            <DockPanel x:Name="NavPane" Width="194" ClipToBounds="True" Grid.Column="0" Margin="0,0,12,0">
+                <ui:Button DockPanel.Dock="Top" Margin="6,0,0,6" Width="36" Height="32" Padding="0" HorizontalAlignment="Left"
+                           ToolTip="Боковая панель" Click="ToggleSidebar_Click">
+                    <local:SvgPathIcon x:Name="SidebarArrow" Icon="IconChevronRight" Size="14" RenderTransformOrigin="0.5,0.5" />
+                </ui:Button>
+                <TextBlock x:Name="NavHint" Width="182" DockPanel.Dock="Bottom" FontSize="11" Margin="12,10,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Ctrl + колесо мыши — размер обложек" />
-                <ListView x:Name="NavList" Style="{StaticResource LibraryListStyle}"
-                          ItemContainerStyle="{StaticResource FlatTrackListViewItemStyle}"
-                          SelectionChanged="NavList_SelectionChanged">
+                <ListView x:Name="NavList" Tag="{Binding Opacity, ElementName=NavHint}" Style="{StaticResource LibraryListStyle}"
+                          Padding="0" SelectionChanged="NavList_SelectionChanged">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem" BasedOn="{StaticResource FlatTrackListViewItemStyle}">
+                            <Setter Property="Padding" Value="14,0,0,0" />
+                            <Setter Property="MinHeight" Value="42" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Label}">
                                 <local:SvgPathIcon Icon="{Binding Icon}" Size="16" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Label}" MaxWidth="144" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Opacity="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListView}}" Text="{Binding Label}" MaxWidth="144" TextWrapping="NoWrap" VerticalAlignment="Center" />
                             </StackPanel>
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -200,6 +209,7 @@
                                x:Name="ArtistBackTitle" FontSize="20" FontWeight="SemiBold" Margin="16,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <ListView x:Name="AlbumList" Grid.Row="1" Style="{StaticResource LibraryListStyle}" Focusable="False" Visibility="Collapsed"
+                          VirtualizingPanel.CacheLengthUnit="Item" VirtualizingPanel.CacheLength="1"
                           SizeChanged="AlbumList_SizeChanged" HorizontalContentAlignment="Stretch">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
@@ -227,7 +237,7 @@
                                         <Border Style="{StaticResource AlbumTileBorderStyle}"
                                                 MouseLeftButtonUp="Tile_Click" Loaded="Tile_Loaded" Unloaded="Tile_Unloaded">
                                             <StackPanel>
-                                                <Grid Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}">
+                                                <Grid Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}" Background="Transparent" MouseEnter="Cover_MouseEnter">
                                                     <Border CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                                         <local:SvgPathIcon Icon="IconMusicNote" Size="40" Opacity="0.3" />
                                                     </Border>

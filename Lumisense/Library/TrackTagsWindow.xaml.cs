@@ -16,6 +16,10 @@ public partial class TrackTagsWindow : FluentWindow
 {
     private readonly string _filePath;
     private readonly MainWindow? _owner;
+    private readonly List<Wpf.Ui.Controls.TextBox> _artistBoxes = [];
+    private string _originalArtists = "";
+
+    private string ArtistText => ArtistCredits.Join(_artistBoxes.Select(box => box.Text));
 
     // Новая обложка, выбранная в этом окне (в файл ещё не записана — только по "Сохранить").
     // null — обложка не менялась, если только _coverArtChanged не true — тогда null значит "удалили"
@@ -33,6 +37,7 @@ public partial class TrackTagsWindow : FluentWindow
     {
         InitializeComponent();
         WindowSizing.FitToWorkArea(this);
+        _artistBoxes.Add(ArtistBox);
 
         _filePath = filePath;
         FinalPath = filePath;
@@ -45,10 +50,11 @@ public partial class TrackTagsWindow : FluentWindow
 
         try
         {
-            var tagFile = new ATL.Track(filePath);
+            var tagFile = AtlTrackAccess.Open(filePath, readPictures: true);
 
             TitleBox.Text = tagFile.Title ?? "";
-            ArtistBox.Text = tagFile.Artist ?? "";
+            SetArtists(tagFile.Artist ?? "", ArtistCredits.HasLiteralCommas(tagFile));
+            _originalArtists = ArtistText;
             AlbumBox.Text = tagFile.Album ?? "";
             GenreBox.Text = tagFile.Genre ?? "";
             CommentBox.Text = tagFile.Comment ?? "";
@@ -87,6 +93,52 @@ public partial class TrackTagsWindow : FluentWindow
     private void NumericBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
         => e.Handled = !Regex.IsMatch(e.Text, "^[0-9]+$");
 
+    private void SetArtists(string credits, bool literalCommas)
+    {
+        OtherArtists.Children.Clear();
+        _artistBoxes.RemoveRange(1, _artistBoxes.Count - 1);
+        var names = ArtistCredits.Split(credits, literalCommas).ToArray();
+        ArtistBox.Text = names[0];
+        foreach (var name in names.Skip(1)) AddArtist(name);
+        RenameInputs_Changed(this, new RoutedEventArgs());
+    }
+
+    private void AddArtist_Click(object sender, RoutedEventArgs e)
+    {
+        var box = AddArtist("");
+        box.Focus();
+        box.BringIntoView();
+    }
+
+    private Wpf.Ui.Controls.TextBox AddArtist(string name)
+    {
+        var row = new System.Windows.Controls.DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var box = new Wpf.Ui.Controls.TextBox
+        {
+            Text = name,
+            PlaceholderText = LocalizationService.Translate("Не указано в файле")
+        };
+        var remove = new Wpf.Ui.Controls.Button
+        {
+            Width = 36, Height = 36, Padding = new Thickness(0), Margin = new Thickness(8, 0, 0, 0),
+            ToolTip = LocalizationService.Translate("Убрать исполнителя"),
+            Content = new SvgPathIcon { Icon = "IconDismiss", Size = 14 }
+        };
+        System.Windows.Controls.DockPanel.SetDock(remove, System.Windows.Controls.Dock.Right);
+        row.Children.Add(remove);
+        row.Children.Add(box);
+        OtherArtists.Children.Add(row);
+        _artistBoxes.Add(box);
+        box.TextChanged += RenameInputs_Changed;
+        remove.Click += (_, e) =>
+        {
+            _artistBoxes.Remove(box);
+            OtherArtists.Children.Remove(row);
+            RenameInputs_Changed(this, e);
+        };
+        return box;
+    }
+
     // Показывает под галочкой, как будет называться файл после сохранения.
     private void RenameInputs_Changed(object sender, RoutedEventArgs e)
     {
@@ -101,7 +153,7 @@ public partial class TrackTagsWindow : FluentWindow
 
         int.TryParse(TrackNumberBox.Text, out int track);
         string? name = FileNameNormalizer.TryBuildFileName(_filePath, _owner.Settings.FileNameNormalizationTemplate,
-            ArtistBox.Text, TitleBox.Text, AlbumBox.Text, track);
+            ArtistText, TitleBox.Text, AlbumBox.Text, track);
         RenamePreviewText.Text = name is null
             ? LocalizationService.Translate("Не получится подобрать имя по шаблону из настроек.")
             : LocalizationService.Translate("Новое имя файла:") + " " + name;
@@ -116,7 +168,7 @@ public partial class TrackTagsWindow : FluentWindow
     // с диска — запись в файл только по кнопке "Сохранить".
     private void FindCoverOnlineButton_Click(object sender, RoutedEventArgs e)
     {
-        var searchWindow = new CoverArtSearchWindow(ArtistBox.Text, TitleBox.Text, _owner?.Settings) { Owner = this };
+        var searchWindow = new CoverArtSearchWindow(ArtistText, TitleBox.Text, _owner?.Settings) { Owner = this };
         if (searchWindow.ShowDialog() != true) return;
         if (searchWindow.SelectedImageBytes is not { } bytes) return;
 
@@ -143,7 +195,7 @@ public partial class TrackTagsWindow : FluentWindow
         {
             try
             {
-                var tagFile = new ATL.Track(_filePath);
+                var tagFile = AtlTrackAccess.Open(_filePath, readPictures: true);
                 if (tagFile.EmbeddedPictures.Count > 0) currentCover = tagFile.EmbeddedPictures[0].PictureData;
             }
             catch
@@ -152,12 +204,12 @@ public partial class TrackTagsWindow : FluentWindow
             }
         }
 
-        var window = new AutoMetadataWindow(_filePath, TitleBox.Text, ArtistBox.Text, AlbumBox.Text,
+        var window = new AutoMetadataWindow(_filePath, TitleBox.Text, ArtistText, AlbumBox.Text,
             YearBox.Text, TrackNumberBox.Text, currentCover, _owner?.Settings, this);
         if (window.ShowDialog() != true) return;
 
         if (window.NewTitle is { } title) TitleBox.Text = title;
-        if (window.NewArtist is { } artist) ArtistBox.Text = artist;
+        if (window.NewArtist is { } artist) SetArtists(artist, literalCommas: false);
         if (window.NewAlbum is { } album) AlbumBox.Text = album;
         if (window.NewYear is { } year) YearBox.Text = year;
         if (window.NewTrackNumber is { } track) TrackNumberBox.Text = track;
@@ -247,10 +299,13 @@ public partial class TrackTagsWindow : FluentWindow
 
         try
         {
-            var tagFile = new ATL.Track(_filePath);
+            var tagFile = AtlTrackAccess.Open(_filePath, readPictures: true);
 
             tagFile.Title = string.IsNullOrWhiteSpace(TitleBox.Text) ? "" : TitleBox.Text.Trim();
-            tagFile.Artist = string.IsNullOrWhiteSpace(ArtistBox.Text) ? "" : ArtistBox.Text.Trim();
+            // Оставляем исходные разделители, если пользователь редактировал другие поля.
+            string artistText = ArtistText;
+            if (artistText != _originalArtists)
+                ArtistCredits.Write(tagFile, artistText, literalCommas: true);
             tagFile.Album = string.IsNullOrWhiteSpace(AlbumBox.Text) ? "" : AlbumBox.Text.Trim();
             tagFile.Genre = string.IsNullOrWhiteSpace(GenreBox.Text) ? "" : GenreBox.Text.Trim();
             tagFile.Comment = string.IsNullOrWhiteSpace(CommentBox.Text) ? "" : CommentBox.Text.Trim();
@@ -267,7 +322,8 @@ public partial class TrackTagsWindow : FluentWindow
                 }
             }
 
-            tagFile.Save();
+            if (!AtlTrackAccess.Save(tagFile))
+                throw new IOException(LocalizationService.Translate("Не удалось записать теги в файл."));
             Saved = true;
 
             // Переименование идёт, пока плеер ещё не вернул себе файл: так Windows не держит его, а воспроизведение

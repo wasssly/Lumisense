@@ -23,6 +23,38 @@ public sealed class TrackMetadataCacheTests : IDisposable
         catch (IOException) { /* временная папка теста, остатки не критичны */ }
     }
 
+    [Fact]
+    public async Task ParallelTagReads_FirstAccessToDifferentMp3FilesDoesNotCorruptFormatCache()
+    {
+        const int workers = 16;
+        string fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "audio.mp3");
+        var paths = Enumerable.Range(0, workers).Select(i => Path.Combine(_directory, $"{i}.mp3")).ToArray();
+        foreach (string path in paths) File.Copy(fixture, path);
+
+        // Общий словарь ATL уже может быть заполнен другими тестами. Загружаем чистый экземпляр вместе с кэшем.
+        var context = new System.Runtime.Loader.AssemblyLoadContext("ColdTags", isCollectible: true);
+        try
+        {
+            context.LoadFromAssemblyPath(typeof(ATL.Track).Assembly.Location);
+            var app = context.LoadFromAssemblyPath(typeof(TrackTagCache).Assembly.Location);
+            var cache = app.GetType(typeof(TrackTagCache).FullName!, throwOnError: true)!;
+            var load = cache.GetMethod(nameof(TrackTagCache.GetOrLoad))!;
+            using var start = new Barrier(workers);
+            var readers = paths.Select(path => Task.Factory.StartNew(() =>
+            {
+                if (!start.SignalAndWait(TimeSpan.FromSeconds(15))) throw new TimeoutException();
+                var tags = load.Invoke(null, [path]);
+                Assert.NotNull(tags);
+                Assert.True((int)tags.GetType().GetProperty(nameof(TrackTags.BitrateKbps))!.GetValue(tags)! > 0);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+            await Task.WhenAll(readers);
+        }
+        finally
+        {
+            context.Unload();
+        }
+    }
+
     private string CreateFile(string name, string content = "audio")
     {
         string path = Path.Combine(_directory, name);

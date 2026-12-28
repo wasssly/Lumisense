@@ -104,7 +104,16 @@
                 <ui:TextBox x:Name="TitleBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" TextChanged="RenameInputs_Changed" />
 
                 <TextBlock Text="Исполнитель" FontSize="12" Opacity="0.6" Margin="2,0,0,4" />
-                <ui:TextBox x:Name="ArtistBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" TextChanged="RenameInputs_Changed" />
+                <DockPanel>
+                    <ui:Button x:Name="AddArtistButton" DockPanel.Dock="Right" Width="36" Height="36" Padding="0"
+                               Margin="8,0,0,0" ToolTip="Добавить исполнителя" Click="AddArtist_Click">
+                        <local:SvgPathIcon Icon="IconAdd" Size="16" />
+                    </ui:Button>
+                    <ui:TextBox x:Name="ArtistBox" PlaceholderText="Не указано в файле" TextChanged="RenameInputs_Changed" />
+                </DockPanel>
+                <StackPanel x:Name="OtherArtists" />
+                <TextBlock Text="Один исполнитель на поле. Запятая остаётся частью имени." FontSize="11"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="2,5,0,12" />
 
                 <TextBlock Text="Альбом" FontSize="12" Opacity="0.6" Margin="2,0,0,4" />
                 <ui:TextBox x:Name="AlbumBox" Margin="0,0,0,14" PlaceholderText="Не указано в файле" TextChanged="RenameInputs_Changed" />

@@ -1,6 +1,6 @@
 namespace Lumisense;
 
-internal sealed record LibraryEntry(string Path, string Artist, string Album, int Year, int TrackNumber, string Title);
+internal sealed record LibraryEntry(string Path, string Artist, string Album, int Year, int TrackNumber, string Title, string? Performer = null, bool LiteralCommas = false);
 
 internal sealed record LibraryAlbum(string Name, int Year, IReadOnlyList<LibraryEntry> Tracks);
 
@@ -13,9 +13,16 @@ internal sealed record LibraryArtist(string Name, IReadOnlyList<LibraryAlbum> Al
 // подпись «Неизвестный исполнитель» и «Без альбома» подставляет окно на текущем языке.
 internal static class LibraryGrouping
 {
+    // Общая сетка и история сохраняют альбом целиком. В разделе исполнителя показываем только его треки.
     public static List<LibraryArtist> Build(IEnumerable<LibraryEntry> entries) =>
-        entries
-            .GroupBy(entry => entry.Artist.Trim(), StringComparer.OrdinalIgnoreCase)
+        Group(entries.SelectMany(entry => ArtistCredits.Split(entry.Performer ?? entry.Artist, entry.LiteralCommas), (entry, name) => (name, entry)));
+
+    internal static List<LibraryArtist> BuildAlbums(IEnumerable<LibraryEntry> entries) =>
+        Group(entries.Select(entry => (entry.Artist.Trim(), entry)));
+
+    private static List<LibraryArtist> Group(IEnumerable<(string Name, LibraryEntry Entry)> credits) =>
+        credits
+            .GroupBy(item => item.Name, item => item.Entry, StringComparer.OrdinalIgnoreCase)
             .Select(artist => new LibraryArtist(
                 artist.Key,
                 artist

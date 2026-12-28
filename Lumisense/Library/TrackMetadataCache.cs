@@ -7,7 +7,7 @@ namespace Lumisense;
 // Запись действует, пока совпадают размер и время изменения файла.
 internal static class TrackMetadataCache
 {
-    internal sealed record Entry(string? Title, string? Artist, string? AlbumArtist)
+    internal sealed record Entry(string? Title, string? Artist, string? AlbumArtist, bool LiteralCommas = false)
     {
         // Исполнитель для показа: тег Artist, а если он пуст — AlbumArtist (так же, как в плеере).
         public string? DisplayArtist => !string.IsNullOrWhiteSpace(Artist) ? Artist : AlbumArtist;
@@ -20,14 +20,14 @@ internal static class TrackMetadataCache
     private static readonly object Gate = new();
     private static readonly Dictionary<string, Stamp> Items = new(StringComparer.OrdinalIgnoreCase);
 
-    public static void Remember(string path, string? title, string? artist, string? albumArtist)
+    public static void Remember(string path, string? title, string? artist, string? albumArtist, bool literalCommas = false)
     {
         if (!TryStat(path, out long ticks, out long length)) return;
 
         lock (Gate)
         {
             if (Items.Count >= Capacity && !Items.ContainsKey(path)) Items.Clear();
-            Items[path] = new Stamp(ticks, length, new Entry(title, artist, albumArtist));
+            Items[path] = new Stamp(ticks, length, new Entry(title, artist, albumArtist, literalCommas));
         }
     }
 
@@ -77,9 +77,10 @@ internal static class TrackMetadataCache
 
         try
         {
-            var track = TrackTagCache.TryGetCachedTrack(path) ?? new ATL.Track(path);
-            Remember(path, track.Title, track.Artist, track.AlbumArtist);
-            return new Entry(track.Title, track.Artist, track.AlbumArtist);
+            var track = TrackTagCache.TryGetCachedTrack(path) ?? AtlTrackAccess.Open(path);
+            bool literal = ArtistCredits.HasLiteralCommas(track);
+            Remember(path, track.Title, track.Artist, track.AlbumArtist, literal);
+            return new Entry(track.Title, track.Artist, track.AlbumArtist, literal);
         }
         catch (Exception)
         {

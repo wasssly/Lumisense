@@ -179,10 +179,35 @@ public partial class LibraryView : UserControl
     private static bool _rememberedColumns;
 
     private readonly MainWindow _owner;
+    private void Cover_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (sender is Grid { DataContext: AlbumTile { IsArtistTile: false, CoverBrush: ImageBrush brush } } host
+            && !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Cover))
+            AlbumCoverTilt.Start(host, brush);
+    }
+
+    private bool? _manualCompact;
+    private bool? _compact;
+
+    private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
+    {
+        _manualCompact = _compact != true;
+        UpdateSidebar();
+    }
+
+    private void UpdateSidebar()
+    {
+        bool compact = _manualCompact ?? (ActualWidth < 930);
+        if (_compact == compact) return;
+        bool animate = _compact.HasValue && IsVisible &&
+            !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.ScrollLibrary);
+        _compact = compact;
+        SidebarArrow.RenderTransform = new ScaleTransform(compact ? 1 : -1, 1);
+        SidebarMotion.Set(NavPane, compact ? 48 : 194, compact, [NavHint], animate);
+    }
     private readonly List<string> _paths;
     private readonly CancellationTokenSource _cts = new();
     private CancellationTokenSource? _detailCoverCts;
-    private List<LibraryArtist> _artists = new();
     private List<AlbumTile> _tiles = new();
     private List<AlbumTile> _visible = new();
     private AlbumTile? _openTile;
@@ -191,8 +216,9 @@ public partial class LibraryView : UserControl
     private LibraryMode _mode = LibraryMode.Albums;
     private int _columns;
     private readonly Dictionary<string, AlbumTile> _byPath = new(PlaylistPaths.Comparer);
-    private readonly Dictionary<LibraryArtist, AlbumTile> _byArtist = new();
-    private AlbumTile? _currentAlbum;
+    private List<AlbumTile> _performerAlbums = new();
+    private readonly Dictionary<string, List<AlbumTile>> _performerTilesByPath = new(PlaylistPaths.Comparer);
+    private string? _currentPath;
     private bool _loaded;
     private int? _playsEpoch;
     private readonly SearchDelay _search;
@@ -228,6 +254,7 @@ public partial class LibraryView : UserControl
     {
         _search = new SearchDelay(ApplyFilter);
         InitializeComponent();
+        SizeChanged += (_, _) => UpdateSidebar();
         // Библиотека создаётся после Loaded главного окна и не попадает в его проход локализации.
         LocalizationService.Apply(this);
         _owner = owner;
@@ -285,14 +312,15 @@ public partial class LibraryView : UserControl
     {
         int total = _paths.Count;
         int done = 0;
+        int progressStep = Math.Max(25, (total + 99) / 100);
         var found = new ConcurrentBag<LibraryEntry>();
         string progressTemplate = LocalizationService.Translate("Прочитано треков: {0} из {1}");
         StatusText.Text = string.Format(progressTemplate, 0, total);
 
-        List<LibraryArtist> artists;
+        List<LibraryArtist> artists, albums;
         try
         {
-            artists = await Task.Run(() =>
+            (artists, albums) = await Task.Run(() =>
             {
                 Parallel.ForEach(
                     _paths,
@@ -301,13 +329,19 @@ public partial class LibraryView : UserControl
                     {
                         TryRead(path, found);
                         int current = Interlocked.Increment(ref done);
-                        if (current % 25 == 0 || current == total)
-                            Dispatcher.BeginInvoke(new Action(() => StatusText.Text = string.Format(progressTemplate, current, total)));
+                        if (current % progressStep == 0 || current == total)
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                if (!_loaded && !_cts.IsCancellationRequested)
+                                    StatusText.Text = string.Format(progressTemplate, Volatile.Read(ref done), total);
+                            }));
                     });
 
                 _cts.Token.ThrowIfCancellationRequested();
                 PruneEntryCache(EntryCache, found);
-                return LibraryGrouping.Build(found);
+                var albums = LibraryGrouping.BuildAlbums(found);
+                bool separate = found.Any(entry => entry.Performer != null || entry.Artist.IndexOfAny([',', ';']) >= 0);
+                return (separate ? LibraryGrouping.Build(found) : albums, albums);
             }, _cts.Token);
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested)
@@ -316,15 +350,26 @@ public partial class LibraryView : UserControl
         }
 
         if (_cts.IsCancellationRequested) return;
-        _artists = artists;
-        _tiles = artists.SelectMany(artist => artist.Albums.Select(album => new AlbumTile(artist, album))).ToList();
+        static List<AlbumTile> AlbumTiles(List<LibraryArtist> groups) =>
+            groups.SelectMany(artist => artist.Albums.Select(album => new AlbumTile(artist, album))).ToList();
+
+        _tiles = AlbumTiles(albums);
+        _performerAlbums = ReferenceEquals(artists, albums) ? _tiles : AlbumTiles(artists);
         _artistTiles = artists.Select(AlbumTile.ForArtist).ToList();
         _byPath.Clear();
-        _byArtist.Clear();
+        _performerTilesByPath.Clear();
         foreach (var tile in _tiles)
             foreach (var track in tile.Album.Tracks)
                 _byPath[track.Path] = tile;
-        foreach (var tile in _artistTiles) _byArtist[tile.Artist] = tile;
+        foreach (var tile in _artistTiles.Concat(_performerAlbums))
+        {
+            foreach (var track in tile.Album.Tracks)
+            {
+                if (!_performerTilesByPath.TryGetValue(track.Path, out var matches))
+                    _performerTilesByPath[track.Path] = matches = [];
+                matches.Add(tile);
+            }
+        }
         OnPlaybackChanged(_owner.IsPlayingNow);
 
         SummaryText.Text = string.Format(LocalizationService.Translate("альбомов: {0}"), _tiles.Count)
@@ -365,11 +410,15 @@ public partial class LibraryView : UserControl
                 return;
             }
 
-            var tags = new ATL.Track(path);
+            var tags = AtlTrackAccess.Open(path);
             string artist = !string.IsNullOrWhiteSpace(tags.AlbumArtist) ? tags.AlbumArtist : tags.Artist ?? "";
-            var metadata = FileNameNormalizer.ResolveArtistAndTitle(path, tags.Artist, tags.Title, "—");
+            var metadata = FileNameNormalizer.ResolveArtistAndTitle(path,
+                !string.IsNullOrWhiteSpace(tags.Artist) ? tags.Artist : tags.AlbumArtist, tags.Title, "");
+            if (string.IsNullOrWhiteSpace(artist)) artist = metadata.Artist;
             var entry = new LibraryEntry(
-                path, artist, tags.Album ?? "", tags.Year ?? 0, tags.TrackNumber ?? 0, metadata.Title);
+                path, artist, tags.Album ?? "", tags.Year ?? 0, tags.TrackNumber ?? 0, metadata.Title,
+                string.Equals(artist, metadata.Artist, StringComparison.OrdinalIgnoreCase) ? null : metadata.Artist,
+                ArtistCredits.HasLiteralCommas(tags));
             EntryCache[path] = (info.LastWriteTimeUtc.Ticks, info.Length, entry);
             found.Add(entry);
         }
@@ -387,17 +436,19 @@ public partial class LibraryView : UserControl
     private void OnPlaybackChanged(bool playing)
     {
         if (playing && _loaded && _mode == LibraryMode.Recent && _openTile is null) ApplyFilter();
-        var current = _owner.CurrentTrackPath is { } path ? _byPath.GetValueOrDefault(path) : null;
-        if (_currentAlbum != null && _currentAlbum != current)
-        {
-            _currentAlbum.SetPlayback(false, false);
-            _byArtist.GetValueOrDefault(_currentAlbum.Artist)?.SetPlayback(false, false);
-        }
-        _currentAlbum = current;
-        if (current is null) return;
-        bool animate = playing && !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Cover);
-        current.SetPlayback(true, animate);
-        _byArtist[current.Artist].SetPlayback(true, animate);
+        var path = _owner.CurrentTrackPath;
+        if (_currentPath != null && !PlaylistPaths.Comparer.Equals(_currentPath, path))
+            SetTrackPlayback(_currentPath, false, false);
+        _currentPath = path;
+        if (path != null)
+            SetTrackPlayback(path, true, playing && !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Cover));
+    }
+
+    private void SetTrackPlayback(string path, bool current, bool animate)
+    {
+        _byPath.GetValueOrDefault(path)?.SetPlayback(current, animate);
+        if (_performerTilesByPath.TryGetValue(path, out var matches))
+            foreach (var tile in matches) tile.SetPlayback(current, animate);
     }
 
     internal static IEnumerable<AlbumTile> RecentAlbums(
@@ -412,8 +463,13 @@ public partial class LibraryView : UserControl
         artist.Name.Length == 0 ? LocalizationService.Translate("Неизвестный исполнитель") : artist.Name;
 
     // Единая точка обновления: пересобирает то, что показывает текущий раздел, и закрывает открытый альбом.
-    private void ApplyFilter()
+    private void ApplyFilter() => BackgroundTask.FireAndForget(ApplyFilterAsync(), nameof(ApplyFilter));
+
+    private CancellationTokenSource? _filterCts;
+
+    private async Task ApplyFilterAsync()
     {
+        _filterCts?.Cancel();
         _search.Cancel();
         if (!_loaded || _cts.IsCancellationRequested) return;
 
@@ -431,58 +487,80 @@ public partial class LibraryView : UserControl
         if (_playsEpoch != epoch)
         {
             foreach (var tile in _tiles) tile.RefreshPlays();
+            if (!ReferenceEquals(_tiles, _performerAlbums))
+                foreach (var tile in _performerAlbums) tile.RefreshPlays();
             foreach (var tile in _artistTiles) tile.RefreshPlays();
             _playsEpoch = epoch;
         }
 
-        if (_mode == LibraryMode.Artists)
-        {
-            ShowArtists(search);
-            return;
-        }
-
-        ArtistsView.Visibility = Visibility.Collapsed;
-        bool artistGrid = _mode == LibraryMode.ArtistGrid;
-        if (!artistGrid) _openArtist = null;
-        ArtistBackBar.Visibility = artistGrid && _openArtist is not null ? Visibility.Visible : Visibility.Collapsed;
-        if (artistGrid && _openArtist is null)
-        {
-            SortBox.Visibility = Visibility.Collapsed;
-            _visible = _artistTiles
-                .Where(tile => search.Length == 0 || Contains(tile.ArtistName, search)
-                               || tile.Artist.Albums.Any(album => Contains(album.Name, search)
-                                                                  || album.Tracks.Any(track => Contains(track.Title, search))))
-                .OrderBy(tile => tile.Artist.Name.Length == 0 ? 1 : 0)
-                .ThenBy(tile => tile.Artist.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-            RebuildGrid();
-            return;
-        }
-
-        SortBox.Visibility = _mode is LibraryMode.Frequent or LibraryMode.Recent ? Visibility.Collapsed : Visibility.Visible;
-        LibrarySort sort = _mode == LibraryMode.Frequent
+        var mode = _mode;
+        bool artists = mode == LibraryMode.Artists;
+        bool grid = mode == LibraryMode.ArtistGrid;
+        if (!grid) _openArtist = null;
+        var artist = _openArtist;
+        bool artistTiles = artists || (grid && artist is null);
+        ArtistBackBar.Visibility = artist is null ? Visibility.Collapsed : Visibility.Visible;
+        if (artist is not null) ArtistBackTitle.Text = ArtistDisplayName(artist);
+        SortBox.Visibility = artistTiles || mode is LibraryMode.Frequent or LibraryMode.Recent
+            ? Visibility.Collapsed : Visibility.Visible;
+        LibrarySort sort = mode == LibraryMode.Frequent
             ? LibrarySort.Plays
             : (SortBox.SelectedItem as SortOption)?.Sort ?? LibrarySort.Artist;
 
-        IEnumerable<AlbumTile> query = _mode == LibraryMode.Recent
-            ? RecentAlbums(_owner.RecentLibraryTracks, _byPath)
-            : _tiles;
-        if (artistGrid && _openArtist is not null)
-        {
-            ArtistBackTitle.Text = ArtistDisplayName(_openArtist);
-            query = query.Where(tile => ReferenceEquals(tile.Artist, _openArtist));
-        }
-        if (_mode == LibraryMode.Favorites)
-            query = query.Where(tile => tile.Album.Tracks.Any(track => FavoritesManager.IsFavorite(track.Path)));
-        else if (_mode == LibraryMode.Frequent)
-            query = query.Where(tile => tile.Plays > 0);
-        if (search.Length > 0)
-            query = query.Where(tile => Contains(tile.ArtistName, search) || Contains(tile.Title, search)
-                                        || tile.Album.Tracks.Any(track => Contains(track.Title, search)));
+        // Метаданные неизменяемы после сканирования. Снимки изменяемых коллекций делаем на UI-потоке.
+        var source = artistTiles ? _artistTiles : artist is not null ? _performerAlbums : mode == LibraryMode.Recent
+            ? RecentAlbums(_owner.RecentLibraryTracks, _byPath).ToList() : _tiles;
+        var favorites = mode == LibraryMode.Favorites ? FavoritesManager.GetOrder().ToHashSet() : null;
+        var plays = !artistTiles && sort == LibrarySort.Plays ? source.ToDictionary(t => t, t => t.Plays) : null;
 
-        _visible = _mode == LibraryMode.Recent ? query.ToList()
-            : LibrarySorter.Sort(query, sort, tile => tile.Artist.Name, tile => tile.Album.Name, tile => tile.Year, tile => tile.Plays);
-        RebuildGrid();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        _filterCts = cts;
+        try
+        {
+            var result = await Task.Run(() => FilterTiles(source, mode, artist, sort, search, favorites, plays, cts.Token), cts.Token);
+            if (cts.IsCancellationRequested) return;
+            if (artists)
+            {
+                ShowArtists(result);
+                return;
+            }
+
+            ArtistsView.Visibility = Visibility.Collapsed;
+            _visible = result;
+            RebuildGrid();
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // Новый запрос или закрытие библиотеки отменяет предыдущую выдачу.
+        }
+        finally
+        {
+            if (ReferenceEquals(_filterCts, cts)) _filterCts = null;
+        }
+    }
+
+    internal static List<AlbumTile> FilterTiles(IEnumerable<AlbumTile> source, LibraryMode mode, LibraryArtist? artist,
+        LibrarySort sort, string search, HashSet<string>? favorites, Dictionary<AlbumTile, int>? plays, CancellationToken token)
+    {
+        var query = source.Where(tile =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (artist is not null && !ReferenceEquals(tile.Artist, artist)) return false;
+            if (favorites is not null && !tile.Album.Tracks.Any(track => favorites.Contains(track.Path))) return false;
+            if (mode == LibraryMode.Frequent && plays![tile] == 0) return false;
+            if (search.Length == 0 || Contains(tile.ArtistName, search)) return true;
+            if (tile.IsArtistTile && tile.Artist.Albums.Any(album => Contains(album.Name, search))) return true;
+            return Contains(tile.Title, search) || tile.Album.Tracks.Any(track =>
+                Contains(track.Title, search) || (!tile.IsArtistTile && track.Performer is { } name && Contains(name, search)));
+        });
+
+        if (mode is LibraryMode.Artists or LibraryMode.Recent) return query.ToList();
+        if (mode == LibraryMode.ArtistGrid && artist is null)
+            return query.OrderBy(tile => tile.Artist.Name.Length == 0 ? 1 : 0)
+                .ThenBy(tile => tile.Artist.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        return LibrarySorter.Sort(query, sort, tile => tile.Artist.Name, tile => tile.Album.Name, tile => tile.Year,
+            tile => plays![tile]);
     }
 
     private static bool Contains(string text, string search) =>
@@ -514,18 +592,11 @@ public partial class LibraryView : UserControl
         AlbumList.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void ShowArtists(string search)
+    private void ShowArtists(List<AlbumTile> matches)
     {
         AlbumList.Visibility = Visibility.Collapsed;
-        SortBox.Visibility = Visibility.Collapsed;
-
         string? previous = (ArtistList.SelectedItem as ArtistItem)?.Key;
-        var items = _artists
-            .Where(artist => search.Length == 0 || Contains(ArtistDisplayName(artist), search)
-                             || artist.Albums.Any(album => Contains(album.Name, search)
-                                                           || album.Tracks.Any(track => Contains(track.Title, search))))
-            .Select(artist => new ArtistItem(ArtistDisplayName(artist), artist.TrackCount, artist.Name))
-            .ToList();
+        var items = matches.Select(tile => new ArtistItem(tile.ArtistName, tile.Artist.TrackCount, tile.Artist.Name)).ToList();
 
         bool empty = items.Count == 0;
         EmptyText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
@@ -544,6 +615,7 @@ public partial class LibraryView : UserControl
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!_loaded || _cts.IsCancellationRequested) return;
+        _filterCts?.Cancel();
         _search.Schedule(SearchBox.Text);
     }
 
@@ -567,7 +639,7 @@ public partial class LibraryView : UserControl
         if (LayoutBox.SelectedItem is not LayoutOption option) return;
 
         _rememberedColumns = option.Columns;
-        NavColumn.Width = option.Columns ? new GridLength(0) : new GridLength(206);
+        NavPane.Visibility = option.Columns ? Visibility.Collapsed : Visibility.Visible;
         NavList.Visibility = option.Columns ? Visibility.Collapsed : Visibility.Visible;
         _mode = option.Columns ? LibraryMode.Artists : (NavList.SelectedItem as NavItem)?.Mode ?? LibraryMode.Albums;
         ApplyFilter();
@@ -591,7 +663,7 @@ public partial class LibraryView : UserControl
             return;
         }
 
-        var tiles = _tiles
+        var tiles = _performerAlbums
             .Where(tile => string.Equals(tile.Artist.Name, item.Key, StringComparison.OrdinalIgnoreCase))
             .ToList();
         ArtistAlbumList.ItemsSource = tiles;
@@ -672,6 +744,8 @@ public partial class LibraryView : UserControl
 
     private void ShowAlbum(AlbumTile tile)
     {
+        _search.Cancel();
+        _filterCts?.Cancel();
         _openTile = tile;
         ClearHistoryButton.Visibility = Visibility.Collapsed;
         DetailPlayButton.Content = LocalizationService.Translate(_mode == LibraryMode.Recent ? "Продолжить" : "Играть");

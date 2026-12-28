@@ -155,9 +155,9 @@ internal static class TrackTagCache
     private static TrackTags Load(string filePath)
     {
         var tagsTimer = Stopwatch.StartNew();
-        var track = new ATL.Track(filePath);
+        var track = AtlTrackAccess.Open(filePath, readPictures: true);
         string? artist = !string.IsNullOrWhiteSpace(track.Artist) ? track.Artist : track.AlbumArtist;
-        TrackMetadataCache.Remember(filePath, track.Title, track.Artist, track.AlbumArtist);
+        TrackMetadataCache.Remember(filePath, track.Title, track.Artist, track.AlbumArtist, ArtistCredits.HasLiteralCommas(track));
         long tagsMilliseconds = tagsTimer.ElapsedMilliseconds;
         if (tagsMilliseconds > 500)
             Logger.Warn($"Медленное чтение тегов: {tagsMilliseconds} мс, диск {Path.GetPathRoot(filePath)}, {Path.GetExtension(filePath)}, {new FileInfo(filePath).Length / 1048576.0:0.#} МБ, " +
