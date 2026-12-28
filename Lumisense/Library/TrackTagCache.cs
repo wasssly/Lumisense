@@ -22,8 +22,9 @@ internal sealed record TrackTags(
 internal static class TrackTagCache
 {
     private const int Capacity = 8;
+    private const long ArtworkBudget = 24 * 1024 * 1024;
     private static readonly object Gate = new();
-    private static readonly List<(string Key, TrackTags Tags)> Entries = [];
+    private static readonly List<(string Key, TrackTags Tags, long Bytes)> Entries = [];
 
     // Чтение, которое уже идёт (предзагрузка соседа или повторный запрос), не запускается второй раз: остальные ждут результат.
     private static readonly Dictionary<string, Lazy<TrackTags>> InFlight = new();
@@ -32,12 +33,15 @@ internal static class TrackTagCache
     public static TrackTags GetOrLoad(string filePath)
     {
         string? key = KeyOf(filePath);
-        if (key is null) return Load(filePath);
-        if (TryGet(key, out var cached)) return cached;
+        return key is null ? Load(filePath) : GetByKey(filePath, key);
+    }
 
+    private static TrackTags GetByKey(string filePath, string key)
+    {
         Lazy<TrackTags> pending;
         lock (Gate)
         {
+            if (TryGetLocked(key, out var cached)) return cached;
             if (!InFlight.TryGetValue(key, out pending!))
             {
                 pending = new Lazy<TrackTags>(() => Load(filePath), LazyThreadSafetyMode.ExecutionAndPublication);
@@ -65,30 +69,64 @@ internal static class TrackTagCache
     public static ATL.Track? TryGetCachedTrack(string filePath)
     {
         string? key = KeyOf(filePath);
-        return key is not null && TryGet(key, out var cached) ? cached.Track : null;
+        if (key == null) return null;
+        lock (Gate) return TryGetLocked(key, out var cached) ? cached.Track : null;
     }
 
-    // Фоновое чтение для соседних треков; ошибки гасятся — основной путь прочитает сам.
-    public static void Prefetch(string filePath)
+    // ATL сериализует чтение. В очереди оставляем только соседей последнего выбранного трека.
+    private static readonly Queue<string> Neighbors = new();
+    private static bool _prefetchRunning;
+
+    internal static void CancelPendingPrefetch()
     {
-        if (string.IsNullOrWhiteSpace(filePath)) return;
+        lock (Gate) Neighbors.Clear();
+    }
+
+    internal static void Prefetch(IEnumerable<string> paths)
+    {
+        lock (Gate)
+        {
+            Neighbors.Clear();
+            foreach (string path in paths) Neighbors.Enqueue(path);
+            if (_prefetchRunning || Neighbors.Count == 0) return;
+            _prefetchRunning = true;
+        }
+
         _ = Task.Run(() =>
         {
-            try
+            while (true)
             {
-                // Проверка здесь, а не у вызывающего: уснувший HDD отвечает не сразу, и поток интерфейса не должен ждать.
-                if (File.Exists(filePath)) GetOrLoad(filePath);
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn($"Предзагрузка тегов не удалась для {filePath}: {ex.Message}");
+                string path;
+                lock (Gate)
+                {
+                    if (Neighbors.Count == 0)
+                    {
+                        _prefetchRunning = false;
+                        return;
+                    }
+                    path = Neighbors.Dequeue();
+                }
+
+                try
+                {
+                    string? key = KeyOf(path);
+                    if (key != null) GetByKey(path, key);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warn($"Предзагрузка тегов не удалась для {path}: {ex.Message}");
+                }
             }
         });
     }
 
     internal static void Clear()
     {
-        lock (Gate) Entries.Clear();
+        lock (Gate)
+        {
+            Neighbors.Clear();
+            Entries.Clear();
+        }
     }
 
     internal static string? KeyOf(string filePath)
@@ -104,34 +142,49 @@ internal static class TrackTagCache
         }
     }
 
-    private static bool TryGet(string key, out TrackTags tags)
+    private static bool TryGetLocked(string key, out TrackTags tags)
     {
-        lock (Gate)
+        int index = Entries.FindIndex(e => e.Key == key);
+        if (index < 0)
         {
-            int index = Entries.FindIndex(e => e.Key == key);
-            if (index < 0)
-            {
-                tags = null!;
-                return false;
-            }
-
-            var entry = Entries[index];
-            Entries.RemoveAt(index);
-            Entries.Add(entry);
-            tags = entry.Tags;
-            return true;
+            tags = null!;
+            return false;
         }
+
+        var entry = Entries[index];
+        Entries.RemoveAt(index);
+        Entries.Add(entry);
+        tags = entry.Tags;
+        return true;
     }
 
     private static void Store(string key, TrackTags tags)
     {
+        long size = ArtworkBytes(tags);
         lock (Gate)
         {
             Entries.RemoveAll(e => e.Key == key);
-            Entries.Add((key, tags));
-            while (Entries.Count > Capacity) Entries.RemoveAt(0);
+            if (size > ArtworkBudget) return;
+            Entries.Add((key, tags, size));
+            long retained = 0;
+            for (int i = Entries.Count - 1; i >= 0; i--)
+            {
+                retained += Entries[i].Bytes;
+                if (Entries.Count - i <= Capacity && retained <= ArtworkBudget) continue;
+                Entries.RemoveRange(0, i + 1);
+                break;
+            }
         }
     }
+
+    internal static long CachedArtworkBytes
+    {
+        get { lock (Gate) return Entries.Sum(item => item.Bytes); }
+    }
+
+    private static long ArtworkBytes(TrackTags tags) =>
+        tags.Track.EmbeddedPictures.Sum(picture => picture.PictureData?.LongLength ?? 0)
+        + (tags.AlbumArt is { } bitmap ? 4L * bitmap.PixelWidth * bitmap.PixelHeight : 0);
 
     private static BitmapImage DecodeArtwork(byte[] pictureBytes)
     {
@@ -155,12 +208,12 @@ internal static class TrackTagCache
     private static TrackTags Load(string filePath)
     {
         var tagsTimer = Stopwatch.StartNew();
-        var track = AtlTrackAccess.Open(filePath, readPictures: true);
+        var track = AtlTrackAccess.Open(filePath, readPictures: true, out long waitMilliseconds);
         string? artist = !string.IsNullOrWhiteSpace(track.Artist) ? track.Artist : track.AlbumArtist;
         TrackMetadataCache.Remember(filePath, track.Title, track.Artist, track.AlbumArtist, ArtistCredits.HasLiteralCommas(track));
         long tagsMilliseconds = tagsTimer.ElapsedMilliseconds;
         if (tagsMilliseconds > 500)
-            Logger.Warn($"Медленное чтение тегов: {tagsMilliseconds} мс, диск {Path.GetPathRoot(filePath)}, {Path.GetExtension(filePath)}, {new FileInfo(filePath).Length / 1048576.0:0.#} МБ, " +
+            Logger.Warn($"Медленное чтение тегов: {tagsMilliseconds} мс, ожидание ATL {waitMilliseconds} мс, диск {Path.GetPathRoot(filePath)}, {Path.GetExtension(filePath)}, {new FileInfo(filePath).Length / 1048576.0:0.#} МБ, " +
                 $"картинки {track.EmbeddedPictures.Sum(p => p.PictureData?.Length ?? 0) / 1024} КБ");
 
         BitmapImage? art = null;

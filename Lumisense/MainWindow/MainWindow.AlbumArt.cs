@@ -415,11 +415,15 @@ public partial class MainWindow
         QueueAlbumArtAppearanceRefresh();
     }
 
+    internal static bool CanAnimateMainCover(bool visible, WindowState state, bool mini) =>
+        visible && !mini && state != WindowState.Minimized;
+
     // Смена обложки в духе iTunes: снимок прежней "улетает" с затуханием, новая "влетает" с противоположной стороны.
     // При удержании Next/Previous длительность 120 ms вместо 460 ms — укладывается в repeat hotkey без накопления ghost-кадров.
     private void AnimateAlbumArtTransition(AlbumArtTransitionDirection direction, Action applyNewArt)
     {
-        bool canAnimate = direction != AlbumArtTransitionDirection.None &&
+        bool canAnimate = CanAnimateMainCover(IsVisible, WindowState, _isMiniMode) &&
+            direction != AlbumArtTransitionDirection.None &&
             _settings.AlbumArtTransitionEnabled &&
             !AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Cover) && IsLoaded;
 

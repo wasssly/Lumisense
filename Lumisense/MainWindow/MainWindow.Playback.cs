@@ -43,7 +43,11 @@ public partial class MainWindow
         bool preserveShuffleSession, bool preservePendingPlaybackState)
     {
         long request = ++_loadRequest;
-        if (!File.Exists(filePath))
+        TrackTagCache.CancelPendingPrefetch();
+        // Даже проверка существования файла может ждать пробуждения диска.
+        bool exists = await Task.Run(() => File.Exists(filePath));
+        if (request != _loadRequest || _isExiting) return;
+        if (!exists)
         {
             if (!preservePendingPlaybackState)
             {
@@ -978,6 +982,7 @@ public partial class MainWindow
         if (!disposeOnly)
         {
             _loadRequest++;
+            TrackTagCache.CancelPendingPrefetch();
             _audioPlaybackCoordinator.CancelCurrentLoad();
             _pendingNavigationAutoPlay = false;
         }

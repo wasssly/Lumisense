@@ -86,7 +86,12 @@ public partial class MainWindow
 
     private void PrefetchNeighborArt(string? centerPath)
     {
-        if (!IsCarouselTransition && !_upcomingArtWanted) return;
+        int generation = ++_neighborArtGeneration;
+        if (!IsCarouselTransition && !_upcomingArtWanted)
+        {
+            _neighborArtCache.Clear();
+            return;
+        }
 
         // В шаффле будущий трек иначе неизвестен, и справа от главной обложки не было бы карточки.
         if (_shuffleSession.IsEnabled && centerPath is not null)
@@ -112,7 +117,7 @@ public partial class MainWindow
         var missing = wanted.Where(path => !_neighborArtCache.ContainsKey(path)).ToList();
         if (missing.Count == 0) return;
 
-        FireAndForget(LoadNeighborArtAsync(missing, ++_neighborArtGeneration), "LoadNeighborArtAsync");
+        FireAndForget(LoadNeighborArtAsync(missing, generation), "LoadNeighborArtAsync");
     }
 
     private async Task LoadNeighborArtAsync(List<string> paths, int generation)
@@ -121,7 +126,9 @@ public partial class MainWindow
         {
             // Трек успел смениться: оставшиеся обложки уже не нужны, новый запрос загрузит свои.
             if (generation != _neighborArtGeneration || _isExiting) return;
-            _neighborArtCache[path] = await Task.Run(() => ReadNeighborArt(path));
+            var art = await Task.Run(() => ReadNeighborArt(path));
+            if (generation != _neighborArtGeneration || _isExiting) return;
+            _neighborArtCache[path] = art;
 
             // Пересборка карточек видна как дёрганье, поэтому нужна только если загруженная обложка стоит рядом с главной.
             if (path == GetNeighborTrackPath(_currentTrackPath, -1) || path == GetNeighborTrackPath(_currentTrackPath, 1))
@@ -142,7 +149,7 @@ public partial class MainWindow
         if (_upcomingArtWanted == wanted) return;
 
         _upcomingArtWanted = wanted;
-        if (wanted) PrefetchNeighborArt(_currentTrackPath);
+        if (wanted || !IsCarouselTransition) PrefetchNeighborArt(_currentTrackPath);
     }
 
     public IReadOnlyList<UpcomingArt> GetUpcomingArt(int count)

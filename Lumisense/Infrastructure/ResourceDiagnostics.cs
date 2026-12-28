@@ -799,7 +799,9 @@ internal sealed class ResourceWatchdog : IDisposable
         _lastWarningUtc = DateTime.UtcNow;
         // Состав на момент предупреждения подсказывает, что именно растёт (потоки, окна, GDI/USER-объекты или только дескрипторы).
         Logger.Warn("Наблюдение за ресурсами: возможна утечка. " + string.Join("; ", assessment.Reasons)
-            + $" (сейчас: дескрипторов {sample.Handles}, потоков {sample.Threads}, GDI {sample.GdiObjects}, USER {sample.UserObjects}, окон {sample.Windows})");
+            + $" (сейчас: нативная оценка {sample.NativeMiB:0.#} МиБ, управляемая куча {sample.ManagedMiB:0.#} МиБ, "
+            + $"обложки в кэше тегов {TrackTagCache.CachedArtworkBytes / 1048576d:0.#} МиБ, "
+            + $"дескрипторов {sample.Handles}, потоков {sample.Threads}, GDI {sample.GdiObjects}, USER {sample.UserObjects}, окон {sample.Windows})");
     }
 
     public void Dispose()

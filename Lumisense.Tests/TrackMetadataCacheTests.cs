@@ -24,6 +24,34 @@ public sealed class TrackMetadataCacheTests : IDisposable
     }
 
     [Fact]
+    public void Cache_EvictsLargePicturesBeforeReachingEntryLimit()
+    {
+        TrackTagCache.Clear();
+        try
+        {
+            string fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "audio.mp3");
+            var cover = new byte[6 * 1024 * 1024 + 1];
+            Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=").CopyTo(cover, 0);
+            string first = Path.Combine(_directory, "0.mp3");
+            for (int i = 0; i < 4; i++)
+            {
+                string path = Path.Combine(_directory, $"{i}.mp3");
+                File.Copy(fixture, path);
+                var track = AtlTrackAccess.Open(path, readPictures: true);
+                track.EmbeddedPictures.Clear();
+                track.EmbeddedPictures.Add(ATL.PictureInfo.fromBinaryData(cover, ATL.PictureInfo.PIC_TYPE.Front));
+                Assert.True(AtlTrackAccess.Save(track));
+                var loaded = TrackTagCache.GetOrLoad(path);
+                Assert.Same(loaded.Track, TrackTagCache.TryGetCachedTrack(path));
+            }
+
+            Assert.Null(TrackTagCache.TryGetCachedTrack(first));
+            Assert.InRange(TrackTagCache.CachedArtworkBytes, 1L, 24L * 1024 * 1024);
+        }
+        finally { TrackTagCache.Clear(); }
+    }
+
+    [Fact]
     public async Task ParallelTagReads_FirstAccessToDifferentMp3FilesDoesNotCorruptFormatCache()
     {
         const int workers = 16;

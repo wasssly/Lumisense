@@ -130,9 +130,9 @@ public partial class MainWindow
             try
             {
                 string? current = _currentTrackPath;
-                if (string.IsNullOrEmpty(current)) return;
+                if (_isExiting || string.IsNullOrEmpty(current) || _trackUserState == TrackUserState.Loading) return;
 
-                foreach (var path in CollectNeighborPaths(current)) TrackTagCache.Prefetch(path);
+                TrackTagCache.Prefetch(CollectNeighborPaths(current));
             }
             catch (Exception ex)
             {

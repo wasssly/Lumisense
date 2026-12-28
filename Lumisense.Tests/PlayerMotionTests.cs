@@ -10,6 +10,15 @@ namespace Lumisense.Tests;
 public sealed class PlayerMotionTests
 {
     [Theory]
+    [InlineData(true, WindowState.Normal, false, true)]
+    [InlineData(true, WindowState.Maximized, false, true)]
+    [InlineData(false, WindowState.Normal, false, false)]
+    [InlineData(true, WindowState.Minimized, false, false)]
+    [InlineData(true, WindowState.Normal, true, false)]
+    public void MainCover_AnimatesOnlyOnVisiblePlayer(bool visible, WindowState state, bool mini, bool expected) =>
+        Assert.Equal(expected, MainWindow.CanAnimateMainCover(visible, state, mini));
+
+    [Theory]
     [InlineData(true, 0.016, false)]
     [InlineData(true, 0.411, true)]
     [InlineData(false, 0.411, false)]
