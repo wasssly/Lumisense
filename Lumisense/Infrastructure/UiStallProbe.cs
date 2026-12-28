@@ -21,8 +21,9 @@ internal static class UiStallProbe
     {
         dispatcher.Hooks.OperationPosted += (_, e) =>
         {
-            // Ввод и отрисовку WPF ставит сам и очень часто: их источник не нужен.
-            if (e.Operation.Priority is DispatcherPriority.Render or DispatcherPriority.Input or DispatcherPriority.Send) return;
+            // WPF ставит каждый тик DispatcherTimer как Inactive. Для него достаточно замера без разбора стека.
+            if (e.Operation.Priority is DispatcherPriority.Inactive or DispatcherPriority.Render
+                or DispatcherPriority.Input or DispatcherPriority.Send) return;
 
             Posters.AddOrUpdate(e.Operation, DescribePoster());
         };
@@ -54,10 +55,13 @@ internal static class UiStallProbe
         var names = new List<string>();
         foreach (StackFrame frame in new StackTrace(false).GetFrames())
         {
-            Type? type = frame.GetMethod()?.DeclaringType;
-            if (type?.Namespace?.StartsWith("Lumisense", StringComparison.Ordinal) != true || type == typeof(UiStallProbe)) continue;
+            var method = frame.GetMethod();
+            Type? type = method?.DeclaringType;
+            if (type?.Namespace?.StartsWith("Lumisense", StringComparison.Ordinal) != true) continue;
 
-            names.Add($"{(type.DeclaringType ?? type).Name}.{frame.GetMethod()!.Name}");
+            Type owner = type.DeclaringType ?? type;
+            if (owner == typeof(UiStallProbe) || owner == typeof(Program)) continue;
+            names.Add($"{owner.Name}.{method!.Name}");
             if (names.Count == PosterFrames) break;
         }
 

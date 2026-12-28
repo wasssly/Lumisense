@@ -72,9 +72,6 @@
             </Setter>
         </Style>
 
-        <!-- Выбирают DataTemplate/Style контейнера для плоского PlaylistFoldersControl (RefreshPlaylistView) по CLR-типу:
-             PlaylistFolder — заголовок (PlaylistFolderHeaderTemplate), PlaylistTrackRow — строка трека (TrackItemTemplate); см. Converters.cs. -->
-        <local:PlaylistDisplayItemTemplateSelector x:Key="PlaylistDisplayItemTemplateSelector" />
         <local:PlaylistDisplayItemContainerStyleSelector x:Key="PlaylistDisplayItemContainerStyleSelector" />
 
         <!-- Шаблон строки трека общий для плейлиста (PlaylistFoldersControl) и FavoritesTrackListView; DataContext — PlaylistTrackRow
@@ -175,8 +172,12 @@
                     <TextBlock x:Name="TrackIndexText" Text="{Binding IndexInFolder}"
                                FontSize="11" Opacity="0.5"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <Ellipse x:Name="TrackSelectedDisc" Width="24" Height="24" Visibility="Collapsed"
-                             Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                    <Grid x:Name="TrackSelectedDisc" Width="24" Height="24" Visibility="Collapsed"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True">
+                        <Ellipse Fill="{DynamicResource AccentFillColorDefaultBrush}" />
+                        <local:PlaylistEqualizer Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                                                 Animate="{Binding Source={x:Static local:PlaylistRowAppearance.Instance}, Path=AnimatePlayback}" />
+                    </Grid>
                     <local:SvgPathIcon x:Name="TrackPlayIcon" Icon="IconPlay" Size="10"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Visibility="Collapsed" />
@@ -352,11 +353,8 @@
                         <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=ListViewItem}, Path=IsSelected}" Value="True" />
                     </MultiDataTrigger.Conditions>
                     <Setter TargetName="TrackIndexText" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="TrackPlayIcon" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="TrackPlayIcon" Property="Icon" Value="IconAudioWave" />
-                    <Setter TargetName="TrackPlayIcon" Property="Size" Value="14" />
+                    <Setter TargetName="TrackPlayIcon" Property="Visibility" Value="Collapsed" />
                     <Setter TargetName="TrackSelectedDisc" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="TrackPlayIcon" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
                     <Setter TargetName="TrackRowTitleText" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                     <Setter TargetName="TrackPinIcon" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                 </MultiDataTrigger>
@@ -364,7 +362,7 @@
         </DataTemplate>
 
         <!-- Заголовок папки — отдельный ресурс для элемента типа PlaylistFolder в плоском PlaylistFoldersControl.ItemsSource
-             (выбирается PlaylistDisplayItemTemplateSelector); DataContext — сам PlaylistFolder. -->
+             (выбирается PlaylistDisplayItemContainerStyleSelector); DataContext — сам PlaylistFolder. -->
         <DataTemplate x:Key="PlaylistFolderHeaderTemplate">
             <Border Margin="2,2,2,10" CornerRadius="8" Padding="10,8"
                     Background="{DynamicResource ControlFillColorSecondaryBrush}"
@@ -474,6 +472,7 @@
         <!-- Заголовок папки не ведёт себя как выбираемая строка (без hover/selection из глобального ListViewItem-стиля в App.xaml):
              Focusable="False", а IsHitTestVisible оставлен true, чтобы кнопки заголовка (чекбокс, шеврон, пересканировать, удалить) ловили клики. -->
         <Style x:Key="PlaylistFolderHeaderContainerStyle" TargetType="ListViewItem">
+            <Setter Property="ContentTemplate" Value="{StaticResource PlaylistFolderHeaderTemplate}" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="IsHitTestVisible" Value="True" />
             <Setter Property="Padding" Value="0" />
@@ -493,7 +492,14 @@
         <!-- Общий стиль строк трека: поиск формирует отфильтрованный ItemsSource в фоне (MainWindow.QueuePlaylistSearch), поэтому здесь нет
              MultiBinding, который пересчитывал Visibility каждого контейнера на каждый символ и мог надолго блокировать раскладку. -->
         <Style x:Key="SearchableTrackListViewItemStyle" TargetType="ListViewItem"
-               BasedOn="{StaticResource {x:Type ListViewItem}}" />
+               BasedOn="{StaticResource {x:Type ListViewItem}}">
+            <Setter Property="ContentTemplate" Value="{StaticResource TrackItemTemplate}" />
+        </Style>
+
+        <Style x:Key="FlatPlaylistTrackContainerStyle" TargetType="ListViewItem"
+               BasedOn="{StaticResource FlatTrackListViewItemStyle}">
+            <Setter Property="ContentTemplate" Value="{StaticResource TrackItemTemplate}" />
+        </Style>
 
         <!-- Полосы времени и громкости рисуются часто и занимают 4 DIP: локальный template фиксирует их на физических пикселях,
              убирая размытые края и "дрожание" линии на дробном DPI; крупные вертикальные слайдеры в настройках не затронуты. -->
@@ -1665,22 +1671,20 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Плоский ItemsSource (PlaylistFolder + PlaylistTrackRow, шаблон — PlaylistDisplayItemTemplateSelector); scrollbar Hidden (свой PlaylistScrollTrack).
-                     VirtualizationMode="Standard", не Recycling: при смене типа элемента контейнер сохранял чужой шаблон, и у папки пропадало название. -->
-                <ListView x:Name="PlaylistFoldersControl" Grid.Row="2" Grid.Column="0" Margin="8,4,0,4"
+                <!-- Стиль задаёт ContentTemplate явно: один контейнер может по очереди показывать папку и трек. -->
+                <local:PlaylistListView x:Name="PlaylistFoldersControl" Grid.Row="2" Grid.Column="0" Margin="8,4,0,4"
                           Background="Transparent" BorderThickness="0"
                           AlternationCount="100000"
                           SelectionMode="Extended"
-                          ItemTemplateSelector="{StaticResource PlaylistDisplayItemTemplateSelector}"
                           ItemContainerStyleSelector="{StaticResource PlaylistDisplayItemContainerStyleSelector}"
                           ScrollViewer.CanContentScroll="True"
                           ScrollViewer.VerticalScrollBarVisibility="Hidden"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                           VirtualizingPanel.IsVirtualizing="True"
-                          VirtualizingPanel.VirtualizationMode="Standard"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
                           VirtualizingPanel.ScrollUnit="Pixel"
-                          VirtualizingPanel.CacheLengthUnit="Page"
-                          VirtualizingPanel.CacheLength="1"
+                          VirtualizingPanel.CacheLengthUnit="Item"
+                          VirtualizingPanel.CacheLength="2"
                           SizeChanged="PlaylistScrollViewer_SizeChanged"
                           ScrollViewer.ScrollChanged="PlaylistScrollViewer_ScrollChanged"
                           MouseDoubleClick="PlaylistTrackList_MouseDoubleClick"
@@ -1702,8 +1706,8 @@
                           VirtualizingPanel.IsVirtualizing="True"
                           VirtualizingPanel.VirtualizationMode="Recycling"
                           VirtualizingPanel.ScrollUnit="Pixel"
-                          VirtualizingPanel.CacheLengthUnit="Page"
-                          VirtualizingPanel.CacheLength="1"
+                          VirtualizingPanel.CacheLengthUnit="Item"
+                          VirtualizingPanel.CacheLength="2"
                           SizeChanged="PlaylistScrollViewer_SizeChanged"
                           ScrollViewer.ScrollChanged="PlaylistScrollViewer_ScrollChanged"
                           MouseDoubleClick="PlaylistTrackList_MouseDoubleClick"

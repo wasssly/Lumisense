@@ -17,6 +17,25 @@ public sealed class PlayerMotionTests
         Assert.Equal(expected, IslandPlayerWindow.ShouldSettleToast(toast, seconds));
 
     [Fact]
+    public void PlaylistBars_StopOnPauseOrReducedMotion()
+    {
+        var row = new PlaylistRowAppearance();
+        row.UpdatePlayback(true, false);
+        Assert.True(row.AnimatePlayback);
+        row.UpdatePlayback(false, false);
+        Assert.False(row.AnimatePlayback);
+        row.UpdatePlayback(true, true);
+        Assert.False(row.AnimatePlayback);
+        for (int i = 0; i < 4; i++)
+        {
+            Assert.Equal(PlaylistEqualizer.BarHeight(i, 0, false), PlaylistEqualizer.BarHeight(i, 1, false));
+            Assert.NotEqual(PlaylistEqualizer.BarHeight(i, 0, true), PlaylistEqualizer.BarHeight(i, 1, true));
+            for (int j = 0; j < 100; j++)
+                Assert.InRange(PlaylistEqualizer.BarHeight(i, j / 10d, true), 4, 14);
+        }
+    }
+
+    [Fact]
     public void Roll_RapidReplacementRestoresOnlyLastWholeTitle() => StaThread.Run(() =>
     {
         var source = new TextBlock { Text = "Первый", Opacity = 0 };

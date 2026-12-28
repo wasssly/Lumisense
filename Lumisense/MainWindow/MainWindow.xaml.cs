@@ -338,6 +338,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     private void RaisePlaybackStateChanged(bool isPlaying)
     {
         ProgressMaterial.IsWaving = isPlaying;
+        PlaylistRowAppearance.Instance.UpdatePlayback(isPlaying, AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Progress));
         PublishPlaybackSnapshot();
         PlaybackStateChanged?.Invoke(isPlaying);
     }
@@ -459,6 +460,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         StartupTrace.Mark("ctor-localization");
         SetTrackUserState(TrackUserState.NoTrack);
         LocalizationService.LanguageChanged += LocalizationService_LanguageChanged;
+        SettingsIntegrityService.SizeLimitExceeded += OnSettingsSizeLimitExceeded;
         ConfigureSystemTitleBarActions();
         // В этот момент ValueChanged от XAML уже мог сработать, но был проигнорирован до
         // _playbackRateIsReady. Теперь фиксируем единственное исходное значение из JSON.
@@ -558,7 +560,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             // Slider и Popup созданы из XAML раньше, чем применены значения из settings.json (например, 0.75): повторяем
             // после полной загрузки дерева, чтобы поздняя инициализация WPF не вернула 1.0.
             SetPlaybackRate(_settings.PlaybackSpeed, persist: false);
-            ApplyAccentColor();
+            if (_settings.AccentColorMode == "System") ApplyAccentColor();
         }), DispatcherPriority.Loaded);
     }
 
@@ -721,6 +723,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
     // кратковременный Topmost поднимает окно без постоянного Topmost=true; возвращаем исходное значение Topmost, а не false.
     private static void ForceForeground(Window window)
     {
+        if (window.IsActive) return;
         bool wasTopmost = window.Topmost;
         window.Topmost = true;
         window.Topmost = wasTopmost;

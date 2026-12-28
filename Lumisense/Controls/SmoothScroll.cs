@@ -129,9 +129,37 @@ public static class SmoothScroll
         return true;
     }
 
-    // Страница сразу ставится на конечное смещение, а разницу гасит анимация сдвига содержимого: её считает поток отрисовки,
-    // и кадры не зависят от раскладки. Нужна вся раскладка сразу (без виртуализации).
-    private static void ScrollWithTransform(ScrollViewer viewer, UIElement content, State state, double delta)
+    internal static double ActiveShift(ScrollViewer viewer) =>
+        States.TryGetValue(viewer, out var state) && state.Running &&
+        viewer.Content is UIElement { RenderTransform: TranslateTransform shift } ? shift.Y : 0;
+
+    internal static void FollowRow(ScrollViewer viewer, double target, double rowHeight)
+    {
+        double dpi = VisualTreeHelper.GetDpi(viewer).DpiScaleY;
+        target = Math.Clamp(Math.Round(target * dpi) / dpi, 0, viewer.ScrollableHeight);
+        double distance = target - viewer.VerticalOffset;
+        if (Math.Abs(distance) <= 1) return;
+        if (viewer.Content is UIElement content &&
+            SystemParameters.ClientAreaAnimation && !SpringMotion.Reduced(AnimationAreas.ScrollPlaylist))
+        {
+            ScrollWithTransform(viewer, content, States.GetOrCreateValue(viewer), distance, rowHeight);
+            return;
+        }
+
+        if (States.TryGetValue(viewer, out var state) && state.Running &&
+            viewer.Content is UIElement { RenderTransform: TranslateTransform shift })
+        {
+            shift.BeginAnimation(TranslateTransform.YProperty, null);
+            state.Running = false;
+        }
+        viewer.ScrollToVerticalOffset(target);
+    }
+
+    // При дальнем переходе проезд через все строки показал бы пустые участки виртуализированного списка.
+    internal static double FollowShift(double distance, double activeShift, double rowHeight) =>
+        Math.Abs(distance) > 2 * rowHeight ? Math.CopySign(rowHeight * 0.75, distance) : distance + activeShift;
+
+    private static void ScrollWithTransform(ScrollViewer viewer, UIElement content, State state, double delta, double rowHeight = 0)
     {
         if (content.RenderTransform is not TranslateTransform shift || shift.IsFrozen)
         {
@@ -139,11 +167,17 @@ public static class SmoothScroll
             content.RenderTransform = shift;
         }
 
-        if (!state.Running) state.Current = viewer.VerticalOffset;
+        if (!state.Running || rowHeight > 0) state.Current = viewer.VerticalOffset;
 
-        double shown = state.Current - shift.Y;
         double offset = Math.Clamp(state.Current + delta, 0, viewer.ScrollableHeight);
-        double from = offset - shown;
+        double distance = offset - state.Current;
+        double from = rowHeight > 0 ? FollowShift(distance, shift.Y, rowHeight) : distance + shift.Y;
+        bool distant = rowHeight > 0 && Math.Abs(distance) > 2 * rowHeight;
+        if (distant)
+        {
+            var fade = new DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop };
+            content.BeginAnimation(UIElement.OpacityProperty, fade);
+        }
         // У виртуализированного списка вне окна и запаса (CacheLength) строк нет: слишком большой сдвиг показал бы пустоту.
         if (viewer.CanContentScroll)
         {
@@ -154,9 +188,11 @@ public static class SmoothScroll
         state.Current = offset;
         viewer.ScrollToVerticalOffset(offset);
 
-        var animation = new DoubleAnimation(from, 0, TimeSpan.FromMilliseconds(320))
+        var animation = new DoubleAnimation(from, 0, TimeSpan.FromMilliseconds(distant ? 240 : 320))
         {
-            EasingFunction = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 4 }
+            EasingFunction = distant
+                ? new SineEase { EasingMode = EasingMode.EaseInOut }
+                : new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 4 }
         };
         animation.Completed += (_, _) =>
         {

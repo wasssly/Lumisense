@@ -124,6 +124,12 @@ public partial class MainWindow
 
             StartOutputChain(generation, performance);
             ApplyPlaybackStartState(autoPlay, filePath);
+            if (changeOrigin == TrackChangeOrigin.SessionRestore)
+            {
+                // После первого запуска WASAPI даём окну обработать ввод до анализа трека и прокрутки списка.
+                await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
+                if (!operation.IsCurrent || _isExiting || _currentTrackPath != filePath) return;
+            }
             StartTrackAnalysis(filePath);
             SchedulePrefetchNeighbors();
 
@@ -456,11 +462,12 @@ public partial class MainWindow
         }
 
         long found = Stopwatch.GetTimestamp();
+        var previous = listView.SelectedItem as PlaylistTrackRow;
         listView.SelectedItem = row;
         long selected = Stopwatch.GetTimestamp();
         listView.IsVisibleChanged -= PlaylistBecameVisible;
         if (listView.IsVisible)
-            ScrollToPlaylistRow(listView, row);
+            ScrollToPlaylistRow(listView, row, previous);
         else
             listView.IsVisibleChanged += PlaylistBecameVisible;
 
@@ -476,7 +483,7 @@ public partial class MainWindow
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => ScrollToPlaylistRow(listView, row));
     }
 
-    private void ScrollToPlaylistRow(System.Windows.Controls.ListView listView, PlaylistTrackRow row)
+    private void ScrollToPlaylistRow(System.Windows.Controls.ListView listView, PlaylistTrackRow row, PlaylistTrackRow? previous = null)
     {
         if (!listView.IsVisible || !ReferenceEquals(listView.SelectedItem, row)) return;
         if (!IsStudioDesign)
@@ -491,11 +498,34 @@ public partial class MainWindow
             return;
         }
 
+        // Между папками заголовки немного меняют шаг. Сначала целимся в центр, после раскладки уточняем смещение.
+        var anchor = previous == null ? null : listView.ItemContainerGenerator.ContainerFromItem(previous) as FrameworkElement;
+        if (anchor is not { IsArrangeValid: true, ActualHeight: > 0 })
+            anchor = FindVisualChild<System.Windows.Controls.VirtualizingStackPanel>(listView)?.Children
+                .OfType<System.Windows.Controls.ListViewItem>()
+                .FirstOrDefault(item => item.Content is PlaylistTrackRow && item.IsArrangeValid && item.ActualHeight > 0);
+
+        int anchorIndex = anchor == null ? -1 : listView.ItemContainerGenerator.IndexFromContainer(anchor);
+        if (anchor != null && anchorIndex >= 0 &&
+            FindVisualChild<System.Windows.Controls.ScrollViewer>(listView) is { ViewportHeight: > 0 } viewer &&
+            anchor.IsDescendantOf(viewer))
+        {
+            int steps = listView.SelectedIndex - anchorIndex;
+            double top = anchor.TranslatePoint(new Point(), viewer).Y - SmoothScroll.ActiveShift(viewer);
+            double stride = anchor.ActualHeight + anchor.Margin.Top + anchor.Margin.Bottom;
+            double target = ProjectedPlaylistOffset(viewer.VerticalOffset, top, steps, anchor.ActualHeight,
+                stride, viewer.ViewportHeight, viewer.ScrollableHeight);
+            SmoothScroll.FollowRow(viewer, target, stride);
+        }
+        else listView.ScrollIntoView(row);
+
         // Виртуализированная строка появится после раскладки WPF. UpdateLayout здесь блокировал смену трека.
-        listView.ScrollIntoView(row);
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () =>
         {
-            if (IsStudioDesign && listView.IsVisible && ReferenceEquals(listView.SelectedItem, row))
+            if (!IsStudioDesign || !listView.IsVisible || !ReferenceEquals(listView.SelectedItem, row)) return;
+            if (listView.ItemContainerGenerator.ContainerFromItem(row) == null)
+                listView.ScrollIntoView(row);
+            else
                 CenterRowInList(listView, row);
         });
     }
@@ -519,9 +549,12 @@ public partial class MainWindow
 
         if (!container.IsDescendantOf(scroller)) return;
         double top = container.TranslatePoint(new Point(0, 0), scroller).Y;
-        double offset = CenteredPlaylistOffset(scroller.VerticalOffset, top, container.ActualHeight, scroller.ViewportHeight, scroller.ScrollableHeight);
-        if (Math.Abs(offset - scroller.VerticalOffset) > 1) scroller.ScrollToVerticalOffset(offset);
+        double offset = CenteredPlaylistOffset(scroller.VerticalOffset, top - SmoothScroll.ActiveShift(scroller), container.ActualHeight, scroller.ViewportHeight, scroller.ScrollableHeight);
+        SmoothScroll.FollowRow(scroller, offset, container.ActualHeight + container.Margin.Top + container.Margin.Bottom);
     }
+
+    internal static double ProjectedPlaylistOffset(double offset, double top, int steps, double height, double stride, double viewport, double limit) =>
+        CenteredPlaylistOffset(offset, top + steps * stride, height, viewport, limit);
 
     internal static double CenteredPlaylistOffset(double offset, double rowTop, double rowHeight, double viewport, double scrollableHeight) =>
         Math.Clamp(offset + rowTop - (viewport - rowHeight) / 2, 0, scrollableHeight);

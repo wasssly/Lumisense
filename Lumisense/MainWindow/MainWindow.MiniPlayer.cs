@@ -143,8 +143,13 @@ public partial class MainWindow
         // настроек) без повторного SetPlayerViewMode и пересчёта размеров.
         _viewMode = _preMiniViewMode;
         _settings.PlayerViewMode = _viewMode.ToString();
-        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
         UpdateViewModeMenuChecks();
+        // Сериализация большого плейлиста не должна задерживать первый кадр после возврата из мини-режима.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!_isExiting && !_isMiniMode)
+                FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+        }), DispatcherPriority.ContextIdle);
     }
 
     // Вызывается при перемещении мини-плеера пользователем: запоминаем положение, чтобы следующее сворачивание (и после

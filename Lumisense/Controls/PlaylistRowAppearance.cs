@@ -8,6 +8,20 @@ public sealed class PlaylistRowAppearance : INotifyPropertyChanged
     public static PlaylistRowAppearance Instance { get; } = new();
 
     private bool _isFlat;
+    private bool _animatePlayback;
+
+    public bool AnimatePlayback
+    {
+        get => _animatePlayback;
+        private set
+        {
+            if (_animatePlayback == value) return;
+            _animatePlayback = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AnimatePlayback)));
+        }
+    }
+
+    internal void UpdatePlayback(bool playing, bool reduceMotion) => AnimatePlayback = playing && !reduceMotion;
 
     public bool IsFlat
     {

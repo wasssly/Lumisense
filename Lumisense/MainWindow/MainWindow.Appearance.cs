@@ -31,6 +31,7 @@ public partial class MainWindow
     {
         AccessibilityPreferences.ApplyToWindow(this, _settings);
         ProgressMaterial.IsAnimationEnabled = !AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Progress);
+        PlaylistRowAppearance.Instance.UpdatePlayback(_isPlaying, !ProgressMaterial.IsAnimationEnabled);
         SliderSmoothing.IsAnimationEnabled = !AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.Sliders);
         _settingsWindow?.ApplyAccessibilityPreferences();
         _miniPlayerWindow?.ApplyAccessibilityPreferences();
