@@ -266,35 +266,6 @@ public sealed partial class MiniPlayerSettingsPage : System.Windows.Controls.Use
         _owner.ApplyMiniPlayerArtworkProgressColorLive();
     }
 
-    private void MiniArtworkProgressColorSwatch_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is not System.Windows.Controls.Border { Background: SolidColorBrush brush }) return;
-
-        var color = brush.Color;
-        ApplyMiniArtworkProgressColorHex($"#{color.R:X2}{color.G:X2}{color.B:X2}");
-    }
-
-    private void MiniArtworkProgressColorCustomButton_Click(object sender, RoutedEventArgs e)
-    {
-        System.Drawing.Color initialColor;
-        try
-        {
-            initialColor = System.Drawing.ColorTranslator.FromHtml(_settings.MiniPlayerArtworkProgressColorHex);
-        }
-        catch
-        {
-            // Сохранённый цвет повреждён (не HTML-формат): диалог открывается со стандартным синим.
-            initialColor = System.Drawing.Color.FromArgb(0x00, 0x78, 0xD4);
-        }
-
-        using var dialog = new System.Windows.Forms.ColorDialog { Color = initialColor, FullOpen = true };
-        var handle = new System.Windows.Interop.WindowInteropHelper(_window).Handle;
-        if (dialog.ShowDialog(new SettingsWindow.Wpf32Window(handle)) != System.Windows.Forms.DialogResult.OK) return;
-
-        var color = dialog.Color;
-        ApplyMiniArtworkProgressColorHex($"#{color.R:X2}{color.G:X2}{color.B:X2}");
-    }
-
     private void ApplyMiniArtworkProgressColorHex(string hex)
     {
         _settings.MiniPlayerArtworkProgressColorHex = hex;
@@ -304,25 +275,8 @@ public sealed partial class MiniPlayerSettingsPage : System.Windows.Controls.Use
         _owner.ApplyMiniPlayerArtworkProgressColorLive();
     }
 
-    private void RefreshMiniArtworkProgressColorSwatchSelection()
-    {
-        System.Windows.Controls.Border[] swatches =
-        {
-            MiniArtworkProgressColorSwatch0, MiniArtworkProgressColorSwatch1,
-            MiniArtworkProgressColorSwatch2, MiniArtworkProgressColorSwatch3,
-            MiniArtworkProgressColorSwatch4, MiniArtworkProgressColorSwatch5,
-            MiniArtworkProgressColorSwatch6, MiniArtworkProgressColorSwatch7
-        };
-
-        for (int i = 0; i < swatches.Length; i++)
-        {
-            bool selected = string.Equals(AppearanceSettingsPage.AccentPresetHexes[i], _settings.MiniPlayerArtworkProgressColorHex,
-                StringComparison.OrdinalIgnoreCase);
-            swatches[i].BorderBrush = selected
-                ? (Brush)FindResource("TextFillColorPrimaryBrush")
-                : Brushes.Transparent;
-        }
-    }
+    private void RefreshMiniArtworkProgressColorSwatchSelection() =>
+        MiniArtworkProgressColorSwatchesPanel.Configure(_settings, _settings.MiniPlayerArtworkProgressColorHex, ApplyMiniArtworkProgressColorHex);
 
     private void MiniStyleRadio_Changed(object sender, RoutedEventArgs e)
     {

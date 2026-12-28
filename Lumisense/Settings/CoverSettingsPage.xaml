@@ -39,12 +39,7 @@
                         GroupName="NowPlayingBackground" Checked="NowPlayingBackgroundRadio_Changed" />
                     </Border>
                     <Border Style="{StaticResource SettingsRowAttachedStyle}" Visibility="{Binding Visibility, ElementName=NowPlayingBackgroundColorPanel}">
-                        <StackPanel x:Name="NowPlayingBackgroundColorPanel" Orientation="Horizontal" Margin="26,0,0,0">
-                            <Border x:Name="NowPlayingBackgroundColorSwatch" Width="26" Height="26" CornerRadius="6"
-                                    BorderThickness="1" BorderBrush="#40FFFFFF" Margin="0,0,10,0" VerticalAlignment="Center" />
-                            <ui:Button Appearance="Secondary" Content="Выбрать цвет…"
-                                       Click="NowPlayingBackgroundColorButton_Click" />
-                        </StackPanel>
+                        <local:QuickColorPicker x:Name="NowPlayingBackgroundColorPanel" Margin="26,0,0,0" HorizontalAlignment="Left" />
                     </Border>
                     <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=NowPlayingBackgroundNoneRadio}">
                         <RadioButton Style="{StaticResource SettingsRowRadioButtonStyle}" x:Name="NowPlayingBackgroundNoneRadio" Content="Без фона (простой тёмный)"

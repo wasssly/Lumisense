@@ -237,9 +237,11 @@ public sealed partial class ProgressSettingsPage : UserControl, ILazySettingsPag
         ProgressPreviewTrack.CornerRadius = radius;
         ProgressPreviewFill.CornerRadius = radius;
 
-        System.Windows.Media.Color swatch = ToastColorCalculator.TryParse(appearance.ColorHex)
-            ?? System.Windows.Media.Color.FromRgb(0x00, 0x78, 0xD4);
-        ProgressColorSwatch.Background = new SolidColorBrush(swatch);
+        ProgressColorCustomPanel.Configure(_settings, appearance.ColorHex, hex =>
+        {
+            EditedProgressAppearance.ColorHex = hex;
+            CommitProgressAppearance(saveNow: true);
+        });
 
         UpdateProgressPreviewSticky();
     }
@@ -357,25 +359,6 @@ public sealed partial class ProgressSettingsPage : UserControl, ILazySettingsPag
             : ProgressColorCustomRadio.IsChecked == true ? "Custom"
             : "Accent";
         ProgressColorCustomPanel.Visibility = appearance.ColorMode == "Custom" ? Visibility.Visible : Visibility.Collapsed;
-        CommitProgressAppearance(saveNow: true);
-    }
-
-    private void ProgressColorPickButton_Click(object sender, RoutedEventArgs e)
-    {
-        ProgressBarAppearance appearance = EditedProgressAppearance;
-        System.Windows.Media.Color initial = ToastColorCalculator.TryParse(appearance.ColorHex)
-            ?? System.Windows.Media.Color.FromRgb(0x00, 0x78, 0xD4);
-        using var dialog = new System.Windows.Forms.ColorDialog
-        {
-            Color = System.Drawing.Color.FromArgb(initial.R, initial.G, initial.B),
-            FullOpen = true
-        };
-
-        var handle = new System.Windows.Interop.WindowInteropHelper(_window).Handle;
-        if (dialog.ShowDialog(new SettingsWindow.Wpf32Window(handle)) != System.Windows.Forms.DialogResult.OK) return;
-
-        var picked = dialog.Color;
-        appearance.ColorHex = $"#{picked.R:X2}{picked.G:X2}{picked.B:X2}";
         CommitProgressAppearance(saveNow: true);
     }
 

@@ -309,12 +309,7 @@
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource SettingsRowAttachedStyle}" Visibility="{Binding Visibility, ElementName=ToastColorCustomPanel}">
-                        <StackPanel x:Name="ToastColorCustomPanel" Orientation="Horizontal" Margin="28,0,0,0" Visibility="Collapsed">
-                            <Border x:Name="ToastColorSwatch" Width="28" Height="28" CornerRadius="6"
-                                    BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" />
-                            <ui:Button x:Name="ToastColorPickButton" Content="Выбрать цвет…" Appearance="Secondary"
-                                       Margin="12,0,0,0" Click="ToastColorPickButton_Click" />
-                        </StackPanel>
+                        <local:QuickColorPicker x:Name="ToastColorCustomPanel" Margin="26,0,0,0" HorizontalAlignment="Left" />
                     </Border>
                     <StackPanel x:Name="ToastColorStrengthPanel" Visibility="Collapsed">
                         <Border Style="{StaticResource SettingsRowStyle}" Visibility="{Binding Visibility, ElementName=ToastColorStrengthSlider}">

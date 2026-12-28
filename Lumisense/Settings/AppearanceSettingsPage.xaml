@@ -559,48 +559,7 @@
                         </Grid>
                     </Border>
                     <Border Style="{StaticResource SettingsRowAttachedStyle}" Visibility="{Binding Visibility, ElementName=AccentSwatchesPanel}">
-                        <WrapPanel x:Name="AccentSwatchesPanel" Margin="26,0,0,0">
-                            <Border x:Name="AccentSwatch0" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#0078D4" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-                            <Border x:Name="AccentSwatch1" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#8764B8" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-                            <Border x:Name="AccentSwatch2" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#E3008C" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-                            <Border x:Name="AccentSwatch3" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#E81123" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-                            <Border x:Name="AccentSwatch4" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#FF8C00" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-                            <Border x:Name="AccentSwatch5" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#FFB900" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-                            <Border x:Name="AccentSwatch6" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#107C10" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-                            <Border x:Name="AccentSwatch7" Width="26" Height="26" CornerRadius="6"
-                                    Margin="0,0,8,8" Background="#00B7C3" BorderThickness="2"
-                                    BorderBrush="Transparent" Cursor="Hand"
-                                    MouseLeftButtonDown="AccentSwatch_MouseLeftButtonDown" />
-
-                            <ui:Button x:Name="AccentCustomButton" Width="26" Height="26" Padding="0"
-                                       Margin="0,0,8,8" Appearance="Secondary" ToolTip="Свой цвет через палитру" AutomationProperties.Name="{Binding RelativeSource={RelativeSource Self}, Path=ToolTip}"
-                                       Click="AccentCustomButton_Click">
-                                <ui:Button.Icon>
-                                    <local:SvgPathIcon Icon="IconEdit" Size="12" />
-                                </ui:Button.Icon>
-                            </ui:Button>
-                        </WrapPanel>
+                        <local:QuickColorPicker x:Name="AccentSwatchesPanel" Margin="26,0,0,0" HorizontalAlignment="Left" />
                     </Border>
                 </StackPanel>
             </Border>

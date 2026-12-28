@@ -37,13 +37,4 @@ public partial class SettingsWindow
     internal void ApplyNavigationStyleFromSettings() => ApplyNavigationStyle(_settings.SettingsNavigationStyle);
 
     internal void ApplyOwnBackdrop() => ApplyWindowBackdrop(_settings);
-
-    // Обёртка над HWND для System.Windows.Forms.IWin32Window — ColorDialog просит именно
-    // этот интерфейс в качестве owner, а не голый IntPtr.
-    internal sealed class Wpf32Window : System.Windows.Forms.IWin32Window
-    {
-        public Wpf32Window(nint handle) => Handle = handle;
-        public nint Handle { get; }
-    }
-
 }

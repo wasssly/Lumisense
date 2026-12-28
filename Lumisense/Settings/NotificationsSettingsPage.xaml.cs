@@ -241,34 +241,17 @@ public sealed partial class NotificationsSettingsPage : System.Windows.Controls.
         _settings.TrackChangeToastColorStrength = ToastColorStrengthSlider.Value / 100.0;
     }
 
-    private void ToastColorPickButton_Click(object sender, RoutedEventArgs e)
-    {
-        System.Windows.Media.Color initial = ToastColorCalculator.TryParse(_settings.TrackChangeToastColorHex)
-            ?? System.Windows.Media.Color.FromRgb(0x00, 0x78, 0xD4);
-        using var dialog = new System.Windows.Forms.ColorDialog
-        {
-            Color = System.Drawing.Color.FromArgb(initial.R, initial.G, initial.B),
-            FullOpen = true
-        };
-
-        var handle = new System.Windows.Interop.WindowInteropHelper(_window).Handle;
-        if (dialog.ShowDialog(new SettingsWindow.Wpf32Window(handle)) != System.Windows.Forms.DialogResult.OK) return;
-
-        var picked = dialog.Color;
-        _settings.TrackChangeToastColorHex = $"#{picked.R:X2}{picked.G:X2}{picked.B:X2}";
-        UpdateToastColorPanels();
-        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
-        _owner.PreviewTrackChangeToast();
-    }
-
     private void UpdateToastColorPanels()
     {
         string mode = _settings.TrackChangeToastColorMode;
         ToastColorStrengthPanel.Visibility = mode is "Cover" or "Accent" or "Custom" ? Visibility.Visible : Visibility.Collapsed;
         ToastColorCustomPanel.Visibility = mode == "Custom" ? Visibility.Visible : Visibility.Collapsed;
-        System.Windows.Media.Color swatch = ToastColorCalculator.TryParse(_settings.TrackChangeToastColorHex)
-            ?? System.Windows.Media.Color.FromRgb(0x00, 0x78, 0xD4);
-        ToastColorSwatch.Background = new System.Windows.Media.SolidColorBrush(swatch);
+        ToastColorCustomPanel.Configure(_settings, _settings.TrackChangeToastColorHex, hex =>
+        {
+            _settings.TrackChangeToastColorHex = hex;
+            FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+            _owner.PreviewTrackChangeToast();
+        });
     }
 
     private void UpdateToastOpacityValueText()

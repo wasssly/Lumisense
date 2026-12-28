@@ -87,11 +87,6 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
 
     public FrameworkElement? FindElement(string name) => FindName(name) as FrameworkElement;
 
-    internal static readonly string[] AccentPresetHexes =
-    {
-        "#0078D4", "#8764B8", "#E3008C", "#E81123", "#FF8C00", "#FFB900", "#107C10", "#00B7C3"
-    };
-
     private void LanguageRadio_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
@@ -242,8 +237,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         FireAndForget(ShortcutIconSync.SyncAsync(icon), "ShortcutIconSync");
     }
 
-    // Подсвечивает рамкой карточку значка, совпадающего с _settings.AppIcon — по аналогии с
-    // RefreshAccentSwatchSelection.
+
     private void RefreshAppIconCardSelection()
     {
         (System.Windows.Controls.Border card, string icon)[] cards =
@@ -271,33 +265,6 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         _owner.ApplyAccentColor();
     }
 
-    private void AccentSwatch_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is not System.Windows.Controls.Border { Background: SolidColorBrush brush }) return;
-
-        // brush.Color.ToString() даёт 8-значный "#AARRGGBB", а пресеты и ColorDialog — 6-значный "#RRGGBB": цвет применился бы,
-        // но RefreshAccentSwatchSelection сравнивает строки как есть и потеряла бы подсветку пресета.
-        var c = brush.Color;
-        ApplyAccentHex($"#{c.R:X2}{c.G:X2}{c.B:X2}");
-    }
-
-    private void AccentCustomButton_Click(object sender, RoutedEventArgs e)
-    {
-        using var dialog = new System.Windows.Forms.ColorDialog
-        {
-            Color = System.Drawing.ColorTranslator.FromHtml(_settings.AccentColorHex),
-            FullOpen = true
-        };
-
-        // WinForms-диалог — модальный поверх этого же (WPF) окна настроек; хендл окна нужен
-        // явно, иначе диалог мог бы открыться за плеером вместо поверх него.
-        var handle = new System.Windows.Interop.WindowInteropHelper(_window).Handle;
-        if (dialog.ShowDialog(new SettingsWindow.Wpf32Window(handle)) != System.Windows.Forms.DialogResult.OK) return;
-
-        var c = dialog.Color;
-        ApplyAccentHex($"#{c.R:X2}{c.G:X2}{c.B:X2}");
-    }
-
     private void ApplyAccentHex(string hex)
     {
         _settings.AccentColorHex = hex;
@@ -307,21 +274,8 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         _owner.ApplyAccentColor();
     }
 
-    // Рамка у пресета, совпадающего с AccentColorHex; при цвете из палитры (не из пресетов) рамки нет — это ожидаемо.
-    private void RefreshAccentSwatchSelection()
-    {
-        System.Windows.Controls.Border[] swatches = { AccentSwatch0, AccentSwatch1, AccentSwatch2, AccentSwatch3,
-                               AccentSwatch4, AccentSwatch5, AccentSwatch6, AccentSwatch7 };
-
-        for (int i = 0; i < swatches.Length; i++)
-        {
-            bool selected = string.Equals(AccentPresetHexes[i], _settings.AccentColorHex,
-                StringComparison.OrdinalIgnoreCase);
-            swatches[i].BorderBrush = selected
-                ? (Brush)FindResource("TextFillColorPrimaryBrush")
-                : Brushes.Transparent;
-        }
-    }
+    private void RefreshAccentSwatchSelection() =>
+        AccentSwatchesPanel.Configure(_settings, _settings.AccentColorHex, ApplyAccentHex);
 
     private void WindowBackdropRadio_Changed(object sender, RoutedEventArgs e)
     {

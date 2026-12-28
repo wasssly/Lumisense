@@ -7,7 +7,6 @@ namespace Lumisense;
 // Создаётся при первом показе страницы (см. SettingsWindow.EnsurePageBuilt).
 public sealed partial class CoverSettingsPage : System.Windows.Controls.UserControl, ILazySettingsPage
 {
-    private readonly Window _window;
     private readonly AppSettings _settings;
     private readonly ISettingsHost _owner;
 
@@ -16,7 +15,6 @@ public sealed partial class CoverSettingsPage : System.Windows.Controls.UserCont
 
     internal CoverSettingsPage(Window window, AppSettings settings, ISettingsHost owner)
     {
-        _window = window;
         _settings = settings;
         _owner = owner;
 
@@ -97,42 +95,13 @@ public sealed partial class CoverSettingsPage : System.Windows.Controls.UserCont
         FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
     }
 
-    private void NowPlayingBackgroundColorButton_Click(object sender, RoutedEventArgs e)
-    {
-        System.Drawing.Color initialColor;
-        try
+    private void RefreshNowPlayingBackgroundColorSwatch() =>
+        NowPlayingBackgroundColorPanel.Configure(_settings, _settings.NowPlayingBackgroundColor, hex =>
         {
-            initialColor = System.Drawing.ColorTranslator.FromHtml(_settings.NowPlayingBackgroundColor);
-        }
-        catch
-        {
-            // Сохранённый цвет повреждён: диалог открывается с цветом по умолчанию.
-            initialColor = System.Drawing.Color.FromArgb(0x10, 0x12, 0x18);
-        }
-
-        using var dialog = new System.Windows.Forms.ColorDialog { Color = initialColor, FullOpen = true };
-        var handle = new System.Windows.Interop.WindowInteropHelper(_window).Handle;
-        if (dialog.ShowDialog(new SettingsWindow.Wpf32Window(handle)) != System.Windows.Forms.DialogResult.OK) return;
-
-        var color = dialog.Color;
-        _settings.NowPlayingBackgroundColor = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
-        RefreshNowPlayingBackgroundColorSwatch();
-        _owner.ApplyNowPlayingBackgroundLive();
-        FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
-    }
-
-    private void RefreshNowPlayingBackgroundColorSwatch()
-    {
-        try
-        {
-            var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(_settings.NowPlayingBackgroundColor);
-            NowPlayingBackgroundColorSwatch.Background = new System.Windows.Media.SolidColorBrush(color);
-        }
-        catch
-        {
-            NowPlayingBackgroundColorSwatch.Background = System.Windows.Media.Brushes.Transparent;
-        }
-    }
+            _settings.NowPlayingBackgroundColor = hex;
+            _owner.ApplyNowPlayingBackgroundLive();
+            FireAndForget(SettingsManager.SaveAsync(_settings), "SaveSettingsAsync");
+        }, 0x101218);
 
     private void FavoriteHeartAnimationRadio_Changed(object sender, RoutedEventArgs e)
     {
