@@ -12,6 +12,7 @@ namespace Lumisense;
 internal static class LibraryCoverCache
 {
     internal const int ThumbnailSize = 200;
+    internal const int AlbumThumbnailSize = 384;
 
     private static readonly string CacheDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lumisense", "library-covers");
@@ -19,12 +20,13 @@ internal static class LibraryCoverCache
     private static readonly string[] FolderImageExtensions = { ".jpg", ".jpeg", ".png" };
     private static readonly SemaphoreSlim Gate = new(3);
 
-    public static async Task<BitmapSource?> GetAsync(IReadOnlyList<string> trackPaths, CancellationToken token)
+    public static async Task<BitmapSource?> GetAsync(IReadOnlyList<string> trackPaths, CancellationToken token,
+        bool albumGrid = false)
     {
         await Gate.WaitAsync(token);
         try
         {
-            return await Task.Run(() => Load(trackPaths), token);
+            return await Task.Run(() => Load(trackPaths, albumGrid), token);
         }
         finally
         {
@@ -32,7 +34,7 @@ internal static class LibraryCoverCache
         }
     }
 
-    private static BitmapSource? Load(IReadOnlyList<string> trackPaths)
+    private static BitmapSource? Load(IReadOnlyList<string> trackPaths, bool albumGrid)
     {
         // Обложки одного альбома почти всегда одинаковы: хватает первых нескольких треков, а не всего альбома.
         foreach (string path in trackPaths.Take(3))
@@ -43,13 +45,22 @@ internal static class LibraryCoverCache
                 if (!info.Exists) continue;
 
                 string cacheFile = Path.Combine(CacheDirectory, CacheKey(path, info) + ".jpg");
+                // Старые миниатюры 200 px обновляем только при показе плитки, сохраняя тот же файл кэша.
+                BitmapSource? cached = null;
                 if (File.Exists(cacheFile))
-                    return Decode(File.ReadAllBytes(cacheFile));
+                {
+                    cached = Decode(File.ReadAllBytes(cacheFile), albumGrid ? 0 : ThumbnailSize);
+                    if (!albumGrid || cached.PixelWidth >= AlbumThumbnailSize) return cached;
+                }
 
                 byte[]? bytes = ReadEmbeddedCover(path) ?? ReadFolderImage(path);
-                if (bytes is null) continue;
+                if (bytes is null)
+                {
+                    if (cached != null) return cached;
+                    continue;
+                }
 
-                BitmapSource thumbnail = Decode(bytes);
+                BitmapSource thumbnail = Decode(bytes, albumGrid ? AlbumThumbnailSize : ThumbnailSize);
                 TrySaveThumbnail(thumbnail, cacheFile);
                 return thumbnail;
             }
@@ -99,13 +110,13 @@ internal static class LibraryCoverCache
         return null;
     }
 
-    private static BitmapSource Decode(byte[] bytes)
+    private static BitmapSource Decode(byte[] bytes, int width)
     {
         using var stream = new MemoryStream(bytes);
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.DecodePixelWidth = ThumbnailSize;
+        bitmap.DecodePixelWidth = width;
         bitmap.StreamSource = stream;
         bitmap.EndInit();
         bitmap.Freeze();
@@ -117,7 +128,7 @@ internal static class LibraryCoverCache
         try
         {
             Directory.CreateDirectory(CacheDirectory);
-            var encoder = new JpegBitmapEncoder { QualityLevel = 85 };
+            var encoder = new JpegBitmapEncoder { QualityLevel = 92 };
             encoder.Frames.Add(BitmapFrame.Create(thumbnail));
             string temp = cacheFile + ".tmp";
             using (var file = File.Create(temp))

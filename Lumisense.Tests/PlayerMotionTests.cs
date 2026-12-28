@@ -221,17 +221,38 @@ public sealed class PlayerMotionTests
     public void CoverTilt_ClampsAtEdges(double position, double expected) =>
         Assert.Equal(expected, AlbumCoverTilt.Angle(position));
 
-    [Fact]
-    public void CoverTilt_RecycledTileDropsViewportAndRestoresCover() => StaThread.Run(() =>
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(120)]
+    public void CoverTilt_FollowsPointerAtSameRateAcrossDisplays(int fps)
+    {
+        double value = 0;
+        for (int i = 0; i < fps / 10; i++)
+            value = AlbumCoverTilt.Follow(value, 1, 1.0 / fps);
+        Assert.InRange(value, 0.89, 0.90);
+        Assert.Equal(0, AlbumCoverTilt.Follow(value, 0, 0.5));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CoverTilt_UnloadedOrRecycledTileDropsViewportAndRestoresCover(bool unload) => StaThread.Run(() =>
     {
         var host = new Grid { DataContext = "first" };
         for (int i = 0; i < 3; i++) host.Children.Add(new Border());
         host.Measure(new System.Windows.Size(140, 140));
         host.Arrange(new Rect(0, 0, 140, 140));
         AlbumCoverTilt.Start(host, new System.Windows.Media.ImageBrush());
-        Assert.IsType<Viewport3D>(host.Children[2]);
+        var viewport = Assert.IsType<Viewport3D>(host.Children[2]);
+        var plane = Assert.IsType<System.Windows.Media.Media3D.Viewport2DVisual3D>(viewport.Children[1]);
+        Assert.Equal(2, Assert.IsType<System.Windows.Media.BitmapCache>(plane.CacheMode).RenderAtScale);
+        Assert.False(viewport.IsHitTestVisible);
+        AlbumCoverTilt.Start(host, new System.Windows.Media.ImageBrush());
+        Assert.Equal(4, host.Children.Count);
         Assert.Equal(1, host.Children[3].Opacity);
-        host.DataContext = "second";
+        if (unload) host.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+        else host.DataContext = "second";
         Assert.Equal(3, host.Children.Count);
         Assert.Equal(1, host.Children[1].Opacity);
     });

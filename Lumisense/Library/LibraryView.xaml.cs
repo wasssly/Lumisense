@@ -112,12 +112,12 @@ public partial class LibraryView : UserControl
             return index > 0 ? _paths.GetRange(index, _paths.Count - index) : _paths;
         }
 
-        public void RequestCover(CancellationToken token)
+        public void RequestCover(CancellationToken token, bool albumGrid)
         {
             if (_coverRequested) return;
 
             _coverRequested = true;
-            BackgroundTask.FireAndForget(LoadCoverAsync(token), nameof(LoadCoverAsync));
+            BackgroundTask.FireAndForget(LoadCoverAsync(token, albumGrid), nameof(LoadCoverAsync));
         }
 
         // Плитка вышла из видимой области: миниатюру освобождаем, при возврате она быстро прочитается из кэша на диске.
@@ -127,11 +127,11 @@ public partial class LibraryView : UserControl
             if (_coverBrush is not null) CoverBrush = null;
         }
 
-        private async Task LoadCoverAsync(CancellationToken token)
+        private async Task LoadCoverAsync(CancellationToken token, bool albumGrid)
         {
             try
             {
-                var source = await LibraryCoverCache.GetAsync(_paths, token);
+                var source = await LibraryCoverCache.GetAsync(_paths, token, albumGrid);
                 if (!_coverRequested || source is null) return;
 
                 var brush = new ImageBrush(source) { Stretch = Stretch.UniformToFill };
@@ -695,7 +695,8 @@ public partial class LibraryView : UserControl
 
     private void Tile_Loaded(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: AlbumTile tile }) tile.RequestCover(_cts.Token);
+        if (sender is FrameworkElement { DataContext: AlbumTile tile })
+            tile.RequestCover(_cts.Token, albumGrid: sender is System.Windows.Controls.Border && !tile.IsArtistTile);
     }
 
     private void Tile_Unloaded(object sender, RoutedEventArgs e)

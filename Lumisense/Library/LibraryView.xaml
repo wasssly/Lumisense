@@ -241,7 +241,7 @@
                                                     <Border CornerRadius="6" Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                                         <local:SvgPathIcon Icon="IconMusicNote" Size="40" Opacity="0.3" />
                                                     </Border>
-                                                    <Border CornerRadius="6" Background="{Binding CoverBrush}" />
+                                                    <Border CornerRadius="6" Background="{Binding CoverBrush}" RenderOptions.BitmapScalingMode="HighQuality" />
                                                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PlaybackBadge}"
                                                                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" IsHitTestVisible="False" />
                                                     <ui:Button Width="38" Height="38" Padding="0" CornerRadius="19" Appearance="Primary"
