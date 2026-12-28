@@ -235,6 +235,32 @@ public sealed class PlayerMotionTests
     }
 
     [Theory]
+    [InlineData(170, 8, false)]
+    [InlineData(40, 5, true)]
+    [InlineData(140, 6, true)]
+    public void CoverTilt_PreservesCornersAndOptionalBadge(int side, int radius, bool badge) => StaThread.Run(() =>
+    {
+        var host = new Grid();
+        host.Children.Add(new Border());
+        host.Children.Add(new Border { CornerRadius = new CornerRadius(radius) });
+        if (badge) host.Children.Add(new ContentControl());
+        host.Measure(new System.Windows.Size(side, side));
+        host.Arrange(new Rect(0, 0, side, side));
+        var brush = new System.Windows.Media.ImageBrush();
+        AlbumCoverTilt.Start(host, brush);
+        var viewport = Assert.IsType<Viewport3D>(host.Children[2]);
+        var plane = Assert.IsType<System.Windows.Media.Media3D.Viewport2DVisual3D>(viewport.Children[1]);
+        var surface = Assert.IsType<Grid>(plane.Visual);
+        var image = Assert.IsType<Border>(surface.Children[0]);
+        Assert.Equal(new CornerRadius(radius), image.CornerRadius);
+        Assert.Same(brush, image.Background);
+        if (badge) Assert.IsType<ContentControl>(host.Children[3]);
+        host.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+        Assert.Equal(badge ? 3 : 2, host.Children.Count);
+        Assert.Equal(1, host.Children[1].Opacity);
+    });
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void CoverTilt_UnloadedOrRecycledTileDropsViewportAndRestoresCover(bool unload) => StaThread.Run(() =>

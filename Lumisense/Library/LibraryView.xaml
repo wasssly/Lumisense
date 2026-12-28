@@ -292,12 +292,12 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="170" Height="170" CornerRadius="8" Background="{DynamicResource ControlFillColorSecondaryBrush}">
-                            <Grid>
+                        <Grid x:Name="DetailCoverHost" Width="170" Height="170" Background="Transparent" MouseEnter="Cover_MouseEnter">
+                            <Border CornerRadius="8" Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                 <local:SvgPathIcon Icon="IconMusicNote" Size="44" Opacity="0.3" />
-                                <Border x:Name="DetailCover" CornerRadius="8" />
-                            </Grid>
-                        </Border>
+                            </Border>
+                            <Border x:Name="DetailCover" CornerRadius="8" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Grid>
                         <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
                             <ui:Button x:Name="BackButton" Content="К альбомам" Appearance="Transparent" Padding="8,4" Margin="-8,0,0,8"
                                        HorizontalAlignment="Left" Click="BackButton_Click" />
@@ -358,11 +358,11 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Grid Width="40" Height="40">
+                                    <Grid Width="40" Height="40" Background="Transparent" MouseEnter="Cover_MouseEnter">
                                         <Border CornerRadius="5" Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                             <local:SvgPathIcon Icon="IconMusicNote" Size="16" Opacity="0.3" />
                                         </Border>
-                                        <Border CornerRadius="5" Background="{Binding CoverBrush}" />
+                                        <Border CornerRadius="5" Background="{Binding CoverBrush}" RenderOptions.BitmapScalingMode="HighQuality" />
                                         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PlaybackBadge}"
                                                         HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
                                     </Grid>

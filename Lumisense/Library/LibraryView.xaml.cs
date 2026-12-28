@@ -112,12 +112,12 @@ public partial class LibraryView : UserControl
             return index > 0 ? _paths.GetRange(index, _paths.Count - index) : _paths;
         }
 
-        public void RequestCover(CancellationToken token, bool albumGrid)
+        public void RequestCover(CancellationToken token, bool largeCover)
         {
             if (_coverRequested) return;
 
             _coverRequested = true;
-            BackgroundTask.FireAndForget(LoadCoverAsync(token, albumGrid), nameof(LoadCoverAsync));
+            BackgroundTask.FireAndForget(LoadCoverAsync(token, largeCover), nameof(LoadCoverAsync));
         }
 
         // Плитка вышла из видимой области: миниатюру освобождаем, при возврате она быстро прочитается из кэша на диске.
@@ -127,11 +127,11 @@ public partial class LibraryView : UserControl
             if (_coverBrush is not null) CoverBrush = null;
         }
 
-        private async Task LoadCoverAsync(CancellationToken token, bool albumGrid)
+        private async Task LoadCoverAsync(CancellationToken token, bool largeCover)
         {
             try
             {
-                var source = await LibraryCoverCache.GetAsync(_paths, token, albumGrid);
+                var source = await LibraryCoverCache.GetAsync(_paths, token, largeCover);
                 if (!_coverRequested || source is null) return;
 
                 var brush = new ImageBrush(source) { Stretch = Stretch.UniformToFill };
@@ -181,9 +181,18 @@ public partial class LibraryView : UserControl
     private readonly MainWindow _owner;
     private void Cover_MouseEnter(object sender, MouseEventArgs e)
     {
-        if (sender is Grid { DataContext: AlbumTile { IsArtistTile: false, CoverBrush: ImageBrush brush } } host
-            && !AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Cover))
-            AlbumCoverTilt.Start(host, brush);
+        if (sender is Grid host) StartCoverTilt(host);
+    }
+
+    private void StartCoverTilt(Grid host)
+    {
+        if (AccessibilityPreferences.ShouldReduceMotion(_owner.Settings, AnimationAreas.Cover)) return;
+        if (host == DetailCoverHost)
+        {
+            if (DetailCover.Background is ImageBrush detail) AlbumCoverTilt.Start(host, detail);
+        }
+        else if (host.DataContext is AlbumTile { IsArtistTile: false, CoverBrush: ImageBrush cover })
+            AlbumCoverTilt.Start(host, cover);
     }
 
     private bool? _manualCompact;
@@ -476,6 +485,7 @@ public partial class LibraryView : UserControl
         _detailCoverCts?.Cancel();
         _openTile = null;
         AlbumView.Visibility = Visibility.Collapsed;
+        DetailCover.Background = null;
 
         ClearHistoryButton.Visibility = _mode == LibraryMode.Recent ? Visibility.Visible : Visibility.Collapsed;
         ClearHistoryButton.IsEnabled = _owner.RecentLibraryTracks.Count > 0;
@@ -696,7 +706,7 @@ public partial class LibraryView : UserControl
     private void Tile_Loaded(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: AlbumTile tile })
-            tile.RequestCover(_cts.Token, albumGrid: sender is System.Windows.Controls.Border && !tile.IsArtistTile);
+            tile.RequestCover(_cts.Token, largeCover: sender is System.Windows.Controls.Border && !tile.IsArtistTile);
     }
 
     private void Tile_Unloaded(object sender, RoutedEventArgs e)
@@ -770,12 +780,13 @@ public partial class LibraryView : UserControl
     {
         try
         {
-            var source = await LibraryCoverCache.GetAsync(tile.Album.Tracks.Select(track => track.Path).ToList(), token);
+            var source = await LibraryCoverCache.GetAsync(tile.Album.Tracks.Select(track => track.Path).ToList(), token, largeCover: true);
             if (source is null || token.IsCancellationRequested) return;
 
             var brush = new ImageBrush(source) { Stretch = Stretch.UniformToFill };
             brush.Freeze();
             DetailCover.Background = brush;
+            if (DetailCoverHost.IsMouseOver) StartCoverTilt(DetailCoverHost);
         }
         catch (OperationCanceledException)
         {

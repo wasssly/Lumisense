@@ -21,12 +21,12 @@ internal static class LibraryCoverCache
     private static readonly SemaphoreSlim Gate = new(3);
 
     public static async Task<BitmapSource?> GetAsync(IReadOnlyList<string> trackPaths, CancellationToken token,
-        bool albumGrid = false)
+        bool largeCover = false)
     {
         await Gate.WaitAsync(token);
         try
         {
-            return await Task.Run(() => Load(trackPaths, albumGrid), token);
+            return await Task.Run(() => Load(trackPaths, largeCover), token);
         }
         finally
         {
@@ -34,7 +34,7 @@ internal static class LibraryCoverCache
         }
     }
 
-    private static BitmapSource? Load(IReadOnlyList<string> trackPaths, bool albumGrid)
+    private static BitmapSource? Load(IReadOnlyList<string> trackPaths, bool largeCover)
     {
         // Обложки одного альбома почти всегда одинаковы: хватает первых нескольких треков, а не всего альбома.
         foreach (string path in trackPaths.Take(3))
@@ -49,8 +49,8 @@ internal static class LibraryCoverCache
                 BitmapSource? cached = null;
                 if (File.Exists(cacheFile))
                 {
-                    cached = Decode(File.ReadAllBytes(cacheFile), albumGrid ? 0 : ThumbnailSize);
-                    if (!albumGrid || cached.PixelWidth >= AlbumThumbnailSize) return cached;
+                    cached = Decode(File.ReadAllBytes(cacheFile), largeCover ? 0 : ThumbnailSize);
+                    if (!largeCover || cached.PixelWidth >= AlbumThumbnailSize) return cached;
                 }
 
                 byte[]? bytes = ReadEmbeddedCover(path) ?? ReadFolderImage(path);
@@ -60,7 +60,7 @@ internal static class LibraryCoverCache
                     continue;
                 }
 
-                BitmapSource thumbnail = Decode(bytes, albumGrid ? AlbumThumbnailSize : ThumbnailSize);
+                BitmapSource thumbnail = Decode(bytes, largeCover ? AlbumThumbnailSize : ThumbnailSize);
                 TrySaveThumbnail(thumbnail, cacheFile);
                 return thumbnail;
             }

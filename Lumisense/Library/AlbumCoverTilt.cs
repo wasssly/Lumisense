@@ -20,7 +20,8 @@ internal static class AlbumCoverTilt
 
     internal static void Start(Grid host, ImageBrush cover)
     {
-        if (host.Children[2] is Viewport3D || host.ActualWidth <= 0) return;
+        if (host.ActualWidth <= 0 || host.Children.Count < 2 || host.Children[1] is not Border image ||
+            (host.Children.Count > 2 && host.Children[2] is Viewport3D)) return;
 
         var pitch = new AxisAngleRotation3D(new Vector3D(1, 0, 0), 0);
         var yaw = new AxisAngleRotation3D(new Vector3D(0, 1, 0), 0);
@@ -38,8 +39,8 @@ internal static class AlbumCoverTilt
         var surface = new Grid { Width = side + 4, Height = side + 4, Background = Brushes.Transparent };
         surface.Children.Add(new Border
         {
-            Margin = new Thickness(2), CornerRadius = new CornerRadius(6), Background = cover,
-            Child = new Border { Background = glare, CornerRadius = new CornerRadius(6) }
+            Margin = new Thickness(2), CornerRadius = image.CornerRadius, Background = cover,
+            Child = new Border { Background = glare, CornerRadius = image.CornerRadius }
         });
         RenderOptions.SetBitmapScalingMode(surface, BitmapScalingMode.HighQuality);
         var material = new DiffuseMaterial();
@@ -80,6 +81,7 @@ internal static class AlbumCoverTilt
         host.MouseLeave += Leave;
         host.MouseEnter += Move;
         host.Unloaded += Unload;
+        host.IsVisibleChanged += VisibilityChanged;
         host.SizeChanged += Resize;
         host.DataContextChanged += Recycle;
         Update(Mouse.GetPosition(host));
@@ -130,6 +132,11 @@ internal static class AlbumCoverTilt
             if (host.ActualWidth != side) Remove();
         }
 
+        void VisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!host.IsVisible) Remove();
+        }
+
         void Recycle(object sender, DependencyPropertyChangedEventArgs e) => Remove();
         void Unload(object sender, RoutedEventArgs e) => Remove();
         void Remove()
@@ -139,6 +146,7 @@ internal static class AlbumCoverTilt
             host.MouseLeave -= Leave;
             host.MouseEnter -= Move;
             host.Unloaded -= Unload;
+            host.IsVisibleChanged -= VisibilityChanged;
             host.SizeChanged -= Resize;
             host.DataContextChanged -= Recycle;
             host.Children.Remove(viewport);
