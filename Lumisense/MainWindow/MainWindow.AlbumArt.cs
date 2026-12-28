@@ -298,7 +298,7 @@ public partial class MainWindow
     {
         try
         {
-            var tagFile = new ATL.Track(filePath);
+            var tagFile = AtlTrackAccess.Open(filePath, readPictures: true);
             var pictures = tagFile.EmbeddedPictures;
 
             if (pictures.Count > 0)

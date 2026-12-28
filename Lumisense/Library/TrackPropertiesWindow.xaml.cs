@@ -34,7 +34,7 @@ public partial class TrackPropertiesWindow : FluentWindow
 
         try
         {
-            var tagFile = new ATL.Track(filePath);
+            var tagFile = AtlTrackAccess.Open(filePath, readPictures: true);
 
             if (!string.IsNullOrWhiteSpace(tagFile.Title)) title = tagFile.Title;
             artist = tagFile.Artist ?? "";

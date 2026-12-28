@@ -84,7 +84,7 @@ public partial class DuplicatesWindow : FluentWindow
             var info = new FileInfo(path);
             if (!info.Exists) return;
 
-            var tags = new ATL.Track(path);
+            var tags = AtlTrackAccess.Open(path);
             var metadata = FileNameNormalizer.ResolveArtistAndTitle(path, tags.Artist, tags.Title, "—");
             found.Add(new DuplicateCandidate(path, metadata.Artist, metadata.Title, tags.Duration, info.Length, tags.Bitrate));
         }

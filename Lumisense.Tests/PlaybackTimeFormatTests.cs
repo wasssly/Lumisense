@@ -34,6 +34,22 @@ public sealed class PlaybackTimeFormatTests
     }
 
     [Fact]
+    public void CachedDuration_FullCacheStillCountsUncachedFiles()
+    {
+        var current = Enumerable.Range(0, PlaybackTimeFormat.MaxCachedDurations).ToDictionary(i => i.ToString(), _ => 1d);
+        string file = System.IO.Path.GetTempFileName();
+        try
+        {
+            Assert.Equal(42, PlaybackTimeFormat.CachedDuration(file, new Dictionary<string, double>(), current, _ => 42));
+            Assert.Equal(PlaybackTimeFormat.MaxCachedDurations, current.Count);
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void CachedDuration_ReusesOnlyUnchangedReadableFiles()
     {
         string file = System.IO.Path.GetTempFileName();

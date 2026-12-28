@@ -20,7 +20,7 @@ public static class ReplayGainReader
     {
         try
         {
-            return GetGainLinear(TrackTagCache.TryGetCachedTrack(filePath) ?? new ATL.Track(filePath), preferAlbum, preampDb);
+            return GetGainLinear(TrackTagCache.TryGetCachedTrack(filePath) ?? AtlTrackAccess.Open(filePath), preferAlbum, preampDb);
         }
         catch
         {
@@ -90,7 +90,7 @@ public static class ReplayGainReader
     {
         try
         {
-            var track = TrackTagCache.TryGetCachedTrack(filePath) ?? new ATL.Track(filePath);
+            var track = TrackTagCache.TryGetCachedTrack(filePath) ?? AtlTrackAccess.Open(filePath);
             return TryReadDb(track, GainKeys, out _) || TryReadDb(track, AlbumGainKeys, out _)
                    || TryReadDb(track, R128TrackKeys, out _) || TryReadDb(track, R128AlbumKeys, out _);
         }

@@ -72,7 +72,7 @@ internal static class LibraryCoverCache
     {
         try
         {
-            var pictures = new ATL.Track(path).EmbeddedPictures;
+            var pictures = AtlTrackAccess.Open(path, readPictures: true).EmbeddedPictures;
             return pictures.Count > 0 && pictures[0].PictureData is { Length: > 0 } data ? data : null;
         }
         catch

@@ -51,14 +51,13 @@ public partial class MainWindow
     private void QueuePopup_Closed(object sender, EventArgs e)
     {
         _queueDurationCts?.Cancel();
-        _queueDurations = new(PlaylistPaths.Comparer);
     }
 
     private static double ReadQueueDuration(string path)
     {
         try
         {
-            return (TrackTagCache.TryGetCachedTrack(path) ?? new ATL.Track(path)).Duration;
+            return (TrackTagCache.TryGetCachedTrack(path) ?? AtlTrackAccess.Open(path)).Duration;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or FormatException)
         {
@@ -71,7 +70,11 @@ public partial class MainWindow
     {
         _queueDurationCts?.Cancel();
         QueueCountText.Text = count;
-        if (_playbackQueue.Count == 0) return;
+        if (_playbackQueue.Count == 0)
+        {
+            _queueDurations = new(PlaylistPaths.Comparer);
+            return;
+        }
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
         _queueDurationCts = cts;

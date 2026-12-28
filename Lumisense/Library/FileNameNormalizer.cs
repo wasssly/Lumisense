@@ -229,7 +229,7 @@ public static class FileNameNormalizer
 
         try
         {
-            var atlTrack = new ATL.Track(sourcePath);
+            var atlTrack = AtlTrackAccess.Open(sourcePath);
             artist = FirstNonEmpty(atlTrack.Artist, atlTrack.AlbumArtist);
             title = atlTrack.Title ?? string.Empty;
             album = atlTrack.Album ?? string.Empty;
