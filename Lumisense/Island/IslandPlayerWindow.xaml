@@ -136,7 +136,7 @@
                 <!-- Окно обрезки: длинная строка текста прокручивается внутри него. -->
                 <!-- Центрует раскладка, блок по размеру строки лежит на целом пикселе: центровка внутри блока давала мягкий текст. -->
                 <Grid x:Name="CompactTextHost" Margin="41,0" ClipToBounds="True">
-                    <TextBlock x:Name="CompactTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5" FontWeight="SemiBold"
+                    <TextBlock x:Name="CompactTitle" ClipToBounds="True" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="12.5" FontWeight="SemiBold"
                                TextAlignment="Left" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                IsHitTestVisible="False" />
                     <local:WordRollLayer x:Name="CompactTitleRoll" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -197,7 +197,7 @@
 
             <Grid x:Name="ToastView" Width="340" Height="68" HorizontalAlignment="Center" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed">
                 <StackPanel Margin="68,0,26,0" VerticalAlignment="Center" IsHitTestVisible="False">
-                    <Grid>
+                    <Grid ClipToBounds="True">
                         <TextBlock x:Name="ToastTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <local:WordRollLayer x:Name="ToastTitleRoll" />
                     </Grid>
@@ -436,8 +436,7 @@
                 <local:IslandIndicator x:Name="OpenIndicator" BarCount="8" Width="38" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top"
                                    Margin="0,20,32,0" IsHitTestVisible="False" />
                 <StackPanel x:Name="OpenTitleStack" Margin="128,18,76,0" Height="46" VerticalAlignment="Top" IsHitTestVisible="False">
-                    <!-- Название: TextBlock задаёт размер и шрифт и показывает длинные названия, а слой Word roll катает буквы коротких. -->
-                    <Grid>
+                    <Grid ClipToBounds="True">
                         <TextBlock x:Name="OpenTitle" local:LocalizationService.SkipTranslation="True" Foreground="White" FontSize="17" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
                         <local:WordRollLayer x:Name="OpenTitleRoll" />

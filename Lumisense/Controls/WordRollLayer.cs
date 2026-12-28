@@ -6,9 +6,7 @@ using System.Windows.Media;
 
 namespace Lumisense;
 
-// Word roll (designbookmark.com/motion): при смене текста буквы старого слова по очереди уезжают вверх, а буквы нового выезжают
-// снизу. Слой кладётся поверх обычного TextBlock в одну ячейку Grid: TextBlock остаётся источником шрифта, размера и запасным
-// вариантом, когда слой выключен. Слишком длинный текст перед показом обрезается многоточием по ширине строки (Fit).
+// Отдельный слой нужен только уходящей строке. Входящая остаётся в исходном TextBlock до и после переката.
 internal sealed class WordRollLayer : Grid
 {
     private const double OutStagger = 0.022;
@@ -22,22 +20,26 @@ internal sealed class WordRollLayer : Grid
 
     private sealed class Letter
     {
-        public Letter(TextBlock block, double startValue, double target, double delay)
+        public Letter(TextBlock block, int offset, int length, double startValue, double target, double delay)
         {
-            Block = block;
             Delay = delay;
             Leaving = target < 0;
             Spring.Value = startValue;
             Spring.Target = startValue;
             FinalTarget = target;
             MotionTokens.WordRollLetter.ApplyTo(Spring);
-            // Значение нормировано на путь буквы (около 30 px), поэтому порог остановки в сотых доли — это доли пикселя.
             Spring.RestDistance = 0.004;
             Spring.RestVelocity = 0.04;
-            block.RenderTransform = Shift;
+            Ink = block.Foreground.CloneCurrentValue();
+            BaseOpacity = Ink.Opacity;
+            Effect = new TextEffect(Shift, Ink, null, offset, length);
+            block.TextEffects.Add(Effect);
         }
 
-        public TextBlock Block { get; }
+        public TextEffect Effect { get; }
+        public bool AtRest { get; set; }
+        public Brush Ink { get; }
+        public double BaseOpacity { get; }
         public double Delay { get; }
         public bool Leaving { get; }
         public double FinalTarget { get; }
@@ -46,17 +48,7 @@ internal sealed class WordRollLayer : Grid
         public TranslateTransform Shift { get; } = new();
     }
 
-    private sealed class Word
-    {
-        public Word(StackPanel panel, List<Letter> letters)
-        {
-            Panel = panel;
-            Letters = letters;
-        }
-
-        public StackPanel Panel { get; }
-        public List<Letter> Letters { get; }
-    }
+    private sealed record Word(TextBlock Panel, List<Letter> Letters);
 
     private Word? _current;
     private SpringTrack? _track;
@@ -65,12 +57,14 @@ internal sealed class WordRollLayer : Grid
     public WordRollLayer()
     {
         IsHitTestVisible = false;
+        UseLayoutRounding = false;
+        SnapsToDevicePixels = false;
+        TextOptions.SetTextHintingMode(this, TextHintingMode.Animated);
 
         // Буквы выезжают из-под полосы и уходят за неё: срезаем только по вертикали, по горизонтали остров может расти.
         SizeChanged += (_, e) => Clip = new RectangleGeometry(new Rect(-4000, 0, e.NewSize.Width + 8000, e.NewSize.Height));
     }
 
-    // true, пока текст показывает слой, а не сам TextBlock.
     public bool Active => _current is not null;
 
     // Текст, который показывает слой (возможно, обрезанный), и исходный текст, из которого он получен.
@@ -85,8 +79,12 @@ internal sealed class WordRollLayer : Grid
         if (string.IsNullOrEmpty(text) || availableWidth <= 0) return null;
 
         // Для измерения нужен только один блок без пружин, трансформаций и дерева анимации.
-        var probe = CreateLetterBlock(source, "…");
+        var probe = CreateTextBlock(source, text);
         var size = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        probe.Measure(size);
+        if (probe.DesiredSize.Width <= availableWidth) return text;
+
+        probe.Text = "…";
         probe.Measure(size);
         double ellipsis = probe.DesiredSize.Width;
         double used = 0;
@@ -109,7 +107,10 @@ internal sealed class WordRollLayer : Grid
         return text;
     }
 
-    private static TextBlock CreateLetterBlock(TextBlock source, string element) => new()
+    internal static double VerticalOffset(double position, double height, bool leaving) =>
+        (leaving ? Math.Min(0, position) : Math.Max(0, position)) * height * 1.05;
+
+    private static TextBlock CreateTextBlock(TextBlock source, string element) => new()
     {
         Text = element,
         FontFamily = source.FontFamily,
@@ -134,24 +135,18 @@ internal sealed class WordRollLayer : Grid
     {
         _finishTrack?.Invoke();
 
-        Word? outgoing = _current;
-        if (outgoing is null && animate && !string.IsNullOrEmpty(previous))
+        string? previousText = Active ? Text : previous;
+        Children.Clear();
+        Word? outgoing = null;
+        if (animate && !string.IsNullOrEmpty(previousText))
         {
-            StackPanel panel = BuildPanel(previous, source, AlignmentOf(source), out List<Letter> letters, startValue: 0, target: -1, delayOf: (k, count) => k * Step(count, OutStagger, OutBudget));
-            Children.Add(panel);
-            outgoing = new Word(panel, letters);
-        }
-        else if (outgoing is not null)
-        {
-            foreach (Letter letter in outgoing.Letters) letter.Spring.Value = letter.Spring.Target = 0;
-            RebindOutgoing(outgoing);
+            outgoing = BuildWord(previousText, source, 0, -1, (k, count) => k * Step(count, OutStagger, OutBudget));
+            Children.Add(outgoing.Panel);
         }
 
         double enter = animate ? 1 : 0;
-        StackPanel incomingPanel = BuildPanel(text, source, AlignmentOf(source), out List<Letter> incomingLetters,
-            startValue: enter, target: 0, delayOf: (k, count) => InFirstDelay + k * Step(count, InStagger, InBudget));
-        Children.Add(incomingPanel);
-        var incoming = new Word(incomingPanel, incomingLetters);
+        var incoming = BuildWord(text, source, enter, 0, (k, count) => InFirstDelay + k * Step(count, InStagger, InBudget));
+        source.Opacity = 1;
         _current = incoming;
         Text = text;
         FullText = fullText;
@@ -164,9 +159,9 @@ internal sealed class WordRollLayer : Grid
         void Apply()
         {
             double elapsed = clock.Elapsed.TotalSeconds;
-            double dpi = VisualTreeHelper.GetDpi(this).DpiScaleY;
             foreach (Letter letter in all)
             {
+                if (letter.AtRest) continue;
                 if (!letter.Started && elapsed >= letter.Delay)
                 {
                     letter.Started = true;
@@ -174,37 +169,36 @@ internal sealed class WordRollLayer : Grid
                 }
 
                 double y = letter.Spring.Value;
-                // На ходу буква движется плавно, по дробным координатам: целые пиксели давали ступенчатый, дёрганый бег. У самой остановки
-                // (меньше двух пикселей) координата привязывается к пикселю устройства, чтобы буква не оставалась мягкой.
-                double raw = y * height * 1.05;
-                double shift = Math.Abs(raw) < 2 ? Math.Round(raw * dpi) / dpi : raw;
-                if (shift == 0 && !letter.Leaving)
+                // Снимаем эффект по одной букве, чтобы WPF не менял сглаживание всей строки в последнем кадре.
+                if (!letter.Leaving && y * height <= 0.25)
                 {
-                    letter.Shift.Y = 0;
-                    letter.Block.Opacity = 1;
+                    incoming.Panel.TextEffects.Remove(letter.Effect);
+                    letter.AtRest = true;
                     continue;
                 }
-
-                letter.Shift.Y = shift;
+                // Округление каждой буквы отдельно даёт ступеньки и разную базовую линию в конце переката.
+                letter.Shift.Y = VerticalOffset(y, height, letter.Leaving);
 
                 // Гаснет только на пути за полосу: небольшой перелёт пружины за «на месте» не должен мигать затемнением.
                 double away = letter.Leaving ? Math.Max(0, -y) : Math.Max(0, y);
                 double fade = Math.Clamp(away, 0, 1);
-                letter.Block.Opacity = 1 - fade * fade * (3 - 2 * fade);
+                letter.Ink.Opacity = letter.BaseOpacity * (1 - fade * fade * (3 - 2 * fade));
             }
         }
 
+        bool interrupted = false;
         void Done()
         {
             if (outgoing is not null) Children.Remove(outgoing.Panel);
 
-            // Новое слово после остановки стоит ровно на месте: незапущенная буква не должна остаться бледной и сдвинутой.
-            foreach (Letter letter in incoming.Letters)
-            {
-                letter.Shift.Y = 0;
-                letter.Block.Opacity = 1;
-            }
+            source.ClearValue(TextBlock.TextEffectsProperty);
 
+            if (!interrupted && ReferenceEquals(_current, incoming) && source.Text == fullText)
+            {
+                _current = null;
+                Text = FullText = "";
+                source.Opacity = 1;
+            }
             _track = null;
             _finishTrack = null;
         }
@@ -217,6 +211,7 @@ internal sealed class WordRollLayer : Grid
         _track = track;
         _finishTrack = () =>
         {
+            interrupted = true;
             // Ждущие задержки буквы получают конечную цель до остановки: иначе Finish оставил бы их на старте.
             foreach (Letter letter in all)
             {
@@ -233,20 +228,6 @@ internal sealed class WordRollLayer : Grid
         else Done();
     }
 
-    // Буквы уходящего слова при повторном показе стартуют с места и получают свои задержки заново.
-    private static void RebindOutgoing(Word outgoing)
-    {
-        int count = outgoing.Letters.Count(letter => !string.IsNullOrWhiteSpace(letter.Block.Text));
-        double step = Step(count, OutStagger, OutBudget);
-        int visible = 0;
-        for (int k = 0; k < outgoing.Letters.Count; k++)
-        {
-            Letter old = outgoing.Letters[k];
-            if (!string.IsNullOrWhiteSpace(old.Block.Text)) visible++;
-            outgoing.Letters[k] = new Letter(old.Block, 0, -1, Math.Max(0, visible - 1) * step);
-        }
-    }
-
     private static double Step(int count, double stagger, double budget) =>
         count <= 1 ? stagger : Math.Min(stagger, budget / (count - 1));
 
@@ -257,19 +238,20 @@ internal sealed class WordRollLayer : Grid
         _ => HorizontalAlignment.Left,
     };
 
-    private static StackPanel BuildPanel(string text, TextBlock source, HorizontalAlignment alignment, out List<Letter> letters,
-        double startValue, double target, Func<int, int, double> delayOf)
+    private static Word BuildWord(string text, TextBlock source, double startValue, double target, Func<int, int, double> delayOf)
     {
-        var panel = new StackPanel
+        // Один TextBlock сохраняет кернинг и базовую линию всей строки во время переката.
+        var panel = source;
+        if (target < 0)
         {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = alignment,
-            VerticalAlignment = VerticalAlignment.Top,
-        };
-        letters = [];
+            panel = CreateTextBlock(source, text);
+            panel.HorizontalAlignment = AlignmentOf(source);
+            panel.VerticalAlignment = VerticalAlignment.Top;
+        }
+        panel.TextEffects = new TextEffectCollection();
+        var letters = new List<Letter>();
 
-        // Пробел не катится и не занимает очередь: задержка считается по видимым буквам, иначе в строке из многих слов
-        // между словами возникали бы паузы.
+        // Пробелы пропускаем, чтобы паузы между словами не накапливались.
         List<string> elements = [];
         TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(text);
         while (enumerator.MoveNext()) elements.Add((string)enumerator.Current);
@@ -277,17 +259,14 @@ internal sealed class WordRollLayer : Grid
         int count = elements.Count(element => !string.IsNullOrWhiteSpace(element));
         int visible = 0;
 
-        // Буква — это текстовый элемент, а не char: «й» в разложенном виде (и + знак краткости U+0306) иначе делилась бы на два блока, и знак
-        // рисовался отдельно, полоской над соседней буквой.
+        int offset = 0;
         foreach (string element in elements)
         {
-            if (!string.IsNullOrWhiteSpace(element)) visible++;
-
-            var block = CreateLetterBlock(source, element);
-            panel.Children.Add(block);
-            letters.Add(new Letter(block, startValue, target, delayOf(Math.Max(0, visible - 1), count)));
+            if (!string.IsNullOrWhiteSpace(element))
+                letters.Add(new Letter(panel, offset, element.Length, startValue, target, delayOf(visible++, count)));
+            offset += element.Length;
         }
 
-        return panel;
+        return new Word(panel, letters);
     }
 }

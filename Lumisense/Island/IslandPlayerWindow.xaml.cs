@@ -176,6 +176,8 @@ internal partial class IslandPlayerWindow : Window
     private double _pillRadius;
     private bool _pillIsNotch;
     private double _rimLength;
+    private Rect _rimBounds;
+    private double _rimRadius;
     private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
 
     private State _state = State.Compact, _volumeReturn = State.Compact;
@@ -213,6 +215,7 @@ internal partial class IslandPlayerWindow : Window
     private Brush _accentBrush = Brushes.White;
     private string _lastTitle = "";
     private Brush? _shownArt;
+    private readonly RectangleGeometry _coverClip = new();
     private readonly System.Windows.Controls.Viewbox _vinyl = BuildVinyl();
     private bool _spinning;
     private System.Windows.Controls.Border? _coverLayer;
@@ -697,9 +700,15 @@ internal partial class IslandPlayerWindow : Window
         // Линия целиком лежит внутри силуэта (а не наполовину снаружи), как и обводка тела: у конца прогресса нет выступа за край острова.
         double inset = ProgressRim.StrokeThickness / 2;
         var line = new Rect(_pillRect.X + inset, _pillRect.Y + inset, Math.Max(0, _pillRect.Width - 2 * inset), Math.Max(0, _pillRect.Height - 2 * inset));
-        var outline = IslandOutline.Create(line, Math.Max(0, _pillRadius - inset), fromTopCenter: true);
-        ProgressRim.Data = outline;
-        _rimLength = OutlineLength(outline);
+        double radius = Math.Max(0, _pillRadius - inset);
+        if (_rimBounds != line || _rimRadius != radius || ProgressRim.Data == null)
+        {
+            var outline = IslandOutline.Create(line, radius, fromTopCenter: true);
+            ProgressRim.Data = outline;
+            _rimLength = OutlineLength(outline);
+            _rimBounds = line;
+            _rimRadius = radius;
+        }
         ProgressRim.Visibility = Visibility.Visible;
         ApplyProgressRimDash();
     }
@@ -713,7 +722,9 @@ internal partial class IslandPlayerWindow : Window
         double thickness = ProgressRim.StrokeThickness;
         // При нулевой доле круглый колпачок рисовал бы точку.
         ProgressRim.Opacity = ratio < 0.002 ? 0 : 1;
-        ProgressRim.StrokeDashArray = new DoubleCollection { _rimLength * ratio / thickness, _rimLength / thickness };
+        double length = _rimLength / thickness;
+        if (ProgressRim.StrokeDashArray is { Count: 2 } dash && dash[0] == length * ratio && dash[1] == length) return;
+        ProgressRim.StrokeDashArray = new DoubleCollection { length * ratio, length };
     }
 
     private static double OutlineLength(Geometry geometry)
@@ -1027,6 +1038,12 @@ internal partial class IslandPlayerWindow : Window
 
         _gcPauseAtLastFrame = gcPause;
 
+        if (ShouldSettleToast(_state == State.Toast, delta))
+        {
+            SnapToTargets();
+            return;
+        }
+
         bool moving = false;
         foreach (var spring in _springs) moving |= spring.Step(delta);
         ApplyShape();
@@ -1035,6 +1052,9 @@ internal partial class IslandPlayerWindow : Window
         EndMorph();
         StopLoop();
     }
+
+    // После долгой блокировки WPF не растягиваем остаток короткого раскрытия на следующие кадры.
+    internal static bool ShouldSettleToast(bool toast, double seconds) => toast && seconds >= 0.25;
 
     private void SnapToTargets()
     {
@@ -1123,7 +1143,9 @@ internal partial class IslandPlayerWindow : Window
             _clipSize = size;
             _clipRadius = radius;
             CoverHost.Width = CoverHost.Height = size;
-            CoverHost.Clip = new RectangleGeometry(new Rect(0, 0, size, size), radius, radius);
+            _coverClip.Rect = new Rect(0, 0, size, size);
+            _coverClip.RadiusX = _coverClip.RadiusY = radius;
+            if (CoverHost.Clip != _coverClip) CoverHost.Clip = _coverClip;
         }
         double push = Math.Max(_overshoot.Value, -VolumeOvershoot);
         VolumeStretch.ScaleX = 1 + push / VolumeTrackWidth;
@@ -1906,7 +1928,7 @@ internal partial class IslandPlayerWindow : Window
     {
         // Теги бывают в разложенном виде (й = и + знак краткости): приводим к обычному, чтобы буква не распадалась на части при анимации и переносе.
         title = ComposeText(title);
-        artist = ComposeText(artist);
+        artist = ArtistCredits.ForDisplay(ComposeText(artist));
 
         bool newTrack = title.Length > 0 && title != _lastTitle;
         _lastTitle = title;
@@ -2000,12 +2022,9 @@ internal partial class IslandPlayerWindow : Window
 
         block.BeginAnimation(OpacityProperty, null);
         block.Text = text;
-        block.Opacity = 0;
         layer.Show(text, display, block, null, animate: true);
     }
 
-    // Word roll: текст катается по буквам поверх TextBlock (он остаётся источником шрифта и запасным вариантом). Слишком длинный текст
-    // обрезается многоточием по ширине строки. Если слой выключен в настройках или анимации нет, работает обычный SwapText.
     private void RollText(TextBlock block, WordRollLayer layer, string text, bool animate, bool rollEnabled, TimeSpan delay, Action? applied,
         double availableWidth, double outMs = 120, double inMs = 260, bool slide = true, double slideMs = -1, Func<double>? inDelayMs = null, bool ghost = true)
     {
@@ -2030,7 +2049,6 @@ internal partial class IslandPlayerWindow : Window
         string previous = block.Text;
         block.Text = text;
         block.BeginAnimation(OpacityProperty, null);
-        block.Opacity = 0;
         string? previousDisplay = rolled || string.IsNullOrEmpty(previous)
             ? null
             : WordRollLayer.Fit(previous, block, availableWidth) ?? previous;
@@ -2174,6 +2192,12 @@ internal partial class IslandPlayerWindow : Window
     private void ShowCover(Brush? art, int direction, bool animate)
     {
         var old = _coverLayer;
+        // При быстром переключении незавершённые переходы не должны удерживать старые обложки.
+        for (int i = CoverHost.Children.Count - 1; i >= 0; i--)
+        {
+            var child = CoverHost.Children[i];
+            if (child != old && child != _vinyl) CoverHost.Children.RemoveAt(i);
+        }
         var scale = new ScaleTransform(1, 1);
         var move = new TranslateTransform();
         var layer = new System.Windows.Controls.Border

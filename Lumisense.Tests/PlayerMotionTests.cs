@@ -10,6 +10,54 @@ namespace Lumisense.Tests;
 public sealed class PlayerMotionTests
 {
     [Theory]
+    [InlineData(true, 0.016, false)]
+    [InlineData(true, 0.411, true)]
+    [InlineData(false, 0.411, false)]
+    public void StalledToast_SettlesWithoutInterruptingOtherViews(bool toast, double seconds, bool expected) =>
+        Assert.Equal(expected, IslandPlayerWindow.ShouldSettleToast(toast, seconds));
+
+    [Fact]
+    public void Roll_RapidReplacementRestoresOnlyLastWholeTitle() => StaThread.Run(() =>
+    {
+        var source = new TextBlock { Text = "Первый", Opacity = 0 };
+        var layer = new WordRollLayer();
+        try
+        {
+            layer.Show(source.Text, source.Text, source, null, true);
+            source.Text = "Второй";
+            layer.Show(source.Text, source.Text, source, null, true);
+            Assert.Equal(1, source.Opacity);
+            Assert.NotEmpty(source.TextEffects);
+            Assert.Equal("Второй", layer.FullText);
+            source.Text = "Финал";
+            layer.Show(source.Text, "Фин…", source, null, false);
+            Assert.Equal(1, source.Opacity);
+            Assert.Empty(layer.Children);
+            Assert.Empty(source.TextEffects);
+            Assert.Empty(layer.FullText);
+        }
+        finally { layer.Clear(); }
+    });
+
+    [Fact]
+    public void Roll_UsesOriginalTextAndWholeGraphemes() => StaThread.Run(() =>
+    {
+        var source = new TextBlock { Text = "A и\u0306🎧", Opacity = 0 };
+        var layer = new WordRollLayer();
+        try
+        {
+            layer.Show(source.Text, source.Text, source, null, true);
+            Assert.Empty(layer.Children);
+            Assert.Equal(1, source.Opacity);
+            Assert.Equal(new[] { (0, 1), (2, 2), (4, 2) },
+                source.TextEffects.Select(effect => (effect.PositionStart, effect.PositionCount)).ToArray());
+        }
+        finally { layer.Clear(); }
+        Assert.Empty(source.TextEffects);
+        Assert.Equal("A и\u0306🎧", source.Text);
+    });
+
+    [Theory]
     [InlineData("Appearance", false)]
     [InlineData("Island", false)]
     [InlineData("MiniPlayer", false)]
@@ -105,6 +153,14 @@ public sealed class PlayerMotionTests
         recent.Children[0].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         Assert.Equal("#FF7F50", picked);
     });
+
+    [Fact]
+    public void Roll_SettlesContinuouslyWithoutBaselineOvershoot()
+    {
+        Assert.Equal(0.315, WordRollLayer.VerticalOffset(0.015, 20, false), 6);
+        Assert.Equal(0, WordRollLayer.VerticalOffset(-0.02, 20, false));
+        Assert.Equal(-0.315, WordRollLayer.VerticalOffset(-0.015, 20, true), 6);
+    }
 
     [Fact]
     public void FluentColor_HexRgbAndInvalidInputStayInSync() => StaThread.Run(() =>

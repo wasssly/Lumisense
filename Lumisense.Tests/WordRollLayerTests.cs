@@ -30,8 +30,9 @@ public sealed class WordRollLayerTests
     [Fact]
     public void Fit_DoesNotReserveEllipsisWhenEntireTitleFits() => StaThread.Run(() =>
     {
-        var source = new TextBlock { Text = "🎧" };
+        // WPF может подобрать другой шрифт для эмодзи. Измеряем строку в том же шрифте, что и при перекате.
+        var source = new TextBlock { Text = "🎧🎧", FontSize = 18, FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji") };
         source.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-        Assert.Equal("🎧🎧", WordRollLayer.Fit("🎧🎧", source, source.DesiredSize.Width * 2));
+        Assert.Equal("🎧🎧", WordRollLayer.Fit(source.Text, source, source.DesiredSize.Width));
     });
 }
