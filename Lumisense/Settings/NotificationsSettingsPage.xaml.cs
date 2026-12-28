@@ -155,7 +155,7 @@ public sealed partial class NotificationsSettingsPage : System.Windows.Controls.
             RefreshMonitorCombo();
         }
 
-        if (_window.IsLoaded) _window.Activate();
+        if (_window.IsLoaded) WindowActivation.BringToFront(_window);
     }
 
     private void ToastSizeRadio_Changed(object sender, RoutedEventArgs e)

@@ -306,9 +306,8 @@ public partial class MainWindow
         // с невидимым владельцем не выходит на передний план, поэтому берём мини-плеер.
         Window ownerWindow = (_isMiniMode ? (Window?)_miniPlayerWindow ?? _islandWindow : null) ?? this;
 
-        // Хоткей глобальный: плеер почти наверняка не в фокусе, и MessageBox оказался бы под чужим окном (Windows блокирует
-        // кражу фокуса); Topmost-моргание (ForceForeground) чинит это, для контекстного меню — безвредный no-op.
-        ForceForeground(ownerWindow);
+        // Глобальная клавиша может прийти, пока владелец подтверждения за другим окном.
+        WindowActivation.BringToFront(ownerWindow);
 
         var confirm = LocalizedMessageBox.Show(
             ownerWindow,

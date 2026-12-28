@@ -308,15 +308,10 @@ public partial class NowPlayingWindow : Window
         UpdateAmbientAnimation(_owner.IsPlayingNow);
     }
 
-    // Остров не забирает фокус, поэтому процесс не «на переднем плане» и обычный Activate оставляет окно позади других:
-    // кратковременный Topmost поднимает его поверх, после чего окно снова становится обычным.
     public void BringToFront()
     {
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Maximized;
-        Topmost = true;
-        Activate();
-        Topmost = false;
-        Focus();
+        WindowActivation.BringToFront(this);
     }
 
     private void NowPlayingWindow_Closed(object? sender, EventArgs e)

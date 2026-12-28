@@ -677,8 +677,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             Show();
 
             // Обычного Show() иногда недостаточно, чтобы окно оказалось поверх остальных —
-            // см. ForceForeground.
-            ForceForeground(this);
+            // см. WindowActivation.
+            WindowActivation.BringToFront(this);
         }
 
         StartupTrace.Mark("show-and-foreground");
@@ -719,24 +719,6 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         }
     }
 
-    // Windows может не отдать фокус свежему процессу (защита от кражи фокуса, заметно при запуске с закреплённого ярлыка):
-    // кратковременный Topmost поднимает окно без постоянного Topmost=true; возвращаем исходное значение Topmost, а не false.
-    private static void ForceForeground(Window window)
-    {
-        if (window.IsActive) return;
-        bool wasTopmost = window.Topmost;
-        window.Topmost = true;
-        window.Topmost = wasTopmost;
-        window.Activate();
-
-        // Topmost-моргание и Activate иногда оставляют окно позади чужих: SetForegroundWindow добивает, если право на foreground есть.
-        IntPtr handle = new WindowInteropHelper(window).Handle;
-        if (handle != IntPtr.Zero) SetForegroundWindow(handle);
-    }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(IntPtr hWnd);
-
     // Клик по ярлыку запускает второй процесс, и к его сигналу окно уже потеряло фокус из-за панели задач. Недавняя потеря фокуса значит
     // «окно было впереди» (клик переключает вид), а давняя — «окно лежало позади» (клик должен поднять его, а не сворачивать).
     private const long ForegroundGraceMilliseconds = 2500;
@@ -771,7 +753,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
                 }
             }
 
-            ForceForeground(this);
+            WindowActivation.BringToFront(this);
         }
         finally
         {
@@ -1163,7 +1145,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             WindowState = WindowState.Normal;
             CenterOnFirstShowIfNeeded();
             SyncPlaylistToCurrentTrackAfterShow();
-            ForceForeground(this);
+            WindowActivation.BringToFront(this);
             _integrations.Tray?.Hide();
         });
     }
@@ -1199,7 +1181,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
                 WindowState = WindowState.Normal;
                 CenterOnFirstShowIfNeeded();
                 SyncPlaylistToCurrentTrackAfterShow();
-                ForceForeground(this);
+                WindowActivation.BringToFront(this);
                 _integrations.Tray?.Hide();
                 return;
             }
@@ -1207,7 +1189,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             bool wasForeground = IsActive || Environment.TickCount64 - _lastDeactivatedTick < ForegroundGraceMilliseconds;
             if (!wasForeground)
             {
-                ForceForeground(this);
+                WindowActivation.BringToFront(this);
                 return;
             }
 
@@ -1364,10 +1346,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             _statisticsWindow.Closed += (_, _) => _statisticsWindow = null;
             _statisticsWindow.Show();
         }
-        else
-        {
-            _statisticsWindow.Activate();
-        }
+        WindowActivation.BringToFront(_statisticsWindow);
     }
 
     // Открывает окно настроек (или активирует уже открытое); отдельный публичный метод, чтобы вызывать его не только по кнопке —
@@ -1380,14 +1359,14 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show();
             // Остров не берёт фокус, и окно, открытое из его меню, иначе остаётся под чужими окнами.
-            ForceForeground(_settingsWindow);
+            WindowActivation.BringToFront(_settingsWindow);
         }
         else
         {
             // Окно уже открыто или спрятано после закрытия (см. SettingsWindow.OnClosing), возможно на другой странице
             // (например, "Мини-плеер" из меню мини-плеера): переключаем страницу и на существующем окне, а не только при создании.
             _settingsWindow.ShowAgain(section);
-            ForceForeground(_settingsWindow);
+            WindowActivation.BringToFront(_settingsWindow);
         }
     }
 
@@ -1408,12 +1387,8 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
             };
             _changelogWindow.Show();
         }
-        else
-        {
-            _changelogWindow.Activate();
-        }
-
         _settingsWindow?.Close();
+        WindowActivation.BringToFront(_changelogWindow);
     }
 
     // Now Playing разворачивается на весь экран и заменяет главное окно: пока он открыт, главное окно скрыто (иначе оно оставалось
@@ -1458,7 +1433,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
 
         Show();
         SyncPlaylistToCurrentTrackAfterShow();
-        Activate();
+        WindowActivation.BringToFront(this);
     }
 
     private void ShowNowPlayingMenuItem_Click(object sender, RoutedEventArgs e) => ShowNowPlayingWindow();
@@ -1581,7 +1556,7 @@ public partial class MainWindow : FluentWindow, IIntegrationHost, INowPlayingHos
         }
 
         // Окно не модальное: поиск идёт в фоне, а плеер остаётся доступным.
-        new DuplicatesWindow(this, paths).Show();
+        WindowActivation.Show(new DuplicatesWindow(this, paths));
     }
 
     private void BrowseLibraryMenuItem_Click(object sender, RoutedEventArgs e) => EnterLibraryView();

@@ -806,7 +806,7 @@ public partial class MainWindow
         {
             if (window.AnyChanged) RefreshPlaylistView();
         };
-        window.Show();
+        WindowActivation.Show(window);
     }
 
     // Причина, по которой план не переименовал файл (для сообщения в окне тегов); null, если файл просто уже назван по шаблону.

@@ -177,7 +177,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
     // Show(), а не ShowDialog(): окно только показывает значки и не должно блокировать настройки.
     private void IconPackPreviewButton_Click(object sender, RoutedEventArgs e)
     {
-        if (IconPackList.SelectedValue is string pack) new IconPackPreviewWindow(_window, pack).Show();
+        if (IconPackList.SelectedValue is string pack) WindowActivation.Show(new IconPackPreviewWindow(_window, pack));
     }
 
     // Правый клик показывает значки набора, не выбирая его.
@@ -186,7 +186,7 @@ public sealed partial class AppearanceSettingsPage : System.Windows.Controls.Use
         if (sender is not System.Windows.Controls.ListBoxItem { DataContext: IconPackChoice choice }) return;
 
         e.Handled = true;
-        new IconPackPreviewWindow(_window, choice.Key).Show();
+        WindowActivation.Show(new IconPackPreviewWindow(_window, choice.Key));
     }
 
     // Активная карточка: заливка акцентным тоном, тонкая рамка акцентного цвета и галочка в углу. Внутри карточки лежит Grid:

@@ -109,7 +109,7 @@ public sealed partial class AboutSettingsPage : System.Windows.Controls.UserCont
             WindowStartupLocation = WindowStartupLocation.CenterScreen
         };
         _diagnosticsWindow.Closed += (_, _) => _diagnosticsWindow = null;
-        _diagnosticsWindow.Show();
+        WindowActivation.Show(_diagnosticsWindow);
     }
 
     // Загружается при первом показе страницы «О плеере» и кэшируется локально, чтобы последующие

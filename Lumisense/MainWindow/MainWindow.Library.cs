@@ -50,6 +50,7 @@ public partial class MainWindow
         // Из мини-плеера сначала возвращаемся в обычное окно.
         if (_isMiniMode) SetPlayerViewMode(_preMiniViewMode);
         if (!IsVisible) Show();
+        WindowActivation.BringToFront(this);
 
         _libraryView = new LibraryView(this, paths);
         _libraryView.CloseRequested += (_, _) => ExitLibraryView();

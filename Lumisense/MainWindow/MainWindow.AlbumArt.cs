@@ -143,10 +143,7 @@ public partial class MainWindow
             _coverArtWindow.Closed += (_, _) => _coverArtWindow = null;
             _coverArtWindow.Show();
         }
-        else
-        {
-            _coverArtWindow.Activate();
-        }
+        WindowActivation.BringToFront(_coverArtWindow);
     }
 
     private void OpenAlbumArtMenuItem_Click(object sender, RoutedEventArgs e) => OpenAlbumArtPreview();

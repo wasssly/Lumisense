@@ -31,7 +31,7 @@ public partial class MainWindow
         _preMiniViewMode = _viewMode;
 
         // У мини-плеера ShowInTaskbar="False" (MiniPlayerWindow.xaml): иконку в трее показываем здесь, а не только в OnClosing, иначе
-        // до него не добраться; делаем до показа окна, чтобы значок не отставал от видимого мини-плеера (ForceForeground небыстр).
+        // до него не добраться; делаем до показа окна, чтобы значок не отставал от видимого мини-плеера.
         _integrations.Tray?.Show("Lumisense");
 
         if (UsesIslandStyle)
@@ -52,7 +52,7 @@ public partial class MainWindow
 
         _miniPlayerWindow.Closed += (_, _) => _miniPlayerWindow = null;
         _miniPlayerWindow.Show();
-        ForceForeground(_miniPlayerWindow);
+        WindowActivation.BringToFront(_miniPlayerWindow);
 
         _isMiniMode = true;
         Hide();
@@ -136,7 +136,7 @@ public partial class MainWindow
         WindowState = WindowState.Normal;
         CenterOnFirstShowIfNeeded();
         SyncPlaylistToCurrentTrackAfterShow();
-        ForceForeground(this);
+        WindowActivation.BringToFront(this);
         _integrations.Tray?.Hide();
 
         // Ширина/высота не менялись в мини-режиме и уже соответствуют прежнему виду: возвращаем лишь флаг вида (галочка меню и
