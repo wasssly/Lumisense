@@ -30,6 +30,7 @@ public partial class SettingsWindow
         // Защита от раннего вызова до присвоения полей страниц в InitializeComponent (например, из-за IsChecked в XAML).
         if (PageAppearance is null) return;
 
+        _hoverWarmTimer.Stop();
         long navStart = System.Diagnostics.Stopwatch.GetTimestamp();
         bool cold = !_lazyPages.ContainsKey(key);
         EnsurePageBuilt(key);
@@ -175,6 +176,37 @@ public partial class SettingsWindow
     // контейнерами и меняет стиль, поэтому NavigateToPage, поиск и NavItem_Checked работают одинаково в любом виде.
     // Строка поиска и её результаты при виде без боковой панели переезжают в верхнюю полосу и во всплывающую карточку.
     private string _navigationStyle = "Sidebar";
+    private bool _compactSidebar;
+
+    private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsSearchBox.Clear();
+        SetSidebarCompact(!_compactSidebar, !AccessibilityPreferences.ShouldReduceMotion(_settings, AnimationAreas.SettingsWindow));
+    }
+
+    private void SetSidebarCompact(bool compact, bool animate)
+    {
+        _compactSidebar = compact;
+        SidebarArrow.RenderTransform = new System.Windows.Media.ScaleTransform(compact ? 1 : -1, 1);
+        SidebarToggle.HorizontalAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+        SidebarScroll.Padding = compact ? new Thickness(9, 0, 9, 0) : new Thickness(0, 0, 12, 0);
+        NavCategoriesPanel.Margin = compact ? new Thickness(0) : new Thickness(0, 0, 2, 8);
+        SidebarHeaderPanel.IsEnabled = !compact;
+        SidebarMotion.CollapseHeight(SidebarHeaderPanel, compact, animate);
+        var labels = new List<FrameworkElement> { SidebarHeaderPanel };
+        foreach (UIElement child in NavCategoriesPanel.Children)
+        {
+            if (child is System.Windows.Controls.TextBlock title)
+            {
+                labels.Add(title);
+                SidebarMotion.CollapseHeight(title, compact, animate);
+            }
+            if (child is System.Windows.Controls.RadioButton radio && GetNavLabel(radio) is { } label)
+                labels.Add(label);
+        }
+        SidebarMotion.Set(SidebarBorder, compact ? 88 : 222, compact, labels, animate);
+        if (_navigationStyle == "Sidebar") RefreshNavLabels();
+    }
     private List<UIElement>? _sidebarNavChildren;
     private int _lastNavIndex = -1;
 
@@ -237,7 +269,7 @@ public partial class SettingsWindow
         FloatingNavPanel.Children.Clear();
 
         bool sidebar = style == "Sidebar";
-        SidebarColumn.Width = sidebar ? new GridLength(236) : new GridLength(0);
+        SidebarColumn.Width = sidebar ? GridLength.Auto : new GridLength(0);
         SidebarBorder.Visibility = sidebar ? Visibility.Visible : Visibility.Collapsed;
         TopNavBar.Visibility = sidebar ? Visibility.Collapsed : Visibility.Visible;
         TopNavStrip.Visibility = style == "Pills" ? Visibility.Visible : Visibility.Collapsed;
@@ -282,7 +314,11 @@ public partial class SettingsWindow
         foreach (System.Windows.Controls.RadioButton radio in buttons)
         {
             radio.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
-            if (GetNavLabel(radio) is { } navLabel) navLabel.ClearValue(UIElement.OpacityProperty);
+            if (GetNavLabel(radio) is { } navLabel)
+            {
+                navLabel.BeginAnimation(UIElement.OpacityProperty, null);
+                navLabel.ClearValue(UIElement.OpacityProperty);
+            }
         }
 
         _floatingTintOn.Clear();
@@ -300,6 +336,7 @@ public partial class SettingsWindow
 
         _lastNavIndex = buttons.FindIndex(radio => radio.IsChecked == true);
         RefreshNavLabels();
+        SetSidebarCompact(sidebar && _compactSidebar, false);
         UpdatePillHighlight(animate: false);
         if (style == "FloatingBar") SelectFloatingIndex(_lastNavIndex, animate: false);
         UpdateTopNavArrows();
@@ -342,7 +379,7 @@ public partial class SettingsWindow
             // Режим «рядом с иконкой»: подписи есть у всех пунктов, но свёрнутый пункт их обрезает, а прозрачность задаёт панель.
             bool labelVisible = !floating || stacked || inline;
             label.Visibility = labelVisible ? Visibility.Visible : Visibility.Collapsed;
-            radio.ToolTip = floating && !stacked ? LocalizationService.Translate(label.Text) : null;
+            radio.ToolTip = (_compactSidebar || floating && !stacked) ? LocalizationService.Translate(label.Text) : null;
 
             if (radio.Content is System.Windows.Controls.StackPanel content)
             {
@@ -650,6 +687,8 @@ public partial class SettingsWindow
         {
             if (child.Visibility != Visibility.Visible) continue;
             if (index >= StaggerMaxItems) break;
+            if (child.IsArrangeValid && child.RenderSize.Height > 0 && PART_ContentScroll.ViewportHeight > 0
+                && child.TranslatePoint(new Point(), panel).Y >= PART_ContentScroll.ViewportHeight) break;
 
             // Свой RenderTransform у элемента (например, из XAML) не затираем: для него остаётся только проявление.
             System.Windows.Media.TranslateTransform? translate = null;
@@ -674,70 +713,63 @@ public partial class SettingsWindow
             };
             child.BeginAnimation(UIElement.OpacityProperty, fade);
 
-            translate?.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
-                new System.Windows.Media.Animation.DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(360))
+            if (translate != null)
+            {
+                var slide = new System.Windows.Media.Animation.DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(360))
                 {
                     BeginTime = begin,
                     EasingFunction = easing
-                });
+                };
+                slide.Completed += (_, _) =>
+                {
+                    if (ReferenceEquals(child.RenderTransform, translate))
+                        child.ClearValue(UIElement.RenderTransformProperty);
+                };
+                translate.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, slide);
+            }
             index++;
         }
     }
 
-    // Курсор задержался на пункте навигации: страница прогревается до клика, иначе её первая раскладка попадает ровно на анимацию
-    // перехода. Задержка отсекает пролёт курсора через несколько пунктов, чтобы не раскладывать страницы подряд.
-    private readonly DispatcherTimer _hoverWarmTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
-    private string? _hoverWarmKey;
+    // Тяжёлые страницы строим только при переходе. Даже скрытый Measure раскладывает всё дерево WPF.
+    internal static bool CanWarmOnHover(string? key) => key is "About" or "Integrations" or "Profile" or "Cover";
+
+    private readonly DispatcherTimer _hoverWarmTimer = new(DispatcherPriority.ApplicationIdle)
+    {
+        Interval = TimeSpan.FromMilliseconds(280)
+    };
+    private System.Windows.Controls.RadioButton? _hoverTarget;
 
     private void InitializeHoverWarm()
     {
         _hoverWarmTimer.Tick += (_, _) =>
         {
             _hoverWarmTimer.Stop();
-            if (_hoverWarmKey is { } key) WarmPageOnHover(key);
+            if (_isWindowClosed || !IsActive || !IsVisible || WindowState == WindowState.Minimized ||
+                _hoverTarget is not { IsMouseOver: true, IsChecked: false, Tag: string key } ||
+                Mouse.LeftButton != MouseButtonState.Released || _lazyPages.ContainsKey(key)) return;
+            try
+            {
+                EnsurePageBuilt(key);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn($"Прогрев страницы настроек не удался: {ex.Message}");
+            }
         };
 
-        foreach (System.Windows.Controls.RadioButton radio in NavCategoriesPanel.Children.OfType<System.Windows.Controls.RadioButton>())
+        foreach (var radio in NavCategoriesPanel.Children.OfType<System.Windows.Controls.RadioButton>())
         {
+            if (!CanWarmOnHover(radio.Tag as string)) continue;
             radio.MouseEnter += (_, _) =>
             {
-                _hoverWarmKey = radio.Tag as string;
                 _hoverWarmTimer.Stop();
+                if (radio.IsChecked == true || radio.Tag is not string key || _lazyPages.ContainsKey(key)) return;
+                _hoverTarget = radio;
                 _hoverWarmTimer.Start();
             };
             radio.MouseLeave += (_, _) => _hoverWarmTimer.Stop();
         }
-    }
-
-    private void WarmPageOnHover(string key)
-    {
-        if (_isWindowClosed || !IsActive || !IsVisible || WindowState == WindowState.Minimized) return;
-        TryWarmPage(key);
-        if (key == "About") TryWarmPage("Updates");
-    }
-
-    private void TryWarmPage(string key)
-    {
-        if (_lazyPages.ContainsKey(key) || PageForKey(key) is not { Visibility: Visibility.Collapsed } page) return;
-
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        try
-        {
-            EnsurePageBuilt(key);
-            // Измеряем только выбранную страницу, не запуская раскладку всех окон на UI-потоке.
-            page.Visibility = Visibility.Hidden;
-            page.Measure(new Size(Math.Max(1, PART_ContentScroll.ViewportWidth), double.PositiveInfinity));
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn($"Прогрев страницы настроек не удался: {ex.Message}");
-        }
-        finally
-        {
-            page.Visibility = Visibility.Collapsed;
-        }
-
-        if (clock.ElapsedMilliseconds > 16) Logger.Info($"TRACE settings-warmup: {key}={clock.ElapsedMilliseconds}ms");
     }
 
     // ----- Въезд страницы на пружине (таблетки и плавающая панель) -----

@@ -9,6 +9,46 @@ namespace Lumisense.Tests;
 
 public sealed class PlayerMotionTests
 {
+    [Theory]
+    [InlineData("Appearance", false)]
+    [InlineData("Island", false)]
+    [InlineData("MiniPlayer", false)]
+    [InlineData("Updates", false)]
+    [InlineData("Profile", true)]
+    public void Settings_OnlyLightPagesWarmOnHover(string page, bool expected) =>
+        Assert.Equal(expected, SettingsWindow.CanWarmOnHover(page));
+
+    [Fact]
+    public void Sidebar_InstantExpansionCancelsPendingCollapse() => StaThread.Run(() =>
+    {
+        var pane = new Grid { Width = 194 };
+        var label = new TextBlock();
+        SidebarMotion.Set(pane, 48, true, [label], true);
+        Assert.Equal(48d, pane.GetAnimationBaseValue(FrameworkElement.WidthProperty));
+        Assert.Equal(0d, label.GetAnimationBaseValue(UIElement.OpacityProperty));
+        SidebarMotion.Set(pane, 194, false, [label], false);
+        Assert.Equal(194, pane.Width);
+        Assert.Equal(1, label.Opacity);
+        Assert.False(pane.HasAnimatedProperties);
+        Assert.False(label.HasAnimatedProperties);
+    });
+
+    [Fact]
+    public void Sidebar_HiddenGroupsLeaveNoEmptyRows() => StaThread.Run(() =>
+    {
+        var title = new TextBlock { Text = "Группа", Padding = new Thickness(10, 14, 10, 5) };
+        var space = new System.Windows.Size(180, 90);
+        title.Measure(space);
+        var originalHeight = title.DesiredSize.Height;
+        Assert.True(originalHeight > 0);
+        SidebarMotion.CollapseHeight(title, true, false);
+        title.Measure(space);
+        Assert.Equal(0, title.DesiredSize.Height);
+        SidebarMotion.CollapseHeight(title, false, false);
+        title.Measure(space);
+        Assert.Equal(originalHeight, title.DesiredSize.Height);
+    });
+
     [Fact]
     public void Palette_ReducedMotionExpandsImmediatelyAndAppliesSelectedColor() => StaThread.Run(() =>
     {

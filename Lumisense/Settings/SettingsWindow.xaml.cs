@@ -153,6 +153,11 @@ public partial class SettingsWindow : FluentWindow
             MarkOpen("first-render");
             Logger.Info($"TRACE settings-open: {string.Join(", ", _openMarks)}; всего {_openClock.ElapsedMilliseconds}ms");
         };
+        _releaseTimer.Tick += (_, _) =>
+        {
+            _releaseTimer.Stop();
+            if (!IsVisible && !_isWindowClosed && !Dispatcher.HasShutdownStarted) CloseForReal();
+        };
         LocalizationService.LanguageChanged += LocalizationService_LanguageChanged;
         Loaded += async (_, _) =>
         {
@@ -163,7 +168,8 @@ public partial class SettingsWindow : FluentWindow
         Closed += (_, _) =>
         {
             _isWindowClosed = true;
-            StopAutoScrolling();
+            _releaseTimer.Stop();
+            StopWindowAnimations();
             if (_lazyPages.TryGetValue("Updates", out ILazySettingsPage? updatesPage))
                 ((UpdatesSettingsPage)updatesPage).CancelBackgroundWork();
             if (_lazyPages.TryGetValue("Lyrics", out ILazySettingsPage? lyricsPage))
@@ -175,8 +181,21 @@ public partial class SettingsWindow : FluentWindow
         LocalizationService.Apply(this);
     }
 
-    // Закрытие крестиком только прячет окно: страницы уже построены, и следующее открытие не тратит время на разбор XAML и прогрев.
-    // По-настоящему окно закрывается из CloseForReal (выход из приложения, импорт и сброс профиля) и при завершении работы WPF.
+    // Сохраняем построенные страницы для быстрого повторного открытия, затем освобождаем дерево WPF.
+    private readonly DispatcherTimer _releaseTimer = new(DispatcherPriority.ApplicationIdle)
+    {
+        Interval = TimeSpan.FromMinutes(1)
+    };
+
+    private void StopWindowAnimations()
+    {
+        _hoverWarmTimer.Stop();
+        StopAutoScrolling();
+        StopWheelScroll();
+        StopNavScroll();
+        FinishPageSpring();
+    }
+
     private bool _closeForReal;
 
     internal AppSettings SettingsForTransfer => _settings;
@@ -204,15 +223,17 @@ public partial class SettingsWindow : FluentWindow
         if (_closeForReal || Dispatcher.HasShutdownStarted) return;
 
         e.Cancel = true;
-        StopAutoScrolling();
+        StopWindowAnimations();
         if (SettingsSearchBox.Text.Length > 0) SettingsSearchBox.Text = string.Empty;
         Hide();
+        _releaseTimer.Start();
     }
 
     // Повторный показ спрятанного окна: страница выбирается как у нового окна, а значения, которые могли измениться
     // на мини-плеере, в главном окне или через хоткеи, перечитываются теми же обновлениями, что идут при открытом окне.
     public void ShowAgain(string? section)
     {
+        _releaseTimer.Stop();
         if (IsVisible)
         {
             if (section != null) NavigateToPage(section);
